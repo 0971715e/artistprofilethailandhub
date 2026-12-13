@@ -8,57 +8,53 @@ service cloud.firestore {
     }
     function me(uid) { return request.auth != null && request.auth.uid == uid; }
 
-    // ชื่อผู้ใช้ที่ใช้ได้: a-z 0-9 _ ยาว 3-20 และไม่ใช่คำสงวน (ต้องตรงกับ RESERVED ในหน้าเว็บ)
-    function validName(u) {
-      return u is string && u.matches('^[a-z0-9_]{3,20}$')
-        && !(u in ['admin','api','app','u','index','login','logout','signin','signup','register','settings',
-                   'profile','profiles','members','member','verified','requests','inbox','tickets','site',
-                   'static','assets','public','null','undefined','support','help','about','root','owner',
-                   'staff','claude','anthropic','firebase','vercel','www','favicon','robots','sitemap']);
+    // ---- ชื่อ URL (username) ----
+    function validUsername(u) { return u.matches('^[a-z0-9_]{3,20}$'); }
+    // ชื่อสงวน: เฉพาะเจ้าของเว็บเท่านั้นที่จองได้ (ต้องตรงกับ RES ใน index.html)
+    function reserved(u) {
+      return u in ['admin','api','index','login','logout','members','member','site','verified',
+                   'requests','inbox','tickets','usernames','publicprofiles','www','app','static',
+                   'assets','root','support','help','zxynt'];
     }
-    // ถ้า members มีชื่อผู้ใช้ ต้องเป็นชื่อที่ผู้ใช้จองไว้จริงใน usernames (ตรวจสถานะหลังจบ Transaction)
-    function nameOk(d) {
-      return !('usernameLower' in d)
-        || (d.usernameLower is string
-            && getAfter(/databases/$(database)/documents/usernames/$(d.usernameLower)).data.uid == request.auth.uid);
-    }
+    function usernameOk(u) { return validUsername(u) && (owner() || !reserved(u)); }
 
     match /site/{d}     { allow read: if true; allow write: if owner(); }
     match /verified/{d} { allow read: if true; allow write: if owner(); }
 
-    // ข้อมูลสมาชิก
-    match /members/{uid} {
-      allow read: if true;
-      allow create, update: if owner() || (me(uid) && nameOk(request.resource.data));
-      allow delete: if owner() || me(uid);
-    }
+    // ข้อมูลสมาชิกแบบส่วนตัว: อ่านได้เฉพาะเจ้าตัวกับเจ้าของเว็บ (คนทั่วไปอ่านไม่ได้)
+    match /members/{uid} { allow read, write: if owner() || me(uid); }
 
-    // จองชื่อผู้ใช้: 1 ชื่อ = 1 เอกสาร (create สำเร็จได้ครั้งเดียว กันชื่อซ้ำ) · อ่านได้เฉพาะรายชื่อ ไม่ให้ list
+    // ตารางจองชื่อ URL: เช็คชื่อซ้ำได้ด้วย get เท่านั้น ไล่อ่านทั้งรายการไม่ได้
+    // สร้างได้อย่างเดียว (แก้ทับไม่ได้) จึงแย่งชื่อที่มีคนจองแล้วไม่ได้
     match /usernames/{u} {
       allow get: if true;
       allow list: if false;
-      allow create: if request.auth != null && validName(u)
-        && request.resource.data.keys().hasOnly(['uid','at'])
-        && request.resource.data.uid == request.auth.uid;
+      allow create: if me(request.resource.data.uid)
+        && usernameOk(u)
+        && request.resource.data.keys().hasOnly(['uid', 'at']);
       allow update: if false;
-      allow delete: if owner() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow delete: if owner() || me(resource.data.uid);
     }
 
-    // โปรไฟล์สาธารณะ (หน้า /username) : มีเฉพาะข้อมูลที่เปิดเผยได้ ไม่มีอีเมลหรือข้อมูลส่วนตัว
+    // โปรไฟล์สาธารณะ: คนทั่วไปอ่านได้เฉพาะที่ isPublic == true
+    // เขียนได้เฉพาะเจ้าของชื่อ URL นั้นจริง (ตรวจจาก usernames ในทรานแซกชันเดียวกัน)
     match /publicProfiles/{u} {
-      allow get: if resource == null || resource.data.isPublic == true || owner()
-        || (request.auth != null && resource.data.uid == request.auth.uid);
-      allow list: if resource.data.isPublic == true || owner();
-      allow create, update: if request.auth != null && validName(u)
-        && request.resource.data.keys().hasOnly(['uid','displayName','username','usernameLower','bio','cats','isPublic','updatedAt'])
-        && request.resource.data.uid == request.auth.uid
-        && (resource == null || resource.data.uid == request.auth.uid)
-        && request.resource.data.usernameLower == u
-        && request.resource.data.isPublic == true
+      allow get: if resource == null || resource.data.isPublic == true
+        || me(resource.data.uid) || owner();
+      allow list: if resource.data.isPublic == true || me(resource.data.uid) || owner();
+      allow create, update: if owner() || (
+        me(request.resource.data.uid)
+        && request.resource.data.username == u
+        && usernameOk(u)
+        && request.resource.data.keys().hasOnly(['uid','displayName','username','bio','cats','isPublic','updatedAt'])
         && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 60
         && request.resource.data.bio is string && request.resource.data.bio.size() <= 500
-        && getAfter(/databases/$(database)/documents/usernames/$(u)).data.uid == request.auth.uid;
-      allow delete: if owner() || (request.auth != null && resource.data.uid == request.auth.uid);
+        && request.resource.data.cats is list && request.resource.data.cats.size() <= 10
+        && request.resource.data.isPublic is bool
+        && getAfter(/databases/$(database)/documents/usernames/$(u)).data.uid == request.auth.uid
+        && (resource == null || resource.data.uid == request.auth.uid)
+      );
+      allow delete: if owner() || me(resource.data.uid);
     }
 
     match /requests/{uid} {
