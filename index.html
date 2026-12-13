@@ -155,7 +155,7 @@ var MPATH=location.pathname.replace(/^\/+|\/+$/g,'').toLowerCase().split('/');
 var MROUTE=(/^[a-z0-9_]{3,20}$/.test(MPATH[0])&&MPATH[0]!=='index'&&(MPATH.length===1||(MPATH.length===2&&MPATH[1]==='main')))?MPATH[0]:'';
 var MMAIN=!!MROUTE&&MPATH.length===2;/* /username/main = หน้าจัดการ เข้าได้เฉพาะเจ้าของบัญชี Google */
 var RES=['admin','api','index','login','logout','members','member','site','verified','requests','inbox','tickets','usernames','publicprofiles','www','app','static','assets','root','support','help','zxynt'];/* ต้องตรงกับ reserved() ใน firestore.rules — เฉพาะเจ้าของเว็บที่จองชื่อเหล่านี้ได้ */
-if(MROUTE)document.head.insertAdjacentHTML('beforeend','<style>#ed,#set,#adm,#vreset{display:none!important}</style>');
+if(MROUTE)document.head.insertAdjacentHTML('beforeend','<style>'+(MMAIN?'#adm,#vreset':'#ed,#set,#adm,#vreset')+'{display:none!important}</style>');
 /* ===== ตัวแทนระบบ: Firebase (Google login + ฐานข้อมูล + อัปโหลด) และ Claude ผ่าน proxy ===== */
 const CFG=window.APP_CONFIG||{};let FB=null,FBU=null,FBDB=null,FBST=null;
 const fbReady=(async()=>{try{const c=CFG.firebase;if(!c||!c.projectId||!window.firebase)return;firebase.initializeApp(c);FB=firebase;FBDB=firebase.firestore();try{FBST=firebase.storage()}catch(e){}
@@ -187,11 +187,11 @@ web:{n:'เว็บไซต์',c:'#6366f1',u:'https://',d:'',t:'🔗'}};
 const THEMES=[['#7c3aed','#ec4899','#f59e0b'],['#06b6d4','#3b82f6','#8b5cf6'],['#10b981','#06b6d4','#a3e635'],['#f43f5e','#fb923c','#fde047'],['#0ea5e9','#6366f1','#ec4899'],['#111827','#6d28d9','#db2777']];
 const CATS=['ดนตรี','ภาพวาด','ภาพถ่าย','อิลลัสเตรชัน','ออกแบบ','ภาพยนตร์','การเต้น','งานเขียน','ศิลปะดิจิทัล','ประติมากรรม'];
 const DEF={name:'ชื่อศิลปินของคุณ',handle:'yourname',bio:'เล่าเรื่องราวและแนวทางงานศิลปะของคุณที่นี่\nกด “ปรับแต่ง” เพื่อแก้ไขทุกอย่าง',avatar:'',banner:'',c:THEMES[0],socials:[{p:'instagram',u:'yourname'}],info:[{k:'ที่อยู่',v:'กรุงเทพฯ'},{k:'รับงาน',v:'ติดต่อทางอีเมล'}],works:[],acct:null,ver:'none',cats:[],mode:'',videos:[],st:'glass'};
-let S;try{S={...DEF,...JSON.parse(localStorage.getItem('artist')||'{}')}}catch(e){S={...DEF}}
+let S;try{S={...DEF,...JSON.parse((MROUTE?'{}':localStorage.getItem('artist'))||'{}')}}catch(e){S={...DEF}}
 let editing=false,EI=null;
 let DB=null,AS=null,T,LW=0,WANT=location.hash==='#admin',ADMIN=false,AUTHED=false,EDITOR=false;
-var AIP=0;function pushDB(){LW=Date.now();DB.doc('site/profile').set({json:JSON.stringify({...S,acct:S.acct?{name:S.acct.name}:null,mode:''})}).then(()=>{if(AIP){AIP=0;toast('✓ ส่งถึงผู้เข้าชมทุกคนแล้ว')}}).catch(()=>{AIP=0;toast('ซิงก์ไม่สำเร็จ ต้องเข้าสู่ระบบด้วยอีเมลเจ้าของเว็บ')})}
-var SH=null;function save(){try{histTouch()}catch(e){}try{if(!ADMIN&&!AUTHED&&SH&&!localStorage.getItem('artist_vis')){const n=snap();if(TRK.some(k=>JSON.stringify(n[k])!==JSON.stringify(SH[k]))){localStorage.setItem('artist_vis','1');syncFab();toast('แก้ไขได้ทุกคน — บันทึกเฉพาะในเครื่องคุณ ไม่กระทบหน้าสาธารณะ')}}}catch(e){}if((ADMIN||(AUTHED&&can('approve')))&&DB){clearTimeout(T);T=setTimeout(pushDB,350)}try{localStorage.setItem('artist',JSON.stringify(S))}catch(e){toast('พื้นที่เก็บเต็ม ลองใช้รูปที่เล็กลง')}}
+var AIP=0;function pushDB(){if(MROUTE)return;LW=Date.now();DB.doc('site/profile').set({json:JSON.stringify({...S,acct:S.acct?{name:S.acct.name}:null,mode:''})}).then(()=>{if(AIP){AIP=0;toast('✓ ส่งถึงผู้เข้าชมทุกคนแล้ว')}}).catch(()=>{AIP=0;toast('ซิงก์ไม่สำเร็จ ต้องเข้าสู่ระบบด้วยอีเมลเจ้าของเว็บ')})}
+var SH=null;function save(){try{histTouch()}catch(e){}try{if(!ADMIN&&!AUTHED&&SH&&!localStorage.getItem('artist_vis')){const n=snap();if(TRK.some(k=>JSON.stringify(n[k])!==JSON.stringify(SH[k]))){localStorage.setItem('artist_vis','1');syncFab();toast('แก้ไขได้ทุกคน — บันทึกเฉพาะในเครื่องคุณ ไม่กระทบหน้าสาธารณะ')}}}catch(e){}if((ADMIN||(AUTHED&&can('approve')))&&DB){clearTimeout(T);T=setTimeout(pushDB,350)}else if(MP&&MP.own&&DB){clearTimeout(T);T=setTimeout(pushMember,700)}if(!MROUTE)try{localStorage.setItem('artist',JSON.stringify(S))}catch(e){toast('พื้นที่เก็บเต็ม ลองใช้รูปที่เล็กลง')}}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
 const BADGE='<svg class="badge" viewBox="0 0 24 24" role="img" aria-label="ยืนยันแล้ว"><g fill="#1d9bf0"><rect x="3.500" y="3.500" width="17" height="17" rx="3"/><rect x="3.500" y="3.500" width="17" height="17" rx="3" transform="rotate(45 12 12)"/></g><path d="M8 12.300l2.900 2.900L16.500 9.500" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function logo(p){const x=PL[p]||PL.web;return `<span class="logo" style="background:${x.c}">${x.i||x.t}</span>`}
@@ -240,7 +240,7 @@ if(S.ver==='pending')return `<div class="status">⏳ รอตรวจสอบ
 return `<div class="status">สมัครแล้ว: ${esc(S.acct.email)}</div><label>ลิงก์ผลงานหรือโซเชียลหลัก</label><input id="vl" placeholder="https://…"><label>เหตุผลที่ขอยืนยัน</label><textarea id="vr" rows="2"></textarea><p style="margin:12px 0 0"><button class="btn" id="vsub">ส่งคำขอยืนยัน</button></p>`}
 function renderPanel(){
 const v=S.ver==='verified';const g=k=>EI&&EI.k===k?S[k][EI.i]:null,es=g('socials'),ei=g('info'),ew=g('works');const lab=(k,a)=>EI&&EI.k===k?'บันทึกการแก้ไข':a,cx=k=>EI&&EI.k===k?'<button class="btn ghost" id="ecx">ยกเลิก</button> ':'';
-$('#panel').innerHTML=`<div class="row" style="align-items:center"><h2 style="margin:0">ระบบหลังบ้าน</h2><button class="btn ghost" id="pc" style="flex:none">ปิด</button></div><div class="status" style="margin-top:12px">${ADMIN?DB?'🟢 เรียลไทม์ — แก้แล้วขึ้นหน้าเว็บทันที':'⚪ ออฟไลน์ — บันทึกในเครื่องนี้เท่านั้น':'✎ โหมดผู้เข้าชม — แก้ไขและบันทึกเฉพาะในเครื่องคุณ ไม่กระทบหน้าสาธารณะ'}</div><p class="note">หน้าสาธารณะ = ลิงก์เดียวกันโดยไม่มี #admin</p>
+$('#panel').innerHTML=`<div class="row" style="align-items:center"><h2 style="margin:0">ระบบหลังบ้าน</h2><button class="btn ghost" id="pc" style="flex:none">ปิด</button></div><div class="status" style="margin-top:12px">${MP&&MP.own?'🟢 บันทึกขึ้นหน้าสาธารณะของคุณอัตโนมัติ — คนดูเห็นทันที':ADMIN?DB?'🟢 เรียลไทม์ — แก้แล้วขึ้นหน้าเว็บทันที':'⚪ ออฟไลน์ — บันทึกในเครื่องนี้เท่านั้น':'✎ โหมดผู้เข้าชม — แก้ไขและบันทึกเฉพาะในเครื่องคุณ ไม่กระทบหน้าสาธารณะ'}</div><p class="note">หน้าสาธารณะ = ลิงก์เดียวกันโดยไม่มี #admin</p>
 <h3>โปรไฟล์</h3><label>ชื่อ</label><input data-f="name" value="${esc(S.name)}"><label>แฮนเดิล</label><input data-f="handle" value="${esc(S.handle)}"><label>แนะนำตัว</label><textarea data-f="bio" rows="3">${esc(S.bio)}</textarea><button class="btn ghost" data-clrt="bio" style="margin-top:6px">ลบข้อความแนะนำตัว</button>
 <label>รูปโปรไฟล์</label><input type="file" accept="image/*" data-up="avatar"><button class="btn ghost" data-clr="avatar" style="margin-top:6px">ลบรูปโปรไฟล์</button>
 <h3>ธีมสีไล่เฉด</h3><div class="presets">${THEMES.map((t,i)=>`<button class="pre ${t.join()==S.c.join()?'on':''}" data-th="${i}" style="background:linear-gradient(120deg,${t.join()})" aria-label="ธีม ${i+1}"></button>`).join('')}</div>
@@ -299,7 +299,7 @@ function ytSrc(u){const i=ytId(u),l=ytL(u);return i?'https://www.youtube.com/emb
 document.addEventListener('click',e=>{const b=e.target.closest('.vcov');if(!b)return;const u=b.dataset.play;if(!u)return;const f=document.createElement('iframe');f.src=u+(u.includes('?')?'&':'?')+'autoplay=1&playsinline=1&rel=0';f.title='YouTube';f.allow='autoplay;encrypted-media;picture-in-picture;fullscreen';f.referrerPolicy='strict-origin-when-cross-origin';f.allowFullscreen=true;b.replaceWith(f)});
 document.addEventListener('error',e=>{const m=e.target;if(m&&m.classList&&m.classList.contains('vimg'))m.remove()},true);
 function render(noPanel){
-if(MROUTE){applyTheme();return renderMemberPage()}
+if(MROUTE&&MP.st!=='ok'){applyTheme();return renderMemberPage()}
 applyTheme();document.body.classList.toggle('editing',editing);
 const v=isVer(),ce=(k,ph)=>`data-ce="${k}" data-ph="${ph}" ${editing?'contenteditable="plaintext-only" spellcheck="false"':''}`;
 const X=(k,i)=>`<button class="x e" data-edit="${k}:${i}" aria-label="แก้ไข">✎</button><button class="x" data-del="${k}:${i}" aria-label="ลบ">×</button>`;
@@ -317,7 +317,7 @@ ${(S.blocks||[]).map((b,i)=>`<div class="card"><h2>${esc(b.title)}</h2><p class=
 if(!noPanel)renderPanel();
 }
 function renderPanel(){const v=isVer(),ST={glass:'กระจกใส',solid:'ทึบเรียบ',neon:'นีออน',soft:'นุ่มโค้งมน',minimal:'มินิมอล'};
-$('#panel').innerHTML=`<div class="row" style="align-items:center"><h2 style="margin:0">ตั้งค่า</h2><button class="btn ghost" id="pc" style="flex:none">ปิด</button></div><div class="status" style="margin-top:12px">${ADMIN?DB?'🟢 เรียลไทม์ — แก้แล้วขึ้นหน้าเว็บทันที':'⚪ ออฟไลน์ — บันทึกในเครื่องนี้เท่านั้น':'✎ โหมดผู้เข้าชม — แก้ไขและบันทึกเฉพาะในเครื่องคุณ ไม่กระทบหน้าสาธารณะ'}</div>
+$('#panel').innerHTML=`<div class="row" style="align-items:center"><h2 style="margin:0">ตั้งค่า</h2><button class="btn ghost" id="pc" style="flex:none">ปิด</button></div><div class="status" style="margin-top:12px">${MP&&MP.own?'🟢 บันทึกขึ้นหน้าสาธารณะของคุณอัตโนมัติ — คนดูเห็นทันที':ADMIN?DB?'🟢 เรียลไทม์ — แก้แล้วขึ้นหน้าเว็บทันที':'⚪ ออฟไลน์ — บันทึกในเครื่องนี้เท่านั้น':'✎ โหมดผู้เข้าชม — แก้ไขและบันทึกเฉพาะในเครื่องคุณ ไม่กระทบหน้าสาธารณะ'}</div>
 <h3>ธีมสีไล่เฉด</h3><div class="presets">${THEMES.map((t,i)=>`<button class="pre ${t.join()==S.c.join()?'on':''}" data-th="${i}" style="background:linear-gradient(120deg,${t.join()})" aria-label="ธีม ${i+1}"></button>`).join('')}</div><div class="row" style="margin-top:10px">${S.c.map((c,i)=>`<input type="color" data-cc="${i}" value="${c}" aria-label="สี ${i+1}">`).join('')}</div>
 <h3>สไตล์ UI</h3><div class="chips" style="margin-top:0">${Object.entries(ST).map(([k,n])=>`<button class="cat ${S.st===k?'on':''}" data-st="${k}">${n}</button>`).join('')}</div>
 <p class="note" style="margin-top:14px">การยืนยันตัวตนอยู่ที่เมนู “👤 สมาชิก”</p>
@@ -344,7 +344,7 @@ $('#emb').innerHTML=`<div class="dimg" style="${w.img?`background-image:url('${w
 document.addEventListener('click',e=>{const w=e.target.closest('.work');if(w&&!e.target.closest('button'))openWork([...document.querySelectorAll('.work')].indexOf(w))});
 $('#em').addEventListener('click',e=>{if(e.target.id==='em'){EI=null;$('#em').classList.remove('open')}});
 let ME=null,REQ={},VER={},MEMB={},MODE='',MC=[],MYM=null,MP={st:'loading'};
-function isVer(){return S.ver==='verified'||!!(S.oid&&typeof VER!=='undefined'&&VER[S.oid])}
+function isVer(){if(MROUTE)return !!VER[S.oid];return S.ver==='verified'||!!(S.oid&&typeof VER!=='undefined'&&VER[S.oid])}
 function syncFab(){$('.fab').hidden=false;$('#adm').hidden=!ADMIN;$('#mem').hidden=false;$('#ed').textContent=editing?'👁 ดูตัวอย่าง':(ADMIN?'✎ กลับไปแก้ไข':'✎ แก้ไขหน้านี้');let lv=false;try{lv=!ADMIN&&!AUTHED&&!!localStorage.getItem('artist_vis')}catch(e){}$('#vreset').hidden=!lv}
 function renderDir(){const w=$('#dirwrap');if(!w)return;const ids=Object.keys(MEMB).filter(id=>MEMB[id]&&MEMB[id].name);
 w.innerHTML=ids.length?`<div class="card"><h2>ชุมชนศิลปิน</h2><div class="info">${ids.map(id=>{const m=MEMB[id],vf=!!VER[id],cs=vf&&Array.isArray(m.cats)?m.cats.filter(c=>CATS.includes(c)):[];return `<div class="inf"><b style="display:flex;align-items:center;gap:6px">${esc(m.name)}${vf?BADGE:''}${m.main?'<span class="chip" style="font-size:11px;padding:2px 10px;letter-spacing:.5px">MAIN</span>':''}</b>${m.u?`<a href="/${esc(m.u)}" style="color:var(--c2);font-size:12px;text-decoration:none">@${esc(m.u)}</a>`:''}<small>${esc(m.bio||'')}</small>${cs.length?`<div class="chips" style="margin-top:6px">${cs.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}</div>`}).join('')}</div></div>`:''}
@@ -376,13 +376,14 @@ const memRef=DB.doc('members/'+ME),newRef=DB.doc('usernames/'+u),pubRef=DB.doc('
 /* Transaction: จองชื่อแบบอะตอมมิก ป้องกันสมาชิกสองคนได้ชื่อเดียวกัน */
 await DB.runTransaction(async tx=>{
 const nu=await tx.get(newRef);if(nu.exists&&nu.data().uid!==ME)throw new Error('taken');
-let oe=null,op=null;if(chg){oe=await tx.get(oldRef);op=await tx.get(oldPub)}
+let oe=null,op=null;const cur=await tx.get(pubRef);if(chg){oe=await tx.get(oldRef);op=await tx.get(oldPub)}
 if(oe&&oe.exists&&oe.data().uid===ME)tx.delete(oldRef);
 if(op&&op.exists)tx.delete(oldPub);
 if(!nu.exists)tx.set(newRef,{uid:ME,at:Date.now()});
-tx.set(pubRef,{uid:ME,displayName:name,username:u,bio,cats,isPublic:pub,main:ownerUser(),updatedAt:Date.now()});
+let bj={};try{const sj=cur.exists&&cur.data().json?cur.data().json:(op&&op.exists&&op.data().json?op.data().json:'');if(sj)bj=JSON.parse(sj)}catch(e){}bj.name=name;bj.bio=bio;bj.cats=cats;bj.handle=u;
+tx.set(pubRef,{uid:ME,displayName:name,username:u,bio,cats,isPublic:pub,main:ownerUser(),json:JSON.stringify(bj),updatedAt:Date.now()});
 tx.set(memRef,{name,bio,cats,username:u,usernameLower:u,isPublic:pub,updatedAt:Date.now()},{merge:true})});
-toast('บันทึกแล้ว · ลิงก์สาธารณะ '+location.host+'/'+u);const go='/'+u+'/main';if(location.pathname.replace(/\/+$/,'')!==go)setTimeout(()=>{location.href=go},1000);if(u!==old)setTimeout(()=>{location.href='/'+u},1000)
+toast('บันทึกแล้ว · ลิงก์สาธารณะ '+location.host+'/'+u);const go='/'+u+'/main';setTimeout(()=>{if(location.pathname.replace(/\/+$/,'')===go)location.reload();else location.href=go},1000);if(u!==old)setTimeout(()=>{location.href='/'+u},1000)
 }catch(e){console.error(e);toast(e&&e.message==='taken'?'ชื่อ URL นี้มีคนใช้แล้ว ลองชื่ออื่น':DENY+' ['+((e&&e.code)||'error')+']')}}
 function memReq(){if(!DB)return toast('ยังไม่ได้เชื่อมฐานข้อมูล: ต้องใส่ค่า firebase ใน APP_CONFIG ก่อน');if(!ME)return toast('โปรดเข้าสู่ระบบด้วย Google ก่อน');if(VER[ME]||(REQ[ME]||{}).status==='pending')return toast('ยืนยันแล้วหรือมีคำขอค้างอยู่ ส่งซ้ำไม่ได้');const name=$('#mn').value.trim(),link=$('#ml').value.trim();if(!name||!link)return toast('กรอกชื่อและลิงก์ผลงาน');const d={name,link,reason:$('#mr').value.trim(),status:'pending',at:Date.now()};DB.doc('requests/'+ME).set(d).then(()=>{REQ[ME]=d;toast('ส่งคำขอแล้ว');openMember()},e=>{console.error(e);toast(DENY+' ['+((e&&e.code)||'error')+']')})}
 async function admAct(id,a){if(!DB)return toast('ยังไม่ได้เชื่อมฐานข้อมูล: ต้องใส่ค่า firebase ใน APP_CONFIG ก่อน');if(!can('approve'))return toast('ไม่มีสิทธิ์ตำแหน่ง “อนุมัติ”');try{const r=REQ[id]||{};if(a==='approve'){await DB.doc('verified/'+id).set({name:r.name||'',at:Date.now()});await DB.doc('requests/'+id).update({status:'approved'})}else if(a==='reject')await DB.doc('requests/'+id).update({status:'rejected'});else{await DB.doc('verified/'+id).delete();if(REQ[id])await DB.doc('requests/'+id).update({status:'rejected'})}toast('ดำเนินการแล้ว')}catch(e){toast('ทำรายการไม่ได้: ไม่มีสิทธิ์แอดมิน')}}
@@ -399,9 +400,9 @@ else if(d.ap)admAct(d.ap,'approve');else if(d.rj)admAct(d.rj,'reject');else if(d
 syncFab();addEventListener('hashchange',()=>location.reload());
 render();
 (async()=>{try{
-const u=await claude.use('user');try{if(u&&(await u.canEdit())===true){EDITOR=true;if(!ADMIN){ADMIN=true;editing=true;BASE=snap();syncFab();render()}}}catch(e){}
+const u=await claude.use('user');try{if(!MROUTE&&u&&(await u.canEdit())===true){EDITOR=true;if(!ADMIN){ADMIN=true;editing=true;BASE=snap();syncFab();render()}}}catch(e){}
 if(FBU)GU={sub:FBU.uid,name:FBU.displayName||'',email:FBU.email||''};DB=await claude.use('db');AS=await claude.use('assets');initMem(u).then(()=>{if(location.hash==='#signup'){history.replaceState(null,'','/');openMember()}});staffSub();if(MROUTE)loadMember();
-if(DB)DB.doc('site/profile').onSnapshot(s=>{
+if(DB&&!MROUTE)DB.doc('site/profile').onSnapshot(s=>{
 if(Date.now()-LW<3000)return;
 try{if(!ADMIN&&!AUTHED&&localStorage.getItem('artist_vis'))return}catch(e){}
 if(!s.exists)return;
@@ -411,24 +412,44 @@ render(true)});
 }catch(e){}})();
 
 /* ===== หน้าโปรไฟล์สมาชิกสาธารณะ ===== */
+/* กรองข้อมูลโปรไฟล์สมาชิก (ไม่เชื่อ json ที่ผู้ใช้เขียนเอง) — ไม่รับ css/fx/blocks/ver ฯลฯ */
+function cleanMember(o){o=o&&typeof o==='object'?o:{};
+const str=(s,n)=>typeof s==='string'?s.slice(0,n):'',arr=a=>Array.isArray(a)?a:[],hex=c=>typeof c==='string'&&/^#[0-9a-fA-F]{6}$/.test(c),
+img=u=>typeof u==='string'&&/^(data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+\/=]+|https:\/\/[^\s'"()<>\\]+)$/.test(u)?u:'',
+num=(v,lo,hi,d)=>typeof v==='number'&&isFinite(v)?Math.min(hi,Math.max(lo,v)):d;
+const r={...DEF,socials:[],info:[],works:[],videos:[],cats:[],acct:null,ver:'none',mode:''};
+r.name=str(o.name,60)||DEF.name;r.handle=str(o.handle,30);r.bio=str(o.bio,500);r.avatar=img(o.avatar);r.banner=img(o.banner);
+r.c=Array.isArray(o.c)&&o.c.length===3&&o.c.every(hex)?o.c.slice():[...THEMES[0]];
+r.st=['glass','solid','neon','soft','minimal'].includes(o.st)?o.st:'glass';
+if(['dark','light'].includes(o.dmode))r.dmode=o.dmode;
+if(o.gfx&&typeof o.gfx==='object')r.gfx={anim:o.gfx.anim!==false,glow:num(o.gfx.glow,0,.6,.28),bh:num(o.gfx.bh,120,320,210),angle:num(o.gfx.angle,0,360,120)};
+r.socials=arr(o.socials).slice(0,20).filter(s=>s&&typeof s.u==='string'&&s.u).map(s=>({p:PL[s.p]?s.p:'web',u:s.u.slice(0,200)}));
+r.info=arr(o.info).slice(0,20).map(x=>({k:str(x&&x.k,40),v:str(x&&x.v,200)}));
+r.works=arr(o.works).slice(0,30).map(w=>{w=w||{};const L={};if(w.links&&typeof w.links==='object')for(const k in w.links){const u=w.links[k];if(STR[k]&&typeof u==='string'&&/^https?:\/\/[^\s'"<>]+$/.test(u))L[k]=u}return{t:str(w.t,80),img:img(w.img),links:L}});
+r.videos=arr(o.videos).slice(0,10).filter(v=>v&&typeof v.u==='string'&&v.u.length<300&&ytSrc(v.u)).map(v=>({t:str(v.t,80),u:v.u}));
+r.cats=arr(o.cats).filter(c=>CATS.includes(c)).slice(0,10);
+return r}
+function memberJson(){return JSON.stringify({name:S.name,handle:S.handle,bio:S.bio,avatar:S.avatar,banner:S.banner,c:S.c,st:S.st,gfx:S.gfx,dmode:S.dmode,socials:S.socials,info:S.info,works:S.works,videos:S.videos,cats:S.cats})}
+function pushMember(){if(!(MP&&MP.own&&DB&&ME))return;const j=memberJson();if(j.length>800000)return toast('ข้อมูลใหญ่เกินไป (รูปภาพเยอะ) ลองลดรูปหรือลบบางชิ้น');
+const name=String(S.name||MP.d.displayName).slice(0,60),bio=String(S.bio||'').slice(0,500),cats=VER[ME]?S.cats.filter(c=>CATS.includes(c)).slice(0,10):[];
+DB.doc('publicProfiles/'+MROUTE).update({displayName:name,bio,cats,json:j,updatedAt:Date.now()}).then(()=>{toast('✓ บันทึกขึ้นหน้าสาธารณะแล้ว');DB.doc('members/'+ME).set({name,bio,cats},{merge:true}).catch(()=>{})},e=>{console.error(e);toast('ซิงก์ไม่สำเร็จ ['+((e&&e.code)||'error')+']')})}
 async function loadMember(){
-if(MMAIN){/* หน้าจัดการ: ต้อง login Google และเป็นเจ้าของชื่อนี้เท่านั้น ไม่งั้นส่งกลับหน้าสมัคร */
-const bounce=()=>location.replace('/#signup');
-if(!DB||!FBU||!FBU.uid)return bounce();
-try{ME=FBU.uid;const s=await DB.doc('publicProfiles/'+MROUTE).get();if(!s.exists||s.data().uid!==FBU.uid)return bounce();
-const ms=await DB.doc('members/'+FBU.uid).get();MYM=ms.exists?ms.data():null;MP={st:'ok',d:s.data(),own:true}}catch(e){return bounce()}
-render(true);return}
-if(!DB){MP={st:'nf'};render(true);return}
-try{const s=await DB.doc('publicProfiles/'+MROUTE).get();MP=s.exists&&s.data().isPublic===true?{st:'ok',d:s.data()}:{st:'nf'}}catch(e){MP={st:'nf'}}render(true)}
+const bounce=()=>location.replace('/#signup');/* /ชื่อ/main เข้าได้เฉพาะเจ้าของบัญชี ไม่งั้นกลับหน้าสมัคร */
+if(MMAIN){if(!DB||!FBU||!FBU.uid)return bounce();ME=FBU.uid}else if(!DB){MP={st:'nf'};render(true);return}
+try{const s=await DB.doc('publicProfiles/'+MROUTE).get();
+if(!s.exists){if(MMAIN)return bounce();MP={st:'nf'};render(true);return}
+const d=s.data();if(MMAIN&&d.uid!==FBU.uid)return bounce();
+if(!MMAIN&&d.isPublic!==true){MP={st:'nf'};render(true);return}
+let j={};try{j=d.json?JSON.parse(d.json):{}}catch(e){j={}}
+if(!j||typeof j!=='object')j={};if(!j.name)j.name=d.displayName;if(j.bio===undefined)j.bio=d.bio;if(!j.cats)j.cats=d.cats;if(!j.handle)j.handle=d.username;
+S=cleanMember(j);S.oid=d.uid;MP={st:'ok',d,own:MMAIN};
+document.title=S.name+' (@'+d.username+')';
+if(MMAIN){const ms=await DB.doc('members/'+FBU.uid).get();MYM=ms.exists?ms.data():null;
+$('#app').insertAdjacentHTML('beforebegin',`<div class="wrap" style="padding-bottom:0"><div class="card" style="margin-top:0"><h2>✎ หน้าจัดการของคุณ</h2><p class="note">ลิงก์นี้ (${esc(location.host)}/${esc(d.username)}/main) เข้าได้เฉพาะบัญชี Google ที่สมัครไว้<br>กดปุ่ม “✎ แก้ไขหน้านี้” มุมล่าง เพื่อแก้รูป ลิงก์ ผลงาน และ “⚙ ตั้งค่า” เพื่อเปลี่ยนสี/ธีม — บันทึกขึ้นหน้าสาธารณะอัตโนมัติ<br>ลิงก์สาธารณะสำหรับแชร์: <a href="/${esc(d.username)}" style="color:var(--c2)">${esc(location.host)}/${esc(d.username)}</a></p><div class="row" style="margin-top:10px"><button class="btn ghost" id="medit">👤 ข้อมูลสมาชิก / ชื่อ URL</button><a class="btn ghost" href="/${esc(d.username)}" style="text-decoration:none">ดูหน้าสาธารณะ</a><button class="btn ghost" id="glo">ออกจากระบบ</button></div></div></div>`)}
+syncFab();render(true)}catch(e){console.error(e);if(MMAIN)return bounce();MP={st:'nf'};render(true)}}
 function renderMemberPage(){const el=$('#app');
 if(MP.st==='loading'){el.innerHTML='<div class="card"><p class="bio">'+(MMAIN?'กำลังตรวจสอบสิทธิ์…':'กำลังโหลดโปรไฟล์…')+'</p></div>';return}
-if(MP.st!=='ok'){document.title='ไม่พบโปรไฟล์';el.innerHTML=`<div class="card" style="text-align:center"><h2>ไม่พบโปรไฟล์ @${esc(MROUTE)}</h2><p class="note">ยังไม่มีผู้ใช้ชื่อนี้ หรือเจ้าของปิดการแสดงสาธารณะ</p><a class="btn" href="/" style="text-decoration:none;display:inline-block">← กลับหน้าแรก</a></div>`;return}
-const p=MP.d,vf=!!VER[p.uid],cs=vf&&Array.isArray(p.cats)?p.cats.filter(c=>CATS.includes(c)):[];
-document.title=p.displayName+' (@'+p.username+')'+(MP.own?' · จัดการ':'');
-const own=MP.own?`<div class="card" style="margin-top:0"><h2>✎ หน้าจัดการของคุณ</h2><p class="note">ลิงก์นี้ (${esc(location.host)}/${esc(p.username)}/main) เข้าได้เฉพาะบัญชี Google ที่สมัครไว้<br>ลิงก์สาธารณะสำหรับแชร์: <a href="/${esc(p.username)}" style="color:var(--c2)">${esc(location.host)}/${esc(p.username)}</a></p><div class="row" style="margin-top:10px"><button class="btn" id="medit">✎ แก้ไขโปรไฟล์</button><a class="btn ghost" href="/${esc(p.username)}" style="text-decoration:none">ดูหน้าสาธารณะ</a><button class="btn ghost" id="glo">ออกจากระบบ</button></div></div>`:'';
-el.innerHTML=`${own}<div class="banner"></div><div class="head"><div class="av">${esc([...String(p.displayName||'A')][0]||'A')}</div><div><h1 class="nm">${esc(p.displayName)}${vf?BADGE:''}</h1><p class="hd">@${esc(p.username)}</p></div></div>
-<div class="card" ${p.bio||cs.length?'':'hidden'}><p class="bio">${esc(p.bio)}</p>${cs.length?`<div class="chips">${cs.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}</div>
-${MP.own?'':'<div class="card"><a class="btn ghost" href="/" style="text-decoration:none;display:inline-block">← หน้าแรก</a></div>'}`}
+document.title='ไม่พบโปรไฟล์';el.innerHTML=`<div class="card" style="text-align:center"><h2>ไม่พบโปรไฟล์ @${esc(MROUTE)}</h2><p class="note">ยังไม่มีผู้ใช้ชื่อนี้ หรือเจ้าของปิดการแสดงสาธารณะ</p><a class="btn" href="/" style="text-decoration:none;display:inline-block">← กลับหน้าแรก</a></div>`}
 document.addEventListener('click',e=>{if(e.target.closest('#medit'))openMember()});
 var UT=0;
 document.addEventListener('input',e=>{if(e.target.id!=='mu')return;const i=e.target,v=i.value.toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,20);if(i.value!==v)i.value=v;

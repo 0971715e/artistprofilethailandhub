@@ -46,11 +46,13 @@ service cloud.firestore {
         me(request.resource.data.uid)
         && request.resource.data.username == u
         && usernameOk(u)
-        && request.resource.data.keys().hasOnly(['uid','displayName','username','bio','cats','isPublic','updatedAt'])
+        && request.resource.data.keys().hasOnly(['uid','displayName','username','bio','cats','isPublic','main','updatedAt','json'])
+        && request.resource.data.get('main', false) == false  // ป้าย MAIN ตั้งได้เฉพาะเจ้าของเว็บ
         && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 60
         && request.resource.data.bio is string && request.resource.data.bio.size() <= 500
         && request.resource.data.cats is list && request.resource.data.cats.size() <= 10
         && request.resource.data.isPublic is bool
+        && (!('json' in request.resource.data) || (request.resource.data.json is string && request.resource.data.json.size() <= 800000))
         && getAfter(/databases/$(database)/documents/usernames/$(u)).data.uid == request.auth.uid
         && (resource == null || resource.data.uid == request.auth.uid)
       );
