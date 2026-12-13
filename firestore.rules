@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // แก้อีเมลเจ้าของให้ตรงกับ ownerEmail ใน APP_CONFIG
+    function owner() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.email == 'zxyntofficial@gmail.com';
+    }
+    function me(uid) { return request.auth != null && request.auth.uid == uid; }
+
+    match /site/{d}     { allow read: if true; allow write: if owner(); }
+    match /verified/{d} { allow read: if true; allow write: if owner(); }
+    match /members/{uid} { allow read: if true; allow write: if owner() || me(uid); }
+    match /requests/{uid} {
+      allow read: if owner() || me(uid);
+      allow create, update: if owner() || (me(uid) && request.resource.data.status == 'pending');
+      allow delete: if owner();
+    }
+    match /inbox/{uid}   { allow read, delete: if owner(); allow create, update: if owner() || me(uid); }
+    match /tickets/{id}  { allow read, write: if owner(); }
+  }
+}

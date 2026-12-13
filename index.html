@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Artist Profile</title>
+<meta name="claude:search" content="เว็บไซต์โปรไฟล์ศิลปินส่วนตัวพร้อมหลังบ้านผู้ดูแล ระบบ Ticket ติดต่อ สั่งงานแบบแชท ประวัติและย้อนกลับ ปรับแต่งธีมไล่สี แบนเนอร์ ลิงก์โซเชียลพร้อมโลโก้อัตโนมัติ แกลเลอรีผลงาน และระบบยืนยันตัวตนศิลปินพร้อมติ๊กถูกสีฟ้าแบบ Instagram ปลดล็อกหมวดหมู่เมื่อยืนยันแล้ว ทีมงานหลังบ้านหลายตำแหน่ง (เจ้าของ Ticket อนุมัติ) พร้อมโอนย้ายเจ้าของ เหมือน Linktree หรือ portfolio page สั่ง AI ใส่แอนิเมชันและเอฟเฟกต์ลอยทั้งหน้าได้">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/* ===== ตั้งค่าที่นี่ที่เดียว (ดู README.md) ===== */
+window.APP_CONFIG={
+  googleClientId:'',            // Google OAuth Client ID  เช่น 1234-abc.apps.googleusercontent.com
+  ownerEmail:'zxyntofficial@gmail.com', // อีเมล Google ของเจ้าของเว็บ (ได้สิทธิ์แก้ไข + ใช้ AI)
+  claudeProxy:'',               // URL ของ claude-proxy (Cloudflare Worker) เช่น https://claude-proxy.xxx.workers.dev
+  firebase:{                    // จาก Firebase Console > Project settings > Your apps (Web)
+    apiKey:'',authDomain:'',projectId:'',storageBucket:'',appId:''
+  }
+};
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0b16;--fg:#f4f1ff;--mut:#a9a3c4;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);--c1:#7c3aed;--c2:#ec4899;--c3:#f59e0b;--r:22px;--blur:18px;--sh:none;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f6f3ff;--fg:#1c1530;--mut:#645d80;--card:rgba(255,255,255,.7);--line:rgba(60,40,120,.15);color-scheme:light}}
+:root[data-theme="light"]{--bg:#f6f3ff;--fg:#1c1530;--mut:#645d80;--card:rgba(255,255,255,.7);--line:rgba(60,40,120,.15);color-scheme:light}
+:root[data-st=solid]{--card:color-mix(in srgb,var(--fg) 7%,var(--bg));--blur:0px;--sh:0 12px 30px -14px rgba(0,0,0,.6);--r:16px}
+:root[data-st=neon]{--card:color-mix(in srgb,var(--bg) 70%,transparent);--line:var(--c2);--sh:0 0 18px -4px var(--c2);--r:14px}
+:root[data-st=soft]{--blur:30px;--line:transparent;--sh:0 20px 40px -20px var(--c1);--r:34px}
+:root[data-st=minimal]{--card:transparent;--blur:0px;--r:4px;--sh:none}
+*{box-sizing:border-box}[hidden]{display:none!important}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;font-family:'Prompt',system-ui,sans-serif;background:var(--bg);color:var(--fg);min-height:100vh;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;background:radial-gradient(40% 40% at 20% 10%,var(--c1),transparent 70%),radial-gradient(40% 40% at 85% 30%,var(--c2),transparent 70%),radial-gradient(45% 45% at 50% 100%,var(--c3),transparent 70%);opacity:var(--glow,.28);transition:.6s}
+.wrap{max-width:820px;margin:0 auto;padding:12px 16px 90px}
+.noanim .banner{animation:none!important}.banner{height:var(--bh,210px);border-radius:calc(var(--r) + 4px);background:linear-gradient(var(--ang,120deg),var(--c1),var(--c2),var(--c3));background-size:200% 200%;background-position:center;animation:flow 14s ease infinite;position:relative;overflow:hidden;transition:.5s}
+.banner.img{animation:none;background-size:cover}
+@keyframes flow{50%{background-position:100% 50%}}
+.head{display:flex;gap:16px;align-items:flex-end;margin:-52px 18px 0;position:relative}
+.av{position:relative;width:104px;height:104px;border-radius:50%;border:4px solid var(--bg);background:linear-gradient(135deg,var(--c1),var(--c2));display:grid;place-items:center;font-size:40px;font-weight:700;color:#fff;background-size:cover;background-position:center;flex:none}
+.nm{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0;font-size:26px;font-weight:700;line-height:1.2}
+.hd{color:var(--mut);margin:2px 0 6px;font-size:14px}
+.badge{width:24px;height:24px;flex:none}
+.card{position:relative;background:var(--card);border:1px solid var(--line);backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur));border-radius:var(--r);box-shadow:var(--sh);padding:18px;margin-top:16px;transition:.4s}
+h2{font-size:16px;margin:0 0 12px;font-weight:500}
+.bio{line-height:1.7;margin:0;white-space:pre-wrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{padding:6px 14px;border-radius:99px;background:linear-gradient(120deg,var(--c1),var(--c2));color:#fff;font-size:13px}
+.socials{display:flex;flex-wrap:wrap;gap:10px}
+.soc{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--fg);text-decoration:none;font-size:14px;position:relative;transition:transform .2s}
+.soc:hover{transform:translateY(-2px)}
+.logo{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px;flex:none}
+.logo svg{width:18px;height:18px}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.inf{padding:12px 14px;border-radius:16px;border:1px solid var(--line);position:relative}
+.inf small{color:var(--mut);display:block;font-size:12px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.work{aspect-ratio:1;border-radius:18px;background:linear-gradient(135deg,var(--c1),var(--c3));background-size:cover;background-position:center;position:relative;overflow:hidden;display:flex;align-items:flex-end}
+.work{cursor:pointer}.stm{display:flex;flex-direction:column;gap:8px;margin-top:12px}.stm a{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:99px;border:1px solid var(--line);color:var(--fg);text-decoration:none;font-size:14px;transition:transform .2s}.stm a:hover{transform:translateX(3px)}.dimg{aspect-ratio:1;max-height:50vh;width:100%;border-radius:calc(var(--r) - 6px)}#emb{max-height:88vh;overflow-y:auto}
+.work span{width:100%;padding:24px 12px 10px;font-size:13px;background:linear-gradient(transparent,rgba(0,0,0,.7));color:#fff}
+.x{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;cursor:pointer;display:none;font-size:14px;line-height:1}
+.editing .x{display:block}.x.e{right:34px}
+.add{display:none;align-items:center;gap:6px;margin-top:12px;padding:8px 14px;border-radius:99px;border:1px dashed var(--c2);background:transparent;color:var(--fg);font:400 13px 'Prompt',sans-serif;cursor:pointer}.editing .add{display:inline-flex}
+.up{position:absolute;right:12px;top:12px;z-index:3;margin:0;background:rgba(0,0,0,.5);color:#fff;border-color:#fff}.up2{right:auto;left:12px}.up3{top:auto;right:-6px;bottom:-4px;padding:3px 9px}.up4{right:auto;left:-6px}
+.editing [data-ce]{outline:1px dashed var(--c2);outline-offset:4px;border-radius:6px;cursor:text;min-width:40px;display:inline-block}.editing p[data-ce]{display:block}
+.editing [data-ce]:empty::before{content:attr(data-ph);color:var(--mut)}
+.soc .x{top:-8px;right:-4px;width:20px;height:20px;font-size:12px}.soc .x.e{right:18px}
+.vids{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.vcov{position:relative;display:block;width:100%;aspect-ratio:16/9;border:0;padding:0;border-radius:calc(var(--r) - 6px);overflow:hidden;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--c1),var(--c2),var(--c3))}.vcov img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.vcov span{position:absolute;inset:0;display:grid;place-items:center;font-size:46px;text-shadow:0 2px 14px rgba(0,0,0,.65)}.vid{position:relative}.vid iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:calc(var(--r) - 6px);background:#000;display:block}.vt{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:6px}.vt a{color:var(--c2);white-space:nowrap}
+.tip{text-align:center;font-size:13px;color:var(--mut);margin:12px 0 0}
+.fab{left:16px;flex-wrap:wrap;justify-content:flex-end;pointer-events:none}.fab>*{pointer-events:auto}
+.empty{color:var(--mut);font-size:14px}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;gap:10px}
+.btn{border:0;border-radius:99px;padding:11px 20px;font:500 14px 'Prompt',sans-serif;color:#fff;background:linear-gradient(120deg,var(--c1),var(--c2));cursor:pointer;box-shadow:0 8px 24px -8px var(--c1);transition:transform .2s,opacity .2s}
+.btn:hover{transform:translateY(-2px)}.btn.ghost{background:var(--card);color:var(--fg);border:1px solid var(--line);box-shadow:none;backdrop-filter:blur(14px)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--c2);outline-offset:2px}
+.panel{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:58vh;z-index:30;background:var(--bg);border:1px solid var(--line);border-radius:24px 24px 0 0;padding:16px 16px 40px;overflow-y:auto;transform:translateY(105%);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.panel.open{transform:none}
+.panel h3{margin:22px 0 10px;font-size:15px;font-weight:500}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px}
+input,select,textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:400 14px 'Prompt',sans-serif}
+input[type=color]{padding:2px;height:40px}input[type=file]{padding:8px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pre{height:46px;border-radius:12px;border:2px solid transparent;cursor:pointer}
+.pre.on{border-color:var(--fg)}
+.cat{padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font:400 13px 'Prompt',sans-serif}
+.cat.on{background:linear-gradient(120deg,var(--c1),var(--c2));color:#fff;border-color:transparent}
+.cat:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:13px;color:var(--mut);line-height:1.6;margin:6px 0}
+.status{padding:12px 14px;border-radius:14px;border:1px solid var(--line);font-size:14px;display:flex;gap:10px;align-items:center}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:none;place-items:center;padding:16px}
+.modal.open{display:grid}.modal .card{width:min(400px,100%);background:var(--bg);margin:0}
+.toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:60}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:520px){.head{margin-inline:6px}.av{width:88px;height:88px}.nm{font-size:22px}}
+.lg{position:fixed;inset:0;z-index:80;background:var(--bg);display:grid;place-items:center;padding:16px;overflow:auto}
+.lg .card{width:min(420px,100%);margin:0}.lg h1{margin:0 0 4px;font-size:22px}.lg .err{color:#f87171;font-size:13px;min-height:20px;margin:8px 0 0}
+#con{position:fixed;inset:0;z-index:40;background:var(--bg);display:grid;grid-template-columns:240px 1fr;overflow:hidden}
+#con[hidden]{display:none}
+.cs{border-right:1px solid var(--line);padding:18px 12px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.cs h4{margin:16px 10px 6px;font-size:11px;letter-spacing:.08em;color:var(--mut);font-weight:500}
+.cs .brand{font-weight:700;font-size:16px;padding:4px 10px 8px;display:flex;align-items:center;gap:8px}
+.ni{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:0;background:transparent;color:var(--fg);font:400 14px 'Prompt',sans-serif;cursor:pointer;text-align:left;width:100%}
+.ni:hover{background:var(--card)}.ni.on{background:linear-gradient(120deg,var(--c1),var(--c2));color:#fff}
+.ni .bd{margin-left:auto;background:#ef4444;color:#fff;border-radius:99px;font-size:11px;padding:1px 7px}
+.cm{overflow-y:auto;padding:22px clamp(14px,3vw,34px) 60px}
+.cm h2.t{font-size:22px;margin:0 0 4px;font-weight:600}.cm .sub{color:var(--mut);font-size:13px;margin:0 0 18px}
+.cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.cg .inf b{font-size:26px;display:block;font-weight:600}
+.chat{display:flex;flex-direction:column;gap:12px;margin-bottom:14px;min-height:120px}
+.msg{max-width:min(640px,92%);padding:12px 14px;border-radius:18px;line-height:1.6;font-size:14px;white-space:pre-wrap;word-break:break-word}
+.msg.u{align-self:flex-end;background:linear-gradient(120deg,var(--c1),var(--c2));color:#fff;border-bottom-right-radius:4px}
+.msg.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg ul{margin:8px 0 0;padding:0 0 0 18px}.msg li{margin:3px 0}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:2px}
+.mb{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.mb .btn{padding:8px 14px;font-size:13px}
+.st{display:inline-block;font-size:12px;padding:2px 10px;border-radius:99px;border:1px solid var(--line);margin-top:8px}
+.ok{color:#34d399}.no{color:#f87171}.wn{color:#fbbf24}
+.cbar{position:sticky;bottom:0;background:var(--bg);padding:10px 0 0;display:flex;gap:8px;align-items:flex-end}.cbar textarea{flex:1}
+.tl{display:flex;flex-direction:column;gap:8px}
+.ti{padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card);cursor:pointer;text-align:left;color:var(--fg);font:400 14px 'Prompt',sans-serif;width:100%}
+.ti:hover{border-color:var(--c2)}.ti small{color:var(--mut);display:block}
+.pill{font-size:11px;padding:2px 9px;border-radius:99px;color:#fff;margin-left:6px}
+.p-open{background:#ef4444}.p-progress{background:#f59e0b}.p-closed{background:#10b981}
+.hi{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:16px;border:1px solid var(--line);margin-bottom:8px}
+.hi.und{opacity:.5}.hi .dot{width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--c2);flex:none}
+.hi small{color:var(--mut);display:block}
+.hi .mb{margin-top:6px}
+.cs .grow{flex:1}
+@media(max-width:760px){#con{grid-template-columns:1fr;grid-template-rows:auto 1fr}.cs{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px;gap:4px;align-items:center}.cs h4,.cs .brand,.cs .grow{display:none}.ni{width:auto;white-space:nowrap;padding:8px 12px}}
+#cb{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:25;display:flex;gap:6px;padding:6px;border-radius:99px;background:var(--card);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:0 8px 24px -10px rgba(0,0,0,.5)}#cb[hidden]{display:none}#cb .btn{padding:7px 14px;font-size:13px;box-shadow:none}#fxc{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2}.fxr{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}.fxr.fxon,.noanim .fxr{opacity:1;transform:none}</style>
+</head>
+<body>
+<style id="ucss"></style><style id="pcss"></style><div class="wrap" id="app"></div>
+<div class="fab" hidden><button class="btn ghost" id="thm" aria-label="สลับโหมดมืด/สว่าง">◐</button><button class="btn ghost" id="mem" hidden>👤 สมาชิก</button><button class="btn ghost adm" id="adm">🛡 หลังบ้าน</button><button class="btn ghost" id="vreset" hidden>↺ คืนค่าเดิม</button><button class="btn ghost" id="set">⚙ ตั้งค่า</button><button class="btn" id="ed">✎ แก้ไขหน้านี้</button></div>
+<aside class="panel" id="panel" aria-label="แผงปรับแต่ง"></aside>
+<div class="modal" id="reg"><div class="card"><h2>สมัครเป็นศิลปิน</h2>
+<label>ชื่อศิลปิน</label><input id="rn"><label>อีเมล</label><input id="re" type="email">
+<p class="note">เดโมนี้เก็บข้อมูลไว้ในเบราว์เซอร์ของคุณเท่านั้น ไม่ได้ส่งไปเซิร์ฟเวอร์</p>
+<div class="row"><button class="btn ghost" id="rc">ยกเลิก</button><button class="btn" id="rs">สมัคร</button></div></div></div>
+<div class="modal" id="em"><div class="card" id="emb"></div></div>
+<div class="lg" id="login" hidden></div><div id="con" hidden></div><div id="cb" hidden><button class="btn" data-c="console">🛡 กลับหลังบ้าน</button><button class="btn ghost" data-c="logout">ออกจากระบบ</button></div>
+<div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+/* ===== ตัวแทนระบบ: Firebase (Google login + ฐานข้อมูล + อัปโหลด) และ Claude ผ่าน proxy ===== */
+const CFG=window.APP_CONFIG||{};let FB=null,FBU=null,FBDB=null,FBST=null;
+const fbReady=(async()=>{try{const c=CFG.firebase;if(!c||!c.projectId||!window.firebase)return;firebase.initializeApp(c);FB=firebase;FBDB=firebase.firestore();try{FBST=firebase.storage()}catch(e){}
+FBU=await new Promise(res=>{const un=firebase.auth().onAuthStateChanged(u=>{un();res(u)})})}catch(e){FB=null;FBDB=null}})();
+function ownerUser(){return !!(FBU&&FBU.email&&FBU.emailVerified!==false&&FBU.email.toLowerCase()===String(CFG.ownerEmail||'').toLowerCase())}
+function makeSample(){const call=async(input,o,json)=>{o=o||{};const tok=await FBU.getIdToken();const r=await fetch(CFG.claudeProxy,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify({input,tier:o.modelTier||'default',json:!!json}),signal:o.signal});if(!r.ok){const e=new Error('claude '+r.status);e.code=r.status===429?'rate_limited':r.status===403?'not_granted':'error';throw e}const j=await r.json(),t=String(j.text||'');if(o.onText)o.onText({text:t,delta:t});return{text:t,truncated:!!j.truncated}};
+const f=(i,o)=>call(i,o,false);f.json=async(i,o)=>{const r=await call(i,o,true),t=r.text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g,'').trim();try{return JSON.parse(t)}catch(e){const m=t.match(/[\[{][\s\S]*[\]}]/);return JSON.parse(m[0])}};f.limits=async()=>({images:false});return f}
+const claude={use:async n=>{await fbReady;
+if(n==='user')return{id:async()=>FBU?FBU.uid:null,canEdit:async()=>ownerUser(),isOwner:async()=>ownerUser()};
+if(n==='db')return FBDB;
+if(n==='assets')return FBST&&ownerUser()?{upload:async b=>{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8),ref=FBST.ref('assets/'+id);await ref.put(b,{contentType:b.type});return{id,url:await ref.getDownloadURL(),sizeBytes:b.size,contentType:b.type}}}:null;
+if(n==='sample')return CFG.claudeProxy&&ownerUser()?makeSample():null;
+return null}};
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PL={
+instagram:{n:'Instagram',c:'linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)',u:'https://instagram.com/',d:'instagram.com',i:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff"/></svg>'},
+youtube:{n:'YouTube',c:'#ff0000',u:'https://youtube.com/@',d:'youtube.com',i:'<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4" fill="#fff"/><path d="M10 9l5 3-5 3z" fill="#f00"/></svg>'},
+tiktok:{n:'TikTok',c:'#111',u:'https://tiktok.com/@',d:'tiktok.com',t:'♪'},
+facebook:{n:'Facebook',c:'#1877f2',u:'https://facebook.com/',d:'facebook.com',t:'f'},
+x:{n:'X',c:'#000',u:'https://x.com/',d:'x.com',i:'<svg viewBox="0 0 24 24" stroke="#fff" stroke-width="2.4"><path d="M4 4l16 16M20 4L4 20"/></svg>'},
+spotify:{n:'Spotify',c:'#1db954',u:'https://open.spotify.com/user/',d:'spotify.com',i:'<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round"><path d="M5 9c5-1.5 10-1 14 1M6 13c4-1 8-.7 11 1M7 17c3-.7 6-.4 8.500 1"/></svg>'},
+soundcloud:{n:'SoundCloud',c:'#ff5500',u:'https://soundcloud.com/',d:'soundcloud.com',t:'☁'},
+line:{n:'LINE',c:'#06c755',u:'https://line.me/ti/p/~',d:'line.me',t:'LINE'},
+github:{n:'GitHub',c:'#24292f',u:'https://github.com/',d:'github.com',t:'GH'},
+behance:{n:'Behance',c:'#1769ff',u:'https://behance.net/',d:'behance.net',t:'Bē'},
+pinterest:{n:'Pinterest',c:'#e60023',u:'https://pinterest.com/',d:'pinterest.com',t:'P'},
+web:{n:'เว็บไซต์',c:'#6366f1',u:'https://',d:'',t:'🔗'}};
+const THEMES=[['#7c3aed','#ec4899','#f59e0b'],['#06b6d4','#3b82f6','#8b5cf6'],['#10b981','#06b6d4','#a3e635'],['#f43f5e','#fb923c','#fde047'],['#0ea5e9','#6366f1','#ec4899'],['#111827','#6d28d9','#db2777']];
+const CATS=['ดนตรี','ภาพวาด','ภาพถ่าย','อิลลัสเตรชัน','ออกแบบ','ภาพยนตร์','การเต้น','งานเขียน','ศิลปะดิจิทัล','ประติมากรรม'];
+const DEF={name:'ชื่อศิลปินของคุณ',handle:'yourname',bio:'เล่าเรื่องราวและแนวทางงานศิลปะของคุณที่นี่\nกด “ปรับแต่ง” เพื่อแก้ไขทุกอย่าง',avatar:'',banner:'',c:THEMES[0],socials:[{p:'instagram',u:'yourname'}],info:[{k:'ที่อยู่',v:'กรุงเทพฯ'},{k:'รับงาน',v:'ติดต่อทางอีเมล'}],works:[],acct:null,ver:'none',cats:[],mode:'',videos:[],st:'glass'};
+let S;try{S={...DEF,...JSON.parse(localStorage.getItem('artist')||'{}')}}catch(e){S={...DEF}}
+let editing=false,EI=null;
+let DB=null,AS=null,T,LW=0,WANT=location.hash==='#admin',ADMIN=false,AUTHED=false,EDITOR=false;
+var AIP=0;function pushDB(){LW=Date.now();DB.doc('site/profile').set({json:JSON.stringify({...S,acct:S.acct?{name:S.acct.name}:null,mode:''})}).then(()=>{if(AIP){AIP=0;toast('✓ ส่งถึงผู้เข้าชมทุกคนแล้ว')}}).catch(()=>{AIP=0;toast('ซิงก์ไม่สำเร็จ ต้องเข้าสู่ระบบด้วยอีเมลเจ้าของเว็บ')})}
+var SH=null;function save(){try{histTouch()}catch(e){}try{if(!ADMIN&&!AUTHED&&SH&&!localStorage.getItem('artist_vis')){const n=snap();if(TRK.some(k=>JSON.stringify(n[k])!==JSON.stringify(SH[k]))){localStorage.setItem('artist_vis','1');syncFab();toast('แก้ไขได้ทุกคน — บันทึกเฉพาะในเครื่องคุณ ไม่กระทบหน้าสาธารณะ')}}}catch(e){}if((ADMIN||(AUTHED&&can('approve')))&&DB){clearTimeout(T);T=setTimeout(pushDB,350)}try{localStorage.setItem('artist',JSON.stringify(S))}catch(e){toast('พื้นที่เก็บเต็ม ลองใช้รูปที่เล็กลง')}}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
+const BADGE='<svg class="badge" viewBox="0 0 24 24" role="img" aria-label="ยืนยันแล้ว"><g fill="#1d9bf0"><rect x="3.500" y="3.500" width="17" height="17" rx="3"/><rect x="3.500" y="3.500" width="17" height="17" rx="3" transform="rotate(45 12 12)"/></g><path d="M8 12.300l2.900 2.900L16.500 9.500" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function logo(p){const x=PL[p]||PL.web;return `<span class="logo" style="background:${x.c}">${x.i||x.t}</span>`}
+function applyTheme(){const r=document.documentElement.style;document.documentElement.dataset.st=S.st;r.setProperty('--c1',S.c[0]);r.setProperty('--c2',S.c[1]);r.setProperty('--c3',S.c[2]);{const md=S.mode||S.dmode;if(md)document.documentElement.dataset.theme=md}const g={anim:true,glow:.28,bh:210,angle:120,...(S.gfx||{})};r.setProperty('--glow',g.glow);r.setProperty('--bh',g.bh+'px');r.setProperty('--ang',g.angle+'deg');document.body.classList.toggle('noanim',!g.anim);const u=$('#ucss');if(u){const sp=splitKf(S.css);u.textContent=okCss(S.css)?sp.kf+'@scope (#app){'+sp.rest+'}':''}const pu=$('#pcss');if(pu)pu.textContent=okPcss(S.pcss)?S.pcss:'';clearTimeout(FXT);FXT=setTimeout(runFx,30)}
+function splitKf(s){s=String(s||'');let kf='',rest='',last=0,m;const re=/@(?:-webkit-)?keyframes\s+[\w-]+\s*\{/g;while((m=re.exec(s))){let d=1,j=re.lastIndex;while(j<s.length&&d){if(s[j]==='{')d++;else if(s[j]==='}')d--;j++}kf+=s.slice(m.index,j);rest+=s.slice(last,m.index);last=j;re.lastIndex=j}return{kf,rest:rest+s.slice(last)}}
+function okPcss(s){s=String(s||'').trim();if(!s||!okCss(s))return false;return splitKf(s).rest.split('}').every(c=>{c=c.trim();if(!c)return true;const p=c.split('{');return p.length===2&&p[0].split(',').every(h=>/^(html|body|:root|body::before)$/.test(h.trim()))})}
+var TDEL=null;
+var FXC=null,FXR=0,FXK='',FXO=null,FXT=0,FXP=[],FXM=null,FXRS=null,FXW=0,FXH=0,FXHEX=/^#[0-9a-fA-F]{6}$/;
+function runFx(){const L=(Array.isArray(S.fx)?S.fx:[]).filter(f=>f&&f.k).slice(0,4),g={anim:true,...(S.gfx||{})},off=!g.anim||!L.length||matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(FXO){FXO.disconnect();FXO=null}
+if(!off&&L.some(f=>f.k==='reveal')){FXO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('fxon');FXO.unobserve(e.target)}}),{threshold:.08});document.querySelectorAll('#app .card').forEach(el=>{el.classList.add('fxr');FXO.observe(el)})}
+const P=L.filter(f=>f.k!=='reveal'),key=off?'':JSON.stringify(P)+S.c.join();if(key===FXK)return;FXK=key;cancelAnimationFrame(FXR);if(FXM)removeEventListener('pointermove',FXM);FXM=null;FXP=[];
+if(off||!P.length){if(FXC)FXC.style.display='none';return}
+const c=FXC||(FXC=document.createElement('canvas'));c.id='fxc';if(!c.isConnected)document.body.appendChild(c);c.style.display='';
+const x=c.getContext('2d'),d=Math.min(devicePixelRatio||1,2),R=Math.random,cols=S.c.concat('#ffffff');
+const rs=()=>{FXW=innerWidth;FXH=innerHeight;c.width=FXW*d;c.height=FXH*d;x.setTransform(d,0,0,d,0,0)};rs();if(FXRS)removeEventListener('resize',FXRS);FXRS=rs;addEventListener('resize',rs);
+const mk=(f,init)=>{const s=Math.min(3,Math.max(.2,+f.s||1)),k=f.k,W=FXW,H=FXH,p={f,k,s,col:FXHEX.test(f.c||'')?f.c:null,ci:(R()*cols.length)|0,e:String(f.e||'💖').slice(0,4),x:R()*W,y:init?R()*H:H+20,r:1+R()*3,a:R()*6.28,l:1,v:(.4+R())*s};
+if(k==='snow'){p.y=init?R()*H:-10}else if(k==='confetti'){p.y=init?R()*H:-10;p.r=4+R()*5;p.col=p.col||cols[p.ci]}else if(k==='stars'){p.y=R()*H;p.r=.4+R()*1.8;p.v=.01+R()*.03}else if(k==='fireflies'){p.y=R()*H;p.r=1.5+R()*2.5}else if(k==='bubbles'){p.r=4+R()*16}else if(k==='hearts'){p.r=12+R()*16}else if(k==='sparkle'){p.r=1+R()*2.5}return p};
+P.forEach(f=>{if(f.k==='trail')return;const n=Math.round(Math.min(120,Math.max(3,+f.n||40)));for(let i=0;i<n;i++)FXP.push(mk(f,true))});
+const T=P.find(f=>f.k==='trail');if(T){const mx=Math.round(Math.min(60,Math.max(5,+T.n||18)));FXM=e=>{FXP.push({f:T,k:'trail',x:e.clientX,y:e.clientY,l:1,r:3+R()*4,ci:(R()*cols.length)|0,col:FXHEX.test(T.c||'')?T.c:null});const tr=FXP.filter(p=>p.k==='trail');if(tr.length>mx)FXP.splice(FXP.indexOf(tr[0]),1)};addEventListener('pointermove',FXM,{passive:true})}
+const tick=t=>{const W=FXW,H=FXH;x.clearRect(0,0,W,H);FXP=FXP.filter(p=>p.k!=='trail'||p.l>0);FXP.forEach(p=>{const k=p.k,col=p.col||cols[p.ci%cols.length];x.globalAlpha=1;x.shadowBlur=0;x.fillStyle=col;x.strokeStyle=col;
+if(k==='snow'){p.y+=p.v;p.x+=Math.sin(p.a+=.02)*.5;if(p.y>H+10)Object.assign(p,mk(p.f,false),{y:-10});x.globalAlpha=.85;x.fillStyle=p.col||'#fff';x.beginPath();x.arc(p.x,p.y,p.r,0,6.3);x.fill()}
+else if(k==='confetti'){p.y+=p.v*1.5;p.x+=Math.sin(p.a+=.03);if(p.y>H+10)Object.assign(p,mk(p.f,false),{y:-10});x.save();x.translate(p.x,p.y);x.rotate(p.a*2);x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()}
+else if(k==='stars'){p.a+=p.v;x.globalAlpha=.25+.75*Math.abs(Math.sin(p.a));x.fillStyle=p.col||'#fff';x.beginPath();x.arc(p.x,p.y,p.r,0,6.3);x.fill()}
+else if(k==='fireflies'){p.x+=Math.cos(p.a)*.5*p.s;p.y+=Math.sin(p.a)*.5*p.s;p.a+=(R()-.5)*.2;if(p.x<-10)p.x=W;if(p.x>W+10)p.x=0;if(p.y<-10)p.y=H;if(p.y>H+10)p.y=0;x.globalAlpha=.35+.65*Math.abs(Math.sin(t/600+p.x));x.shadowBlur=14;x.shadowColor=col;x.beginPath();x.arc(p.x,p.y,p.r,0,6.3);x.fill()}
+else if(k==='bubbles'){p.y-=p.v;p.x+=Math.sin(p.a+=.02)*.4;if(p.y<-30)Object.assign(p,mk(p.f,false));x.globalAlpha=.5;x.lineWidth=1.2;x.beginPath();x.arc(p.x,p.y,p.r,0,6.3);x.stroke()}
+else if(k==='sparkle'||k==='hearts'){p.y-=p.v;p.x+=Math.sin(p.a+=.03)*.5;p.l-=.004*p.s;if(p.l<=0||p.y<-30)Object.assign(p,mk(p.f,false));x.globalAlpha=Math.max(0,p.l);if(k==='hearts'){x.font=p.r+'px serif';x.fillText(p.e,p.x,p.y)}else{x.shadowBlur=10;x.shadowColor=col;x.beginPath();x.arc(p.x,p.y,p.r,0,6.3);x.fill()}}
+else if(k==='trail'){p.l-=.03;x.globalAlpha=Math.max(0,p.l);x.shadowBlur=10;x.shadowColor=col;x.beginPath();x.arc(p.x,p.y,p.r*Math.max(p.l,.1),0,6.3);x.fill()}});FXR=requestAnimationFrame(tick)};FXR=requestAnimationFrame(tick)}
+function render(noPanel){
+applyTheme();document.body.classList.toggle('editing',editing);
+const v=S.ver==='verified';
+$('#app').innerHTML=`
+<div class="banner ${S.banner?'img':''}" style="${S.banner?`background-image:url('${S.banner}')`:''}"></div>
+<div class="head"><div class="av" style="${S.avatar?`background-image:url('${S.avatar}')`:''}">${S.avatar?'':esc([...S.name][0]||'A')}</div>
+<div><h1 class="nm">${esc(S.name)}${v?BADGE:''}</h1><p class="hd">${S.handle?'@'+esc(S.handle):''}</p></div></div>
+<div class="card" ${S.bio||(v&&S.cats.length)?'':'hidden'}><p class="bio">${esc(S.bio)}</p>${S.cats.length&&v?`<div class="chips">${S.cats.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}</div>
+<div class="card" ${S.socials.length||editing?'':'hidden'}><h2>ติดตามฉัน</h2><div class="socials">${S.socials.map((s,i)=>{const x=PL[s.p]||PL.web;const h=/^https?:/.test(s.u)?s.u:x.u+s.u.replace(/^@/,'');return `<a class="soc" href="${esc(h)}" target="_blank" rel="noopener">${logo(s.p)}${esc(s.u.replace(/^https?:\/\/(www\.)?/,''))}<button class="x" style="display:${editing?'block':'none'};top:-6px;right:22px" data-edit="socials:${i}" aria-label="แก้ไข">✎</button><button class="x" style="display:${editing?'block':'none'};top:-6px;right:-4px" data-del="socials:${i}" aria-label="ลบ">×</button></a>`}).join('')||'<span class="empty">ยังไม่มีลิงก์ — เพิ่มในแผงปรับแต่ง</span>'}</div></div>
+${S.info.length?`<div class="card"><h2>ข้อมูล</h2><div class="info">${S.info.map((x,i)=>`<div class="inf"><small>${esc(x.k)}</small>${esc(x.v)}<button class="x e" data-edit="info:${i}" aria-label="แก้ไข">✎</button><button class="x" data-del="info:${i}" aria-label="ลบ">×</button></div>`).join('')}</div></div>`:''}
+<div class="card" ${S.works.length||editing?'':'hidden'}><h2>ผลงาน</h2><div class="gal">${S.works.map((w,i)=>`<div class="work" style="${w.img?`background-image:url('${w.img}')`:''}"><span>${esc(w.t)}</span><button class="x e" data-edit="works:${i}" aria-label="แก้ไข">✎</button><button class="x" data-del="works:${i}" aria-label="ลบ">×</button></div>`).join('')||'<span class="empty">ยังไม่มีผลงาน — เพิ่มรูปในแผงปรับแต่ง</span>'}</div></div>`;
+if(!noPanel)renderPanel();
+}
+function status(){
+if(!S.acct)return `<div class="status">🔒 ยังไม่ได้สมัคร</div><p class="note">สมัครเป็นศิลปินเพื่อขอยืนยันตัวตนและรับติ๊กถูกสีฟ้า</p><button class="btn" id="open-reg">สมัครศิลปิน</button>`;
+if(S.ver==='verified')return `<div class="status">${BADGE} ยืนยันแล้ว — ${esc(S.acct.email||S.acct.name)}</div><p class="note">ยืนยันตัวตนแล้ว ส่งคำขอซ้ำไม่ได้ การถอนการยืนยันทำได้ที่หลังบ้านเท่านั้น</p>`;
+if(S.ver==='pending')return `<div class="status">⏳ รอตรวจสอบ</div><p class="note">ลิงก์ที่ส่งมา: ${esc(S.vlink||'-')}</p><p class="note">แอดมินจะอนุมัติหรือปฏิเสธที่หลังบ้านเท่านั้น</p>`;
+return `<div class="status">สมัครแล้ว: ${esc(S.acct.email)}</div><label>ลิงก์ผลงานหรือโซเชียลหลัก</label><input id="vl" placeholder="https://…"><label>เหตุผลที่ขอยืนยัน</label><textarea id="vr" rows="2"></textarea><p style="margin:12px 0 0"><button class="btn" id="vsub">ส่งคำขอยืนยัน</button></p>`}
+function renderPanel(){
+const v=S.ver==='verified';const g=k=>EI&&EI.k===k?S[k][EI.i]:null,es=g('socials'),ei=g('info'),ew=g('works');const lab=(k,a)=>EI&&EI.k===k?'บันทึกการแก้ไข':a,cx=k=>EI&&EI.k===k?'<button class="btn ghost" id="ecx">ยกเลิก</button> ':'';
+$('#panel').innerHTML=`<div class="row" style="align-items:center"><h2 style="margin:0">ระบบหลังบ้าน</h2><button class="btn ghost" id="pc" style="flex:none">ปิด</button></div><div class="status" style="margin-top:12px">${ADMIN?DB?'🟢 เรียลไทม์ — แก้แล้วขึ้นหน้าเว็บทันที':'⚪ ออฟไลน์ — บันทึกในเครื่องนี้เท่านั้น':'✎ โหมดผู้เข้าชม — แก้ไขและบันทึกเฉพาะในเครื่องคุณ ไม่กระทบหน้าสาธารณะ'}</div><p class="note">หน้าสาธารณะ = ลิงก์เดียวกันโดยไม่มี #admin</p>
+<h3>โปรไฟล์</h3><label>ชื่อ</label><input data-f="name" value="${esc(S.name)}"><label>แฮนเดิล</label><input data-f="handle" value="${esc(S.handle)}"><label>แนะนำตัว</label><textarea data-f="bio" rows="3">${esc(S.bio)}</textarea><button class="btn ghost" data-clrt="bio" style="margin-top:6px">ลบข้อความแนะนำตัว</button>
+<label>รูปโปรไฟล์</label><input type="file" accept="image/*" data-up="avatar"><button class="btn ghost" data-clr="avatar" style="margin-top:6px">ลบรูปโปรไฟล์</button>
+<h3>ธีมสีไล่เฉด</h3><div class="presets">${THEMES.map((t,i)=>`<button class="pre ${t.join()==S.c.join()?'on':''}" data-th="${i}" style="background:linear-gradient(120deg,${t.join()})" aria-label="ธีม ${i+1}"></button>`).join('')}</div>
+<div class="row" style="margin-top:10px">${S.c.map((c,i)=>`<input type="color" data-cc="${i}" value="${c}" aria-label="สี ${i+1}">`).join('')}</div>
+<h3>แบนเนอร์</h3><input type="file" accept="image/*" data-up="banner"><button class="btn ghost" data-clr="banner" style="margin-top:6px">ใช้แบนเนอร์ไล่สี</button>
+<h3>ลิงก์โซเชียล</h3><div class="row"><select id="sp">${Object.entries(PL).map(([k,x])=>`<option value="${k}" ${es&&es.p===k?'selected':''}>${x.n}</option>`).join('')}</select><input id="su" placeholder="ชื่อผู้ใช้ หรือวางลิงก์" value="${esc(es?es.u:'')}"></div><p style="margin:8px 0 0">${cx('socials')}<button class="btn" id="sa">${lab('socials','เพิ่มลิงก์')}</button></p><p class="note">วางลิงก์ แล้วระบบจะเลือกโลโก้ให้เองจากโดเมน</p>
+<h3>ข้อมูลเพิ่มเติม</h3><div class="row"><input id="ik" placeholder="หัวข้อ" value="${esc(ei?ei.k:'')}"><input id="iv" placeholder="รายละเอียด" value="${esc(ei?ei.v:'')}"></div><p style="margin:8px 0 0">${cx('info')}<button class="btn" id="ia">${lab('info','เพิ่มข้อมูล')}</button></p>
+<h3>ผลงาน</h3><input id="wt" placeholder="ชื่อผลงาน" value="${esc(ew?ew.t:'')}"><label>รูปผลงาน${ew?' (ไม่เลือก = ใช้รูปเดิม)':''}</label><input type="file" accept="image/*" id="wf"><p style="margin:8px 0 0">${cx('works')}<button class="btn" id="wa">${lab('works','เพิ่มผลงาน')}</button></p>
+<p class="note">เมื่อเปิดแผงนี้ จะมีปุ่ม × บนทุกรายการให้ลบได้</p>
+<p class="note" style="margin-top:14px">การยืนยันตัวตนอยู่ที่เมนู “👤 สมาชิก”</p>
+<h3>หมวดหมู่ศิลปิน ${v?'':'🔒'}</h3><p class="note">${v?'เลือกได้หลายหมวด':'ปลดล็อกได้เมื่อได้รับการยืนยันแล้วเท่านั้น'}</p>
+<div class="chips" style="margin-top:0">${CATS.map(c=>`<button class="cat ${S.cats.includes(c)?'on':''}" data-cat="${c}" ${v?'':'disabled'}>${c}</button>`).join('')}</div>
+`}
+function readImg(file,max,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const du=c.toDataURL('image/jpeg',.82);AS&&ADMIN?c.toBlob(b=>AS.upload(b).then(r=>cb(r&&r.url?r.url:du)).catch(()=>cb(du)),'image/jpeg',.82):cb(du)};im.src=r.result};r.readAsDataURL(file)}
+function detect(u){const l=u.toLowerCase();for(const[k,x]of Object.entries(PL))if(x.d&&l.includes(x.d))return k;return /^https?:/.test(l)?'web':null}
+function startReview(){0}
+document.addEventListener('click',e=>{
+const t=e.target.closest('button');if(!t)return;
+if(t.dataset.del){const[k,i]=t.dataset.del.split(':');S[k].splice(+i,1);EI=null;save();render();e.preventDefault();return}
+if(t.dataset.edit){const[k,i]=t.dataset.edit.split(':');openItem(k,+i);e.preventDefault();return}
+if(t.dataset.add){openItem(t.dataset.add,-1);return}
+if(t.dataset.st){S.st=t.dataset.st;save();render()}
+if(t.dataset.clrt){S[t.dataset.clrt]='';save();render()}
+if(t.dataset.th){S.c=[...THEMES[+t.dataset.th]];save();render()}
+if(t.dataset.clr){S[t.dataset.clr]='';save();render()}
+if(t.dataset.cat){const c=t.dataset.cat;S.cats=S.cats.includes(c)?S.cats.filter(x=>x!==c):[...S.cats,c];save();render()}
+switch(t.id){
+case'ed':editing=!editing;syncFab();render();break; case'vreset':try{localStorage.removeItem('artist_vis');localStorage.removeItem('artist')}catch(e){}location.reload();break;
+case'set':renderPanel();$('#panel').classList.add('open');break;
+case'mc':EI=null;$('#em').classList.remove('open');break;
+case'ms':saveItem();break;
+case'pc':$('#panel').classList.remove('open');break;
+case'sa':{let u=$('#su').value.trim(),p=$('#sp').value;if(!u)return toast('กรอกชื่อผู้ใช้ก่อน');const d=detect(u);if(d)p=d;EI&&EI.k==='socials'?S.socials[EI.i]={p,u}:S.socials.push({p,u});EI=null;save();render();toast('บันทึกแล้ว');break}
+case'ecx':EI=null;renderPanel();break;
+case'ia':{const k=$('#ik').value.trim(),v=$('#iv').value.trim();if(!k)return toast('กรอกหัวข้อก่อน');EI&&EI.k==='info'?S.info[EI.i]={k,v}:S.info.push({k,v});EI=null;save();render();toast('บันทึกแล้ว');break}
+case'wa':{const f=$('#wf').files[0],ti=$('#wt').value.trim()||'ผลงานใหม่',ed=EI&&EI.k==='works'?EI.i:-1,fin=img=>{ed>=0?S.works[ed]={t:ti,img}:S.works.push({t:ti,img});EI=null;save();render();toast('บันทึกแล้ว')};if(f)readImg(f,700,fin);else fin(ed>=0?S.works[ed].img:'');break}
+case'open-reg':$('#reg').classList.add('open');break;
+case'rc':$('#reg').classList.remove('open');break;
+case'rs':{const n=$('#rn').value.trim(),m=$('#re').value.trim();if(!n||!/\S+@\S+\.\S+/.test(m))return toast('กรอกชื่อและอีเมลให้ถูกต้อง');S.acct={name:n,email:m};if(S.name===DEF.name)S.name=n;save();$('#reg').classList.remove('open');render();toast('สมัครสำเร็จ ส่งคำขอยืนยันได้เลย');break}
+case'vsub':{if(S.ver!=='none'&&S.ver)return toast('ยืนยันแล้วหรือมีคำขอค้างอยู่ ส่งซ้ำไม่ได้');if(!$('#vl').value.trim())return toast('ใส่ลิงก์ผลงานก่อน');S.vlink=$('#vl').value.trim();S.ver='pending';save();render();toast('ส่งคำขอแล้ว รอการอนุมัติ');break}
+case'vok':if(!can('approve'))break;S.ver='verified';save();render();toast('อนุมัติแล้ว ✓');break;
+case'vno':if(!can('approve'))break;S.ver='none';save();render();toast('ปฏิเสธคำขอแล้ว');break;
+case'vrv':if(!can('approve'))break;S.ver='none';S.cats=[];save();render();toast('ถอนการยืนยันแล้ว');break;
+case'rst':if(confirm('ล้างข้อมูลทั้งหมด?')){localStorage.removeItem('artist');S={...DEF};render()}break;
+case'thm':S.mode=(document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'))==='dark'?'light':'dark';save();applyTheme();break}
+});
+document.addEventListener('input',e=>{const t=e.target;
+if(t.dataset.f){S[t.dataset.f]=t.value;save();const n=$('.nm'),h=$('.hd'),b=$('.bio');if(t.dataset.f==='bio')b.textContent=S.bio;else{n.firstChild.textContent=S.name;h.textContent=S.handle?'@'+S.handle:'';const a=$('.av');if(!S.avatar)a.textContent=[...S.name][0]||'A'}}
+if(t.dataset.cc){S.c[+t.dataset.cc]=t.value;save();applyTheme()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.up&&t.files[0])readImg(t.files[0],t.dataset.up==='banner'?1400:400,d=>{S[t.dataset.up]=d;save();render()})});
+$('#su')?.addEventListener('input',()=>{});
+document.addEventListener('input',e=>{if(e.target.id==='su'){const d=detect(e.target.value);if(d)$('#sp').value=d}});
+const ytId=u=>(u.match(new RegExp('(?:youtu.be/|[?&]v=|shorts/|embed/|live/)([A-Za-z0-9_-]{11})'))||[])[1];
+const ytL=u=>(u.match(new RegExp('[?&]list=([A-Za-z0-9_-]+)'))||[])[1];
+function ytSrc(u){const i=ytId(u),l=ytL(u);return i?'https://www.youtube.com/embed/'+i+(l?'?list='+l:''):l?'https://www.youtube.com/embed/videoseries?list='+l:''}
+document.addEventListener('click',e=>{const b=e.target.closest('.vcov');if(!b)return;const u=b.dataset.play;if(!u)return;const f=document.createElement('iframe');f.src=u+(u.includes('?')?'&':'?')+'autoplay=1&playsinline=1&rel=0';f.title='YouTube';f.allow='autoplay;encrypted-media;picture-in-picture;fullscreen';f.referrerPolicy='strict-origin-when-cross-origin';f.allowFullscreen=true;b.replaceWith(f)});
+document.addEventListener('error',e=>{const m=e.target;if(m&&m.classList&&m.classList.contains('vimg'))m.remove()},true);
+function render(noPanel){
+applyTheme();document.body.classList.toggle('editing',editing);
+const v=isVer(),ce=(k,ph)=>`data-ce="${k}" data-ph="${ph}" ${editing?'contenteditable="plaintext-only" spellcheck="false"':''}`;
+const X=(k,i)=>`<button class="x e" data-edit="${k}:${i}" aria-label="แก้ไข">✎</button><button class="x" data-del="${k}:${i}" aria-label="ลบ">×</button>`;
+const add=(k,t)=>`<button class="add" data-add="${k}">＋ ${t}</button>`;
+const show=a=>(a.length||editing)?'':'hidden';
+$('#app').innerHTML=`${editing?'<p class="tip">โหมดแก้ไข: แตะข้อความเพื่อพิมพ์ · ✎ แก้ไขรายการ · × ลบรายการ</p>':''}
+<div class="banner ${S.banner?'img':''}" style="${S.banner?`background-image:url('${S.banner}')`:''}"><label class="add up">🖼 เปลี่ยนแบนเนอร์<input type="file" accept="image/*" data-up="banner" hidden></label>${S.banner?'<button class="add up up2" data-clr="banner">ลบรูปแบนเนอร์</button>':''}</div>
+<div class="head"><div class="av" style="${S.avatar?`background-image:url('${S.avatar}')`:''}">${S.avatar?'':esc([...S.name][0]||'A')}<label class="add up up3">✎<input type="file" accept="image/*" data-up="avatar" hidden></label>${S.avatar?'<button class="add up up3 up4" data-clr="avatar" aria-label="ลบรูป">×</button>':''}</div>
+<div><h1 class="nm"><span ${ce('name','ชื่อศิลปิน')}>${esc(S.name)}</span>${v?BADGE:''}</h1><p class="hd" ${S.handle||editing?'':'hidden'}>@<span ${ce('handle','แฮนเดิล')}>${esc(S.handle)}</span></p></div></div>
+<div class="card" ${S.bio||editing||(v&&S.cats.length)?'':'hidden'}><p class="bio" ${ce('bio','เล่าเรื่องของคุณที่นี่…')}>${esc(S.bio)}</p>${S.cats.length&&v?`<div class="chips">${S.cats.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}</div>
+<div class="card" ${show(S.socials)}><h2>ติดตามฉัน</h2><div class="socials">${S.socials.map((s,i)=>{const x=PL[s.p]||PL.web;const h=/^https?:/.test(s.u)?s.u:x.u+s.u.replace(/^@/,'');return `<a class="soc" href="${esc(h)}" target="_blank" rel="noopener">${logo(s.p)}${esc(s.u.replace(/^https?:\/\/(www\.)?/,''))}${X('socials',i)}</a>`}).join('')}</div>${add('socials','เพิ่มลิงก์โซเชียล')}</div>
+<div class="card" ${show(S.info)}><h2>ข้อมูล</h2><div class="info">${S.info.map((x,i)=>`<div class="inf"><small>${esc(x.k)}</small>${esc(x.v)}${X('info',i)}</div>`).join('')}</div>${add('info','เพิ่มข้อมูล')}</div>
+${(S.blocks||[]).map((b,i)=>`<div class="card"><h2>${esc(b.title)}</h2><p class="bio">${esc(b.body)}</p><button class="x" data-del="blocks:${i}" aria-label="ลบ">×</button></div>`).join('')}
+<div class="card" ${show(S.works)}><h2>ผลงาน</h2><div class="gal">${S.works.map((w,i)=>`<div class="work" style="${w.img?`background-image:url('${w.img}')`:''}"><span>${esc(w.t)}${Object.keys(w.links||{}).length?' ♪':''}</span>${X('works',i)}</div>`).join('')}</div>${add('works','เพิ่มผลงาน')}</div><div id="dirwrap"></div><div class="card"><h2>ติดต่อแอดมินดูแลระบบเว็บไซต์</h2><p class="note">พบปัญหา มีคำถาม หรือต้องการความช่วยเหลือเรื่องระบบเว็บไซต์ ส่งข้อความถึงแอดมินได้ที่นี่</p><button class="btn" id="tk-open">🎫 ติดต่อแอดมิน</button></div>${AUTHED?'':'<p style="text-align:center;margin:24px 0 0"><button class="btn ghost" id="adm-login" style="font-size:12px;padding:7px 14px">🛡 ผู้ดูแลระบบ</button></p>'}`;if(typeof renderDir==='function')renderDir();
+if(!noPanel)renderPanel();
+}
+function renderPanel(){const v=isVer(),ST={glass:'กระจกใส',solid:'ทึบเรียบ',neon:'นีออน',soft:'นุ่มโค้งมน',minimal:'มินิมอล'};
+$('#panel').innerHTML=`<div class="row" style="align-items:center"><h2 style="margin:0">ตั้งค่า</h2><button class="btn ghost" id="pc" style="flex:none">ปิด</button></div><div class="status" style="margin-top:12px">${ADMIN?DB?'🟢 เรียลไทม์ — แก้แล้วขึ้นหน้าเว็บทันที':'⚪ ออฟไลน์ — บันทึกในเครื่องนี้เท่านั้น':'✎ โหมดผู้เข้าชม — แก้ไขและบันทึกเฉพาะในเครื่องคุณ ไม่กระทบหน้าสาธารณะ'}</div>
+<h3>ธีมสีไล่เฉด</h3><div class="presets">${THEMES.map((t,i)=>`<button class="pre ${t.join()==S.c.join()?'on':''}" data-th="${i}" style="background:linear-gradient(120deg,${t.join()})" aria-label="ธีม ${i+1}"></button>`).join('')}</div><div class="row" style="margin-top:10px">${S.c.map((c,i)=>`<input type="color" data-cc="${i}" value="${c}" aria-label="สี ${i+1}">`).join('')}</div>
+<h3>สไตล์ UI</h3><div class="chips" style="margin-top:0">${Object.entries(ST).map(([k,n])=>`<button class="cat ${S.st===k?'on':''}" data-st="${k}">${n}</button>`).join('')}</div>
+<p class="note" style="margin-top:14px">การยืนยันตัวตนอยู่ที่เมนู “👤 สมาชิก”</p>
+<h3>หมวดหมู่ศิลปิน ${v?'':'🔒'}</h3><p class="note">${v?'เลือกได้หลายหมวด':'ปลดล็อกได้เมื่อได้รับการยืนยันแล้วเท่านั้น'}</p><div class="chips" style="margin-top:0">${CATS.map(c=>`<button class="cat ${S.cats.includes(c)?'on':''}" data-cat="${c}" ${v?'':'disabled'}>${c}</button>`).join('')}</div>
+`}
+function openItem(k,i){EI={k,i};const it=i>=0?S[k][i]:{};const T={socials:'ลิงก์โซเชียล',info:'ข้อมูล',works:'ผลงาน',videos:'วิดีโอ / เพลง YouTube'}[k];let f='';
+if(k==='socials')f=`<label>แพลตฟอร์ม</label><select id="sp">${Object.entries(PL).map(([a,x])=>`<option value="${a}" ${it.p===a?'selected':''}>${x.n}</option>`).join('')}</select><label>ชื่อผู้ใช้ หรือวางลิงก์ (เลือกโลโก้ให้อัตโนมัติ)</label><input id="su" value="${esc(it.u)}">`;
+if(k==='info')f=`<label>หัวข้อ</label><input id="ik" value="${esc(it.k)}"><label>รายละเอียด</label><input id="iv" value="${esc(it.v)}">`;
+if(k==='works')f=`<label>ชื่อผลงาน</label><input id="wt" value="${esc(it.t)}"><label>รูป${i>=0?' (ไม่เลือก = ใช้รูปเดิม)':''}</label><input type="file" accept="image/*" id="wf"><label>ลิงก์แพลตฟอร์มสตรีมมิ่ง (ใส่เฉพาะที่ต้องการ เว้นว่าง = ไม่แสดง)</label>${Object.entries(STR).map(([a,x])=>`<input data-sl="${a}" placeholder="${x.n}" value="${esc((it.links||{})[a])}" style="margin-bottom:6px">`).join('')}`;
+if(k==='videos')f=`<label>ชื่อ</label><input id="vt" value="${esc(it.t)}"><label>ลิงก์ YouTube (วิดีโอ เพลง หรือเพลย์ลิสต์)</label><input id="vu" value="${esc(it.u)}" placeholder="https://youtu.be/...">`;
+$('#emb').innerHTML=`<h2>${i>=0?'แก้ไข':'เพิ่ม'}${T}</h2>${f}<div class="row" style="margin-top:14px"><button class="btn ghost" id="mc">ยกเลิก</button><button class="btn" id="ms">บันทึก</button></div>`;$('#em').classList.add('open')}
+function saveItem(){const{k,i}=EI,val=id=>$('#'+id).value.trim();let it;
+function done(x){i>=0?S[k][i]=x:S[k].push(x);EI=null;$('#em').classList.remove('open');save();render();toast('บันทึกแล้ว')}
+if(k==='socials'){const u=val('su');if(!u)return toast('กรอกชื่อผู้ใช้ก่อน');it={p:detect(u)||$('#sp').value,u}}
+else if(k==='info'){if(!val('ik'))return toast('กรอกหัวข้อก่อน');it={k:val('ik'),v:val('iv')}}
+else if(k==='videos'){const u=val('vu');if(!ytSrc(u))return toast('ลิงก์ YouTube ไม่ถูกต้อง');it={t:val('vt')||'วิดีโอ',u}}
+else{const f=$('#wf').files[0],t=val('wt')||'ผลงานใหม่',links={};document.querySelectorAll('[data-sl]').forEach(n=>{const u=n.value.trim();if(u)links[n.dataset.sl]=/^https?:/.test(u)?u:'https://'+u});const fin=img=>done({t,img,links});if(f)return readImg(f,700,fin);return fin(i>=0?S.works[i].img:'')}
+done(it)}
+document.addEventListener('input',e=>{const c=e.target.dataset&&e.target.dataset.ce;if(c){let x=e.target.innerText.trimEnd();if(c!=='bio')x=x.split('\n').join(' ');S[c]=x;save()}});
+document.addEventListener('keydown',e=>{const c=e.target.dataset&&e.target.dataset.ce;if(e.key==='Enter'&&c&&c!=='bio')e.preventDefault()});
+const STR={spotify:{n:'Spotify',c:'#1db954',t:'♫'},apple:{n:'Apple Music',c:'#fa243c',t:'♪'},ytmusic:{n:'YouTube Music',c:'#ff0000',t:'▶'},youtube:{n:'YouTube',c:'#ff0000',t:'▶'},soundcloud:{n:'SoundCloud',c:'#ff5500',t:'☁'},joox:{n:'JOOX',c:'#00c853',t:'J'},deezer:{n:'Deezer',c:'#a238ff',t:'D'},tidal:{n:'TIDAL',c:'#000',t:'T'},amazon:{n:'Amazon Music',c:'#00a8e1',t:'a'},line:{n:'LINE MUSIC',c:'#06c755',t:'L'}};
+function openWork(i){const w=S.works[i];if(!w)return;const L=Object.entries(w.links||{}).filter(([k,u])=>STR[k]&&u);
+$('#emb').innerHTML=`<div class="dimg" style="${w.img?`background-image:url('${w.img}');background-size:cover;background-position:center`:'background:linear-gradient(135deg,var(--c1),var(--c3))'}"></div><h2 style="margin-top:14px">${esc(w.t)}</h2>${L.length?`<div class="stm">${L.map(([k,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener"><span class="logo" style="background:${STR[k].c}">${STR[k].t}</span>ฟังบน ${STR[k].n}</a>`).join('')}</div>`:'<p class="note">ผลงานนี้ยังไม่มีลิงก์สตรีมมิ่ง</p>'}<p style="margin:14px 0 0"><button class="btn ghost" id="mc" style="width:100%">ปิด</button></p>`;$('#em').classList.add('open')}
+document.addEventListener('click',e=>{const w=e.target.closest('.work');if(w&&!e.target.closest('button'))openWork([...document.querySelectorAll('.work')].indexOf(w))});
+$('#em').addEventListener('click',e=>{if(e.target.id==='em'){EI=null;$('#em').classList.remove('open')}});
+let ME=null,REQ={},VER={},MEMB={},MODE='',MC=[];
+function isVer(){return S.ver==='verified'||!!(S.oid&&typeof VER!=='undefined'&&VER[S.oid])}
+function syncFab(){$('.fab').hidden=false;$('#adm').hidden=!ADMIN;$('#mem').hidden=false;$('#ed').textContent=editing?'👁 ดูตัวอย่าง':(ADMIN?'✎ กลับไปแก้ไข':'✎ แก้ไขหน้านี้');let lv=false;try{lv=!ADMIN&&!AUTHED&&!!localStorage.getItem('artist_vis')}catch(e){}$('#vreset').hidden=!lv}
+function renderDir(){const w=$('#dirwrap');if(!w)return;const ids=Object.keys(MEMB).filter(id=>MEMB[id]&&MEMB[id].name);
+w.innerHTML=ids.length?`<div class="card"><h2>ชุมชนศิลปิน</h2><div class="info">${ids.map(id=>{const m=MEMB[id],vf=!!VER[id],cs=vf&&Array.isArray(m.cats)?m.cats.filter(c=>CATS.includes(c)):[];return `<div class="inf"><b style="display:flex;align-items:center;gap:6px">${esc(m.name)}${vf?BADGE:''}</b><small>${esc(m.bio||'')}</small>${cs.length?`<div class="chips" style="margin-top:6px">${cs.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}</div>`}).join('')}</div></div>`:''}
+const GCID=(window.APP_CONFIG||{}).googleClientId||'';/* ใส่ Google OAuth Client ID ที่นี่ เช่น 1234-abc.apps.googleusercontent.com */
+let GU=null;
+function gDecode(t){const p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(escape(atob(p+'='.repeat((4-p.length%4)%4)))))}
+function gOkLocal(r){try{const c=gDecode(r.credential);if(!c.sub)throw 0;GU={sub:c.sub,name:c.name||'',email:c.email||''};ME='g_'+c.sub;try{localStorage.setItem('g_user',JSON.stringify(GU))}catch(e){}syncFab();if(DB)DB.doc('requests/'+ME).onSnapshot(x=>{if(!AUTHED)REQ=x.exists?{[ME]:x.data()}:{}},()=>{});openMember();toast('เข้าสู่ระบบแล้ว')}catch(e){toast('เข้าสู่ระบบด้วย Google ไม่สำเร็จ')}}
+function gOk(r){if(!FB){return gOkLocal(r)}try{FB.auth().signInWithCredential(FB.auth.GoogleAuthProvider.credential(r.credential)).then(()=>location.reload()).catch(()=>toast('เข้าสู่ระบบด้วย Google ไม่สำเร็จ'))}catch(e){toast('เข้าสู่ระบบด้วย Google ไม่สำเร็จ')}}
+function gInit(){const b=$('#gbtn');if(!b)return;if(!GCID){b.innerHTML='<span class="note">ยังไม่ได้ตั้งค่า Google Client ID</span>';return}
+const go=()=>{try{google.accounts.id.initialize({client_id:GCID,callback:gOk});google.accounts.id.renderButton(b,{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'th'})}catch(e){b.innerHTML='<span class="note">โหลดปุ่ม Google ไม่สำเร็จ</span>'}};
+if(window.google&&google.accounts)return go();const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=go;sc.onerror=()=>{b.innerHTML='<span class="note">เชื่อมต่อ Google ไม่ได้</span>'};document.head.appendChild(sc)}
+function gOut(){if(FB){FB.auth().signOut().then(()=>location.reload());return}GU=null;ME=null;REQ={};try{localStorage.removeItem('g_user');window.google&&google.accounts&&google.accounts.id.disableAutoSelect()}catch(e){}syncFab();$('#em').classList.remove('open');toast('ออกจากระบบแล้ว')}
+function openMember(){MODE='mem';if(!ME){$('#emb').innerHTML='<h2>สมาชิก</h2><div class="status">🔒 โปรดสมัครบัญชีหรือเข้าสู่ระบบ</div><p class="note">ระบบยืนยันตัวตนเปิดให้ทุกคนดูและสมัครได้ แต่ต้องเข้าสู่ระบบด้วย Google ก่อน</p><div id="gbtn" style="margin:14px 0;display:flex;justify-content:center;min-height:44px"></div><p style="margin:14px 0 0"><button class="btn ghost" id="mc" style="width:100%">ปิด</button></p>';$('#em').classList.add('open');gInit();return}const r=REQ[ME]||{},v=!!VER[ME],m=MEMB[ME]||{};MC=Array.isArray(m.cats)?m.cats.slice():[];
+const st=v?BADGE+' ยืนยันแล้ว':r.status==='pending'?'⏳ รอแอดมินตรวจสอบ ':r.status==='rejected'?'ไม่ผ่านการยืนยัน ส่งคำขอใหม่ได้':'ยังไม่ได้ยืนยัน';
+const h3='<h3 style="margin:16px 0 4px;font-size:15px;font-weight:500">';
+$('#emb').innerHTML=`<h2>สมาชิก</h2><div class="status">${st}</div>${h3}โปรไฟล์ของฉัน</h3><label>ชื่อศิลปิน</label><input id="mn" value="${esc(m.name||r.name)}"><label>แนะนำตัวสั้นๆ</label><input id="mb" value="${esc(m.bio)}">${h3}หมวดหมู่ ${v?'':'🔒 (ปลดล็อกหลังยืนยัน)'}</h3><div class="chips" style="margin-top:0">${CATS.map(c=>`<button class="cat ${MC.includes(c)?'on':''}" data-mc="${c}" ${v?'':'disabled'}>${c}</button>`).join('')}</div>${v||r.status==='pending'?'':`${h3}ขอยืนยันตัวตน</h3><p class="note">แอดมินจะตรวจสอบและอนุมัติที่หลังบ้าน</p><label>ลิงก์ผลงานหรือโซเชียลหลัก</label><input id="ml" placeholder="https://…"><label>เหตุผล</label><input id="mr"><p style="margin:10px 0 0"><button class="btn" id="mreq">ส่งคำขอยืนยัน</button></p>`}<div class="row" style="margin-top:16px"><button class="btn ghost" id="mc">ปิด</button>${GU?'<button class="btn ghost" id="glo">ออกจากระบบ</button>':''}<button class="btn" id="msave">บันทึกโปรไฟล์</button></div>`;$('#em').classList.add('open')}
+const DENY='ไม่สำเร็จ: ต้องเข้าสู่ระบบด้วย Google ก่อน หรือไม่มีสิทธิ์ทำรายการนี้';
+async function autoTicket(cat,name,msg){try{const id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ref=DB.doc('inbox/'+ME),sn=await ref.get(),old=sn.exists&&Array.isArray(sn.data().list)?sn.data().list:[];await ref.set({list:[...old,{id,name:String(name||'สมาชิก').slice(0,60),contact:'สมาชิกในระบบ (บัญชี Claude)',cat,msg:String(msg).slice(0,1000),at:Date.now()}].slice(-20)})}catch(e){}}
+function memSave(){const name=$('#mn').value.trim();if(!name)return toast('กรอกชื่อก่อน');const first=!MEMB[ME],bio=$('#mb').value.trim();DB.doc('members/'+ME).set({name,bio,cats:VER[ME]?MC:[]}).then(()=>{toast('บันทึกแล้ว')},()=>toast(DENY))}
+function memReq(){if(VER[ME]||(REQ[ME]||{}).status==='pending')return toast('ยืนยันแล้วหรือมีคำขอค้างอยู่ ส่งซ้ำไม่ได้');const name=$('#mn').value.trim(),link=$('#ml').value.trim();if(!name||!link)return toast('กรอกชื่อและลิงก์ผลงาน');const d={name,link,reason:$('#mr').value.trim(),status:'pending',at:Date.now()};DB.doc('requests/'+ME).set(d).then(()=>{REQ[ME]=d;toast('ส่งคำขอแล้ว');openMember()},()=>toast(DENY))}
+async function admAct(id,a){if(!can('approve'))return toast('ไม่มีสิทธิ์ตำแหน่ง “อนุมัติ”');try{const r=REQ[id]||{};if(a==='approve'){await DB.doc('verified/'+id).set({name:r.name||'',at:Date.now()});await DB.doc('requests/'+id).update({status:'approved'})}else if(a==='reject')await DB.doc('requests/'+id).update({status:'rejected'});else{await DB.doc('verified/'+id).delete();if(REQ[id])await DB.doc('requests/'+id).update({status:'rejected'})}toast('ดำเนินการแล้ว')}catch(e){toast('ทำรายการไม่ได้: ไม่มีสิทธิ์แอดมิน')}}
+async function initMem(u){try{ME=u&&u.id?await u.id():null}catch(e){ME=null}if(!ME)try{const g=JSON.parse(localStorage.getItem('g_user')||'null');if(g&&g.sub){GU=g;ME='g_'+g.sub}}catch(e){}syncFab();if(EDITOR&&ME&&!S.oid){S.oid=ME;save()}if(!DB)return;
+const col=(p,fn)=>DB.collection(p).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());fn(o)},()=>{});
+col('verified',o=>{const w=isVer();VER=o;renderDir();liveAdm();if(w!==isVer())render(true)});col('members',o=>{MEMB=o;renderDir()});
+COLF=col;if(AUTHED)subAdmin();else if(ME)DB.doc('requests/'+ME).onSnapshot(s=>{if(AUTHED)return;REQ=s.exists?{[ME]:s.data()}:{}},()=>{})}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const i=t.id,d=t.dataset;
+if(i==='mem')openMember();else if(i==='glo')gOut();else if(i==='adm'){AUTHED?openConsole('home'):showLogin()}else if(i==='mreq')memReq();else if(i==='msave')memSave();
+else if(d.mc){MC=MC.includes(d.mc)?MC.filter(x=>x!==d.mc):[...MC,d.mc];t.classList.toggle('on')}
+else if(d.ap)admAct(d.ap,'approve');else if(d.rj)admAct(d.rj,'reject');else if(d.rv)admAct(d.rv,'revoke')});
+syncFab();addEventListener('hashchange',()=>location.reload());
+render();
+(async()=>{try{
+const u=await claude.use('user');try{if(u&&(await u.canEdit())===true){EDITOR=true;if(!ADMIN){ADMIN=true;editing=true;BASE=snap();syncFab();render()}}}catch(e){}
+if(FBU)GU={sub:FBU.uid,name:FBU.displayName||'',email:FBU.email||''};DB=await claude.use('db');AS=await claude.use('assets');initMem(u);staffSub();
+if(DB)DB.doc('site/profile').onSnapshot(s=>{
+if(Date.now()-LW<3000)return;
+try{if(!ADMIN&&!AUTHED&&localStorage.getItem('artist_vis'))return}catch(e){}
+if(!s.exists)return;
+try{const m=S.mode,a=ADMIN?S.acct:null;S={...DEF,...JSON.parse(s.data().json),mode:m};if(a)S.acct=a}catch(e){return}
+if(EDITOR&&ME&&!S.oid){S.oid=ME;save()}if(ADMIN)BASE=snap();else SH=snap();
+render(true)});
+}catch(e){}})();
+
+/* ===== BACKOFFICE ===== */
+var CRED={salt:'zxyn-artist-profile-v1',it:150000,h:'dbc99bfb41813fffa1a56342760f5d5e00166a9a2741c8758daf9ffcc2618b14'};
+var TRK=['dmode','css','pcss','fx','blocks','gfx','name','handle','bio','avatar','banner','c','st','socials','info','videos','works','cats','ver'];
+var KL={dmode:'โหมดเริ่มต้น',css:'CSS กำหนดเอง',pcss:'พื้นหลังทั้งหน้า',fx:'เอฟเฟกต์เคลื่อนไหว',blocks:'ส่วนเนื้อหาเพิ่มเติม',gfx:'กราฟิก',name:'ชื่อ',handle:'แฮนเดิล',bio:'แนะนำตัว',avatar:'รูปโปรไฟล์',banner:'แบนเนอร์',c:'สีธีม',st:'สไตล์ UI',socials:'ลิงก์โซเชียล',info:'ข้อมูล',videos:'วิดีโอ',works:'ผลงาน',cats:'หมวดหมู่',ver:'การยืนยัน'};
+var INBOX={},TLOADED=false,SYNCING={},COLF=null,adminSubbed=false,TICKETS={},TF='all',TQ='',TSEL=null,CTAB='home',CHAT=[],HIST=[],HP=0,BASE=null,HT=null,PT=null,SUP=false,AIABORT=null,AIBUSY=false,FAILS=0,LOCK=0,LASTTK=0;
+try{const j=JSON.parse(localStorage.getItem('artist_hist')||'null');if(j&&Array.isArray(j.h)){HIST=j.h;HP=Math.min(+j.p||0,HIST.length)}}catch(e){}
+const fmt=t=>t?new Date(t).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}):'-';
+const shortT=(s,n=60)=>{s=String(s??'');return s.length>n?s.slice(0,n)+'…':s};
+const SL={open:'เปิดใหม่',progress:'กำลังดำเนินการ',closed:'ปิดแล้ว'};
+
+/* ---------- staff & roles ---------- */
+var OWNER0='zxyntofficial@gmail.com',RK=['ticket','approve'],RL={owner:'เจ้าของ',ticket:'Ticket ทั่วไป',approve:'อนุมัติ'},RD={ticket:'ดูและจัดการ Ticket ทั้งหมด (เปลี่ยนสถานะ จดบันทึก ลบ)',approve:'อนุมัติ ปฏิเสธ ถอนคำขอยืนยันตัวตน และให้/ถอนติ๊กถูกทั้งหมด'};
+var STAFF={owner:OWNER0,list:[]},ME_EMAIL='',ROLE=null,MYROLES=[],SESS=null,SLW=0,NEWR=['ticket'],CRDS=null,ARM='',SCT='';
+function cleanStaff(j){const em=x=>String(x||'').trim().toLowerCase().slice(0,120),seen=new Set,list=[];(Array.isArray(j.list)?j.list:[]).forEach(s=>{if(!s||typeof s!=='object')return;const e=em(s.email);if(!/^\S+@\S+\.\S+$/.test(e)||seen.has(e))return;seen.add(e);list.push({email:e,name:String(s.name||'').slice(0,40),roles:(Array.isArray(s.roles)?s.roles:[]).filter(r=>RK.includes(r)),salt:String(s.salt||'').slice(0,40),h:/^[0-9a-f]{64}$/.test(s.h||'')?s.h:'',cred:s.cred?1:0,at:+s.at||0})});let o=em(j.owner)||OWNER0;if(o!==OWNER0&&!seen.has(o))o=OWNER0;return{owner:o,list:list.slice(0,60)}}
+try{const j=JSON.parse(localStorage.getItem('artist_staff')||'null');if(j&&Array.isArray(j.list))STAFF=cleanStaff(j)}catch(e){}
+function isOwner(){return AUTHED&&ROLE==='owner'}
+function can(p){return AUTHED&&(ROLE==='owner'||MYROLES.includes(p))}
+function findStaff(e){e=String(e||'').trim().toLowerCase();return STAFF.list.find(s=>s.email===e)||null}
+function roleLabels(){return ROLE==='owner'?RL.owner:(MYROLES.map(r=>RL[r]).join(' + ')||'ยังไม่มีตำแหน่ง')}
+function tabOk(t){return t==='home'||t==='sec'||(['ai','gfx','share','hist'].includes(t)&&isOwner())||(t==='tick'&&can('ticket'))||(t==='ver'&&can('approve'))}
+function calcRole(){const e=ME_EMAIL;if(e&&e===STAFF.owner)return{r:'owner',roles:RK.slice()};const s=findStaff(e);return s?{r:'staff',roles:(s.roles||[]).filter(r=>RK.includes(r))}:null}
+function saveStaff(){try{localStorage.setItem('artist_staff',JSON.stringify(STAFF))}catch(e){}if(DB){SLW=Date.now();DB.doc('site/staff').set({json:JSON.stringify(STAFF)}).catch(()=>toast('ซิงก์ทีมงานไม่สำเร็จ ต้องเข้าสู่ระบบด้วยอีเมลเจ้าของเว็บ'))}applyRole()}
+function rnd(n){const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=new Uint8Array(n);crypto.getRandomValues(b);return[...b].map(x=>a[x%a.length]).join('')}
+async function dstaff(e,p,salt){const enc=new TextEncoder(),k=await crypto.subtle.importKey('raw',enc.encode(String(e).trim().toLowerCase()+'|'+String(p).trim()),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('staff:'+salt),iterations:150000,hash:'SHA-256'},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function applyRole(){if(!AUTHED)return;const c=calcRole(),s=findStaff(ME_EMAIL);if(!c||(ME_EMAIL!==OWNER0&&(!s||!SESS||s.h!==SESS.h))){logout();toast('เซสชันถูกยกเลิก (ถูกถอนสิทธิ์หรือมีการเปลี่ยนรหัสผ่าน)');return}
+const was=ROLE;ROLE=c.r;MYROLES=c.roles;if(was!==ROLE){ADMIN=ROLE==='owner'||EDITOR;editing=ADMIN;BASE=snap();$('#panel').classList.remove('open');syncFab();render()}
+syncInbox();conRefresh()}
+function arm(k){if(ARM===k){ARM='';return true}ARM=k;toast('กดปุ่มอีกครั้งเพื่อยืนยัน');setTimeout(()=>{if(ARM===k){ARM='';conRefresh()}},4000);conRender();return false}
+function staffSub(){if(!DB)return;DB.doc('site/staff').onSnapshot(s=>{if(!s.exists||Date.now()-SLW<2500)return;try{STAFF=cleanStaff(JSON.parse(s.data().json));try{localStorage.setItem('artist_staff',JSON.stringify(STAFF))}catch(e){}}catch(e){return}if(AUTHED)applyRole();else if(WANT)tryRestore()},()=>{})}
+function tryRestore(){if(AUTHED)return false;let x=null;try{x=JSON.parse(sessionStorage.getItem('adm_sess')||'null')}catch(e){}if(!x||!x.e||!x.h)return false;const e=String(x.e).toLowerCase();let ok=false;if(e===OWNER0)ok=x.h===CRED.h;else{const t=findStaff(e);ok=!!(t&&t.h&&t.h===x.h)}return ok?unlock({e,h:x.h}):false}
+async function addStaff(){if(!isOwner())return;const n=$('#sf-n').value.trim(),e=$('#sf-e').value.trim().toLowerCase(),p=$('#sf-p').value.trim();
+if(!/^\S+@\S+\.\S+$/.test(e))return toast('อีเมลไม่ถูกต้อง');if(e===STAFF.owner||findStaff(e))return toast('อีเมลนี้อยู่ในทีมแล้ว');if(p.length<8)return toast('รหัสผ่านชั่วคราวต้องยาวอย่างน้อย 8 ตัว');if(!NEWR.length)return toast('เลือกตำแหน่งอย่างน้อย 1 ตำแหน่ง');if(STAFF.list.length>=60)return toast('ทีมเต็มแล้ว (สูงสุด 60 คน)');if(!(window.crypto&&crypto.subtle))return toast('เบราว์เซอร์ไม่รองรับการเข้ารหัส');
+const salt=rnd(16),h=await dstaff(e,p,salt);if(!isOwner()||findStaff(e))return;STAFF.list.push({email:e,name:n.slice(0,40),roles:NEWR.filter(r=>RK.includes(r)),salt,h,cred:0,at:Date.now()});CRDS={e,p};NEWR=['ticket'];['sf-n','sf-e','sf-p'].forEach(id=>{const i=$('#'+id);if(i)i.value=''});saveStaff();toast('เพิ่มเข้าทีมแล้ว')}
+async function resetPw(em){if(!isOwner())return;const p=rnd(12),salt=rnd(16),h=await dstaff(em,p,salt),s=findStaff(em);if(!s||s.email===OWNER0)return;s.salt=salt;s.h=h;s.cred=0;CRDS={e:s.email,p};saveStaff();toast('รีเซ็ตรหัสผ่านแล้ว')}
+function doXfer(t){const s=findStaff(t);if(!isOwner()||!s||s.email===STAFF.owner||!(s.h||s.email===OWNER0))return toast('เลือกผู้รับโอนก่อน');const old=STAFF.owner;if(!findStaff(old))STAFF.list.push({email:old,name:'',roles:[],salt:'',h:'',cred:1,at:Date.now()});s.roles=[];STAFF.owner=s.email;ARM='';CRDS=null;toast('โอนความเป็นเจ้าของแล้ว');saveStaff()}
+async function chgPw(){const s0=findStaff(ME_EMAIL);if(!s0||!s0.h)return;const o=$('#cp-o').value,n=$('#cp-n').value;if(n.trim().length<8)return toast('รหัสผ่านใหม่ต้องยาวอย่างน้อย 8 ตัว');if(!(window.crypto&&crypto.subtle))return toast('เบราว์เซอร์ไม่รองรับการเข้ารหัส');let h='';try{h=await dstaff(ME_EMAIL,o,s0.salt)}catch(e){}if(h!==s0.h)return toast('รหัสผ่านเดิมไม่ถูกต้อง');const salt=rnd(16),nh=await dstaff(ME_EMAIL,n,salt),s=findStaff(ME_EMAIL);if(!s)return;s.salt=salt;s.h=nh;SESS={e:ME_EMAIL,h:nh};try{sessionStorage.setItem('adm_sess',JSON.stringify(SESS))}catch(e){}$('#cp-o').value='';$('#cp-n').value='';saveStaff();toast('เปลี่ยนรหัสผ่านแล้ว')}
+function pwCard(){const s=findStaff(ME_EMAIL);if(!s||!s.h)return'';return`<div class="card"><h2>เปลี่ยนรหัสผ่าน</h2><label>รหัสผ่านเดิม</label><input id="cp-o" type="password" autocomplete="current-password"><label>รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)</label><input id="cp-n" type="password" autocomplete="new-password"><div class="mb"><button class="btn" data-c="pwchg">บันทึกรหัสผ่านใหม่</button></div></div>`}
+function pStaff(){const o=STAFF.owner,rows=STAFF.list.filter(s=>s.email!==o),cand=rows.filter(s=>s.h||s.email===OWNER0),m0=' style="margin-top:0"';
+const chip=(s,r)=>`<button class="cat ${(s.roles||[]).includes(r)?'on':''}" data-c="srole:${esc(s.email)}|${r}">${RL[r]}</button>`;
+const crd=CRDS?`<div class="card"${m0}><h2>🔑 ข้อมูลเข้าสู่ระบบ (แสดงครั้งเดียว)</h2><p class="note">ส่งให้ ${esc(CRDS.e)} ด้วยตัวเอง เมื่อปิดหรือเปลี่ยนหน้านี้จะดูรหัสไม่ได้อีก ทีมงานเปลี่ยนรหัสเองได้ที่เมนูความปลอดภัย</p><label>อีเมล</label><input readonly value="${esc(CRDS.e)}"><label>รหัสผ่านชั่วคราว</label><input readonly value="${esc(CRDS.p)}"><div class="mb"><button class="btn ghost" data-c="crdx">ซ่อน</button></div></div>`:'';
+const row=s=>`<div class="inf" style="margin-bottom:10px"><b>${esc(s.name||s.email)}</b><small>${esc(s.email)} · เพิ่มเมื่อ ${fmt(s.at)}</small><div class="chips" style="margin-top:8px">${RK.map(r=>chip(s,r)).join('')}</div>${(s.roles||[]).length?'':'<small class="wn">ยังไม่มีตำแหน่ง — เข้าได้เฉพาะหน้าภาพรวม</small>'}<div class="mb">${s.email===OWNER0?'':`<button class="btn ghost" data-c="srst:${esc(s.email)}">${ARM==='rst:'+s.email?'กดอีกครั้งเพื่อรีเซ็ตรหัส':'🔑 รีเซ็ตรหัสผ่าน'}</button>`}<button class="btn ghost" data-c="sdel:${esc(s.email)}">${ARM==='del:'+s.email?'⚠️ กดอีกครั้งเพื่อลบ':'🗑 ลบออกจากทีม'}</button></div></div>`;
+return`<h2 class="t" style="margin-top:32px">👥 ผู้ดูแลระบบ & ตำแหน่ง</h2><p class="sub">เฉพาะเจ้าของเพิ่ม ลบ และกำหนดตำแหน่งได้ · 1 คนมีได้หลายตำแหน่ง</p>
+<div class="card"${m0}><h2>👑 เจ้าของ 🔒</h2><div class="inf"><b>${esc(o)}</b><small>${o===OWNER0?'ล็อกไว้สำหรับบัญชีนี้':'ได้รับโอนความเป็นเจ้าของ'} · ทำได้ทุกอย่าง</small></div></div>
+<div class="card"><h2>ทีมงาน (${rows.length})</h2>${rows.map(row).join('')||'<p class="empty">ยังไม่มีทีมงาน</p>'}</div>
+<div class="card"><h2>เพิ่มคนเข้าทีม</h2><label>ชื่อเรียก (ไม่บังคับ)</label><input id="sf-n" maxlength="40"><label>อีเมล</label><input id="sf-e" type="email" autocomplete="off"><label>รหัสผ่านชั่วคราว (อย่างน้อย 8 ตัว)</label><div class="row"><input id="sf-p" autocomplete="off"><button class="btn ghost" data-c="spw" style="flex:none">🎲 สุ่ม</button></div><label>ตำแหน่ง (เลือกได้หลายตำแหน่ง)</label><div class="chips" style="margin-top:0">${RK.map(r=>`<button class="cat ${NEWR.includes(r)?'on':''}" data-c="srn:${r}">${RL[r]}</button>`).join('')}</div>${RK.map(r=>`<p class="note" style="margin:4px 0"><b>${RL[r]}</b> — ${RD[r]}</p>`).join('')}<p class="note">ตำแหน่ง “เจ้าของ” เพิ่มให้ใครไม่ได้ ใช้เมนูโอนย้ายด้านล่างเท่านั้น</p><div class="mb"><button class="btn" data-c="sadd">＋ เพิ่มเข้าทีม</button></div></div>${crd.replace(' style="margin-top:0"','')}
+<div class="card"><h2>🔁 โอนความเป็นเจ้าของ</h2><p class="note">โอนให้ได้เฉพาะคนที่อยู่ในทีมแล้ว หลังโอนคุณจะกลายเป็นทีมงานที่ไม่มีตำแหน่ง และเจ้าของคนใหม่โอนกลับหรือลบคุณได้</p>${cand.length?`<select id="xt">${cand.map(s=>`<option value="${esc(s.email)}">${esc(s.name?s.name+' · ':'')}${esc(s.email)}</option>`).join('')}</select><div class="mb"><button class="btn" data-c="sxfer">${ARM.startsWith('xfer:')?'⚠️ กดอีกครั้งเพื่อยืนยันโอน':'โอนความเป็นเจ้าของ'}</button></div>`:'<p class="empty">เพิ่มคนเข้าทีมก่อนจึงจะโอนได้</p>'}</div>`}
+
+/* ---------- login ---------- */
+async function derive(e,p,y){const enc=new TextEncoder(),k=await crypto.subtle.importKey('raw',enc.encode(e.trim().toLowerCase()+'|'+p.trim()+'|'+y.trim()),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(CRED.salt),iterations:CRED.it,hash:'SHA-256'},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function showLogin(){const el=$('#login');el.hidden=false;el.innerHTML=`<div class="card"><h1>🛡 เข้าสู่ระบบหลังบ้าน</h1><p class="note">เฉพาะผู้ดูแลที่ได้รับอนุญาตเท่านั้น</p><label>อีเมล</label><input id="lg-e" type="email" autocomplete="username"><label>รหัสผ่าน</label><input id="lg-p" type="password" autocomplete="current-password"><label>YouTube Channel ID (เฉพาะบัญชีเจ้าของเดิม)</label><input id="lg-y" placeholder="UC… (ทีมงานไม่ต้องกรอก)" autocomplete="off"><p class="err" id="lg-err" role="alert"></p><div class="row" style="margin-top:6px"><button class="btn ghost" id="lg-back">กลับหน้าเว็บ</button><button class="btn" id="lg-go">เข้าสู่ระบบ</button></div></div>`;setTimeout(()=>$('#lg-e')&&$('#lg-e').focus(),50)}
+async function doLogin(){const err=$('#lg-err'),now=Date.now();if(now<LOCK){err.textContent='ลองผิดหลายครั้ง รออีก '+Math.ceil((LOCK-now)/1000)+' วินาที';return}
+if(!(window.crypto&&crypto.subtle)){err.textContent='เบราว์เซอร์นี้ไม่รองรับการตรวจสอบสิทธิ์';return}
+const e=$('#lg-e').value.trim().toLowerCase(),p=$('#lg-p').value,y=$('#lg-y').value.trim();if(!e||!p){err.textContent='กรอกอีเมลและรหัสผ่าน';return}if(e===OWNER0&&!y){err.textContent='บัญชีเจ้าของต้องกรอก YouTube Channel ID ด้วย';return}
+$('#lg-go').disabled=true;err.textContent='กำลังตรวจสอบ…';let h='',ok=false;
+try{if(e===OWNER0){h=await derive(e,p,y);ok=h===CRED.h}else{const s=findStaff(e);h=await dstaff(e,p,s?s.salt:'-');ok=!!(s&&s.h&&h===s.h)}}catch(x){}
+$('#lg-go').disabled=false;
+if(ok){FAILS=0;$('#lg-p').value='';if(!unlock({e,h}))err.textContent='บัญชีนี้ไม่มีสิทธิ์เข้าหลังบ้านแล้ว'}else{FAILS++;if(FAILS>=5){LOCK=Date.now()+60000;FAILS=0;err.textContent='ผิดเกิน 5 ครั้ง ล็อก 60 วินาที'}else err.textContent='ข้อมูลไม่ถูกต้อง (เหลือ '+(5-FAILS)+' ครั้ง)'}}
+function unlock(id){ME_EMAIL=id.e;const c=calcRole();if(!c){ME_EMAIL='';return false}try{sessionStorage.setItem('adm_sess',JSON.stringify(id))}catch(e){}SESS=id;AUTHED=true;ROLE=c.r;MYROLES=c.roles;ADMIN=ROLE==='owner'||EDITOR;editing=ADMIN;$('#login').hidden=true;syncFab();BASE=snap();subAdmin();render();syncInbox();openConsole('home');return true}
+function logout(){try{sessionStorage.removeItem('adm_sess')}catch(e){}AUTHED=false;ROLE=null;MYROLES=[];ME_EMAIL='';SESS=null;ADMIN=EDITOR;editing=EDITOR;closeConsole();$('#panel').classList.remove('open');syncFab();render();toast('ออกจากระบบแล้ว')}
+
+/* ---------- history ---------- */
+function snap(){const o={};TRK.forEach(k=>o[k]=JSON.parse(JSON.stringify(S[k]===undefined?null:S[k])));return o}
+function histTouch(){if(!ADMIN||SUP||!BASE)return;clearTimeout(HT);HT=setTimeout(()=>commit('','manual'),2500)}
+function commit(label,type){clearTimeout(HT);if(!BASE)return null;const n=snap(),ks=TRK.filter(k=>JSON.stringify(n[k])!==JSON.stringify(BASE[k]));if(!ks.length)return null;
+const pk=o=>{const r={};ks.forEach(k=>r[k]=o[k]);return r};HIST.length=HP;
+const e={id:'h'+Date.now().toString(36),at:Date.now(),type,label:label||('แก้ไขด้วยมือ: '+ks.map(k=>KL[k]).join(', ')),ks,b:pk(BASE),a:pk(n)};HIST.push(e);while(HIST.length>30)HIST.shift();HP=HIST.length;BASE=n;persistHist();conRefresh();return e}
+function persistHist(){while(JSON.stringify({h:HIST,p:HP}).length>700000&&HIST.length>1){HIST.shift();HP=Math.max(0,HP-1)}const j=JSON.stringify({h:HIST,p:HP});try{localStorage.setItem('artist_hist',j)}catch(e){}if(DB&&ADMIN){clearTimeout(PT);PT=setTimeout(()=>DB.doc('site/history').set({json:j}).catch(()=>{}),600)}}
+function setKeys(o){SUP=true;Object.keys(o).forEach(k=>S[k]=JSON.parse(JSON.stringify(o[k])));save();SUP=false;BASE=snap();render()}
+function undo(){commit('','manual');if(HP<1)return toast('ไม่มีอะไรให้ย้อนกลับ');setKeys(HIST[HP-1].b);HP--;persistHist();conRefresh();toast('↩ ย้อนกลับแล้ว')}
+function redo(){if(HP>=HIST.length)return toast('ไม่มีอะไรให้ทำซ้ำ');setKeys(HIST[HP].a);HP++;persistHist();conRefresh();toast('↪ ทำซ้ำแล้ว')}
+function undoTo(i){commit('','manual');while(HP>i&&HP>0){setKeys(HIST[HP-1].b);HP--}persistHist();conRefresh();toast('↩ ย้อนกลับแล้ว')}
+function redoTo(i){while(HP<=i&&HP<HIST.length){setKeys(HIST[HP].a);HP++}persistHist();conRefresh();toast('↪ ทำซ้ำแล้ว')}
+
+/* ---------- subscriptions ---------- */
+function subAdmin(){if(adminSubbed||!COLF||!AUTHED)return;adminSubbed=true;
+COLF('requests',o=>{REQ=o;conRefresh()});COLF('tickets',o=>{TICKETS=o;TLOADED=true;syncInbox();conRefresh()});COLF('inbox',o=>{INBOX=o;syncInbox()});
+(isOwner()?DB.doc('site/history').get():Promise.resolve({exists:false})).then(s=>{if(s.exists){try{const j=JSON.parse(s.data().json);if(Array.isArray(j.h)&&j.h.length>=HIST.length){HIST=j.h;HP=Math.min(+j.p||0,HIST.length)}}catch(e){}conRefresh()}}).catch(()=>{})}
+function liveAdm(){conRefresh()}
+function syncInbox(){if(!TLOADED||!DB||!AUTHED||!can('ticket'))return;Object.entries(INBOX).forEach(([uid,d])=>{(d&&Array.isArray(d.list)?d.list:[]).forEach(it=>{if(!it||!it.id||TICKETS[it.id]||SYNCING[it.id])return;SYNCING[it.id]=1;DB.doc('tickets/'+it.id).set({name:String(it.name||'').slice(0,60),contact:String(it.contact||'').slice(0,100),cat:String(it.cat||'').slice(0,40),msg:String(it.msg||'').slice(0,1000),at:+it.at||Date.now(),uid,status:'open',notes:[]}).catch(()=>{delete SYNCING[it.id]})})})}
+
+/* ---------- AI commands ---------- */
+const AL={name:'ชื่อ',handle:'แฮนเดิล',bio:'แนะนำตัว'};
+function lab(a){const sw=c=>`<span class="sw" style="background:${esc(c)}"></span>`;try{switch(a.t){
+case'set':return`ตั้ง${AL[a.f]||a.f}เป็น “${esc(shortT(a.v))}”`;
+case'theme':return`เปลี่ยนสีธีม ${(a.c||[]).map(sw).join('')}`;
+case'style':return`เปลี่ยนสไตล์ UI เป็น ${esc(a.v)}`;
+case'mode':return`ตั้งโหมดเริ่มต้นเป็น ${a.v==='dark'?'มืด':'สว่าง'}`;
+case'addSocial':return`เพิ่มลิงก์ ${esc((PL[a.p]||{}).n||a.p)}: ${esc(shortT(a.u,40))}`;
+case'editSocial':return`แก้ลิงก์โซเชียลลำดับ ${+a.i+1} เป็น ${esc(shortT(a.u,40))}`;
+case'delSocial':return`ลบลิงก์โซเชียลลำดับ ${+a.i+1} (${esc(shortT((S.socials[a.i]||{}).u,30))})`;
+case'addInfo':return`เพิ่มข้อมูล “${esc(a.k)}: ${esc(shortT(a.v,30))}”`;
+case'editInfo':return`แก้ข้อมูลลำดับ ${+a.i+1} เป็น “${esc(a.k)}: ${esc(shortT(a.v,30))}”`;
+case'delInfo':return`ลบข้อมูลลำดับ ${+a.i+1} (${esc((S.info[a.i]||{}).k)})`;
+case'addVideo':return`เพิ่มวิดีโอ “${esc(a.title||'วิดีโอ')}”`;
+case'delVideo':return`ลบวิดีโอลำดับ ${+a.i+1} (${esc((S.videos[a.i]||{}).t)})`;
+case'editWork':return`เปลี่ยนชื่อผลงานลำดับ ${+a.i+1} เป็น “${esc(shortT(a.title,40))}”`;
+case'delWork':return`ลบผลงานลำดับ ${+a.i+1} (${esc((S.works[a.i]||{}).t)})`;
+case'gfxSet':return`ปรับกราฟิก ${esc({anim:'แอนิเมชันแบนเนอร์',glow:'ความสว่างพื้นหลัง',bh:'ความสูงแบนเนอร์',angle:'มุมไล่สี'}[a.f]||a.f)} = ${esc(String(a.v))}`;
+case'svg':return`สร้างกราฟิก${a.f==='banner'?'แบนเนอร์':'รูปโปรไฟล์'}ใหม่ <span class="sw" style="background:url('${svgUrl(a.svg)}') center/cover;width:40px;height:20px"></span>`;
+case'addWorkSvg':return`เพิ่มผลงานกราฟิก “${esc(shortT(a.title,40))}” <span class="sw" style="background:url('${svgUrl(a.svg)}') center/cover;width:20px;height:20px"></span>`;
+case'css':return a.v?`ใช้ CSS กำหนดเอง (${String(a.v).length} ตัวอักษร)`:'ล้าง CSS กำหนดเอง';
+case'addBlock':return`เพิ่มส่วนเนื้อหา “${esc(shortT(a.title,40))}”`;
+case'editBlock':return`แก้ส่วนเนื้อหาลำดับ ${+a.i+1}`;
+case'delBlock':return`ลบส่วนเนื้อหาลำดับ ${+a.i+1} (${esc(((S.blocks||[])[a.i]||{}).title)})`;
+case'ticketSet':return`⚠ ตั้ง Ticket #${esc(String(a.code).toUpperCase())} เป็น ${esc(SL[a.status]||a.status)} (ไม่อยู่ในประวัติย้อนกลับ)`;
+case'verify':return`⚠ ${a.decision==='approve'?'อนุมัติ':'ปฏิเสธ'}คำขอยืนยันของ ${esc((REQ[a.id]||{}).name)} (ไม่อยู่ในประวัติย้อนกลับ)`;
+case'clearImage':return`ลบ${a.f==='banner'?'แบนเนอร์':'รูปโปรไฟล์'}`;
+case'fx':return(a.v||[]).length?`ตั้งเอฟเฟกต์เคลื่อนไหว: ${esc((a.v||[]).map(f=>f&&f.k).join(', '))}`:'ปิดเอฟเฟกต์เคลื่อนไหว';case'pcss':return a.v?'ปรับพื้นหลังและบรรยากาศทั้งหน้า':'ล้างพื้นหลังที่กำหนดเอง';case'setCats':return`ตั้งหมวดหมู่เป็น ${esc((a.v||[]).join(', ')||'ไม่มี')}`}}catch(e){}return esc(a.t)}
+function okCss(s){s=String(s||'');return s.length>0&&s.length<12000&&!/@import|@font-face|expression\s*\(|javascript:|<|behavior\s*:|-moz-binding|position\s*:\s*(fixed|sticky)|z-index\s*:\s*\d{3,}|url\(\s*["']?(?!data:image\/svg\+xml|#)/i.test(s)}
+var OPS=[];
+function okSvg(s){s=String(s||'').trim();return s.length>40&&s.length<40000&&/^<svg[\s>]/i.test(s)&&/<\/svg>\s*$/i.test(s)&&!/<script|\son\w+\s*=|foreignObject|<image|<use|@import|javascript:|href\s*=|url\(\s*["']?(?!#)/i.test(s)}
+function svgUrl(s){if(!okSvg(s))return'';s=s.trim();if(!/xmlns=/.test(s.slice(0,300)))s=s.replace(/^<svg/i,'<svg xmlns="http://www.w3.org/2000/svg"');return'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s).replace(/'/g,'%27').replace(/\(/g,'%28').replace(/\)/g,'%29')}
+function applyActs(acts){OPS=[];const hex=/^#[0-9a-fA-F]{6}$/,ds=new Set,di=new Set,dv=new Set,dw=new Set;let n=0;
+const idx=(arr,i)=>Number.isInteger(+i)&&+i>=0&&+i<arr.length;
+(acts||[]).forEach(a=>{try{
+if(a.t==='set'&&['name','handle','bio'].includes(a.f))S[a.f]=String(a.v).slice(0,a.f==='bio'?1000:80);
+else if(a.t==='theme'&&Array.isArray(a.c)&&a.c.length===3&&a.c.every(c=>hex.test(c)))S.c=a.c.slice();
+else if(a.t==='style'&&['glass','solid','neon','soft','minimal'].includes(a.v))S.st=a.v;
+else if(a.t==='mode'&&['dark','light'].includes(a.v))S.dmode=a.v;
+else if(a.t==='addSocial'&&PL[a.p]&&a.u)S.socials.push({p:a.p,u:String(a.u).slice(0,200)});
+else if(a.t==='editSocial'&&idx(S.socials,a.i)&&a.u)S.socials[+a.i]={p:detect(String(a.u))||(PL[a.p]?a.p:S.socials[+a.i].p),u:String(a.u).slice(0,200)};
+else if(a.t==='addInfo'&&a.k)S.info.push({k:String(a.k).slice(0,40),v:String(a.v||'').slice(0,120)});
+else if(a.t==='editInfo'&&idx(S.info,a.i)&&a.k)S.info[+a.i]={k:String(a.k).slice(0,40),v:String(a.v||'').slice(0,120)};
+else if(false&&a.t==='addVideo')S.videos.push({t:String(a.title||'วิดีโอ').slice(0,80),u:String(a.u)});
+else if(a.t==='editWork'&&idx(S.works,a.i)&&a.title)S.works[+a.i]={...S.works[+a.i],t:String(a.title).slice(0,80)};
+else if(a.t==='gfxSet'){const R={anim:v=>typeof v==='boolean'?v:(v==='true'||v==='on'?true:v==='false'||v==='off'?false:null),glow:v=>Math.min(.6,Math.max(0,+v)),bh:v=>Math.round(Math.min(320,Math.max(120,+v))),angle:v=>Math.round(((+v%360)+360)%360)};if(!R[a.f])return;const v=R[a.f](a.v);if(v===null||Number.isNaN(v))return;S.gfx={...(S.gfx||{}),[a.f]:v}}
+else if(a.t==='svg'&&['banner','avatar'].includes(a.f)&&svgUrl(a.svg))S[a.f]=svgUrl(a.svg);
+else if(a.t==='addWorkSvg'&&svgUrl(a.svg)&&S.works.length<60)S.works.push({t:String(a.title||'ผลงานกราฟิก').slice(0,80),img:svgUrl(a.svg),links:{}});
+else if(a.t==='css'){const v=String(a.v||'').trim();if(v===''||okCss(v))S.css=v;else return}
+else if(a.t==='pcss'){const v=String(a.v||'').trim();if(v===''||okPcss(v))S.pcss=v;else return}
+else if(a.t==='fx'&&Array.isArray(a.v)){const K=['snow','stars','sparkle','bubbles','fireflies','confetti','hearts','trail','reveal'];S.fx=a.v.filter(f=>f&&K.includes(f.k)).slice(0,4).map(f=>({k:f.k,n:Math.round(Math.min(120,Math.max(3,+f.n||40))),s:Math.min(3,Math.max(.2,+f.s||1)),...(hex.test(f.c||'')?{c:f.c}:{}),...(f.e?{e:String(f.e).slice(0,4)}:{})}))}
+else if(a.t==='addBlock'&&a.title&&(S.blocks||[]).length<20)S.blocks=[...(S.blocks||[]),{title:String(a.title).slice(0,80),body:String(a.body||'').slice(0,2000)}];
+else if(a.t==='editBlock'&&idx(S.blocks||[],a.i)){const b=S.blocks[+a.i];S.blocks=S.blocks.map((x,i)=>i===+a.i?{title:String(a.title||b.title).slice(0,80),body:String(a.body??b.body).slice(0,2000)}:x)}
+else if(a.t==='delBlock'&&idx(S.blocks||[],a.i))S.blocks=S.blocks.filter((_,i)=>i!==+a.i);
+else if(a.t==='ticketSet'&&DB&&['open','progress','closed'].includes(a.status)){const id=Object.keys(TICKETS).find(k=>k.slice(-6).toUpperCase()===String(a.code).toUpperCase());if(!id)return;OPS.push(()=>tUpd(id,{status:a.status}))}
+else if(a.t==='verify'&&DB&&['approve','reject'].includes(a.decision)&&REQ[a.id]){OPS.push(()=>admAct(a.id,a.decision))}
+else if(a.t==='clearImage'&&['avatar','banner'].includes(a.f))S[a.f]='';
+else if(a.t==='setCats'&&S.ver==='verified'&&Array.isArray(a.v))S.cats=a.v.filter(c=>CATS.includes(c));
+else if(a.t==='delSocial'&&idx(S.socials,a.i))ds.add(+a.i);else if(a.t==='delInfo'&&idx(S.info,a.i))di.add(+a.i);else if(a.t==='delVideo'&&idx(S.videos,a.i))dv.add(+a.i);else if(a.t==='delWork'&&idx(S.works,a.i))dw.add(+a.i);
+else return;n++}catch(e){}});
+S.socials=S.socials.filter((_,i)=>!ds.has(i));S.info=S.info.filter((_,i)=>!di.has(i));S.videos=S.videos.filter((_,i)=>!dv.has(i));S.works=S.works.filter((_,i)=>!dw.has(i));return n}
+async function aiSend(id){if(!isOwner())return;id=id||'aq';const q=$('#'+id).value.trim();if(!q||AIBUSY)return;const sm=await claude.use('sample');
+if(!sm){CHAT.push({r:'u',t:q},{r:'a',t:'มุมมองนี้ใช้ฟีเจอร์สั่งงานไม่ได้',acts:[],s:'none'});return conRender()}
+CHAT.forEach(m=>{if(m.s==='pending')m.s='cancelled'});CHAT.push({r:'u',t:q});const m={r:'a',t:'',acts:[],s:'busy'};CHAT.push(m);AIBUSY=true;AIABORT=new AbortController();$('#'+id).value='';conRender();
+const st={css:S.css||'',pcss:S.pcss||'',fx:S.fx||[],blocks:S.blocks||[],tickets:Object.entries(TICKETS).filter(([k,t])=>t&&t.msg).slice(0,25).map(([k,t])=>({code:k.slice(-6).toUpperCase(),name:t.name,cat:t.cat,status:t.status,msg:shortT(t.msg,100)})),verifyRequests:Object.entries(REQ).filter(([k,r])=>r&&r.status==='pending').map(([k,r])=>({id:k,name:r.name,link:r.link})),graphics:{anim:true,glow:.28,bh:210,angle:120,...(S.gfx||{})},hasBanner:!!S.banner,hasAvatar:!!S.avatar,name:S.name,handle:S.handle,bio:S.bio,theme:S.c,style:S.st,verified:S.ver==='verified',categoriesAvailable:CATS,categories:S.cats,socials:S.socials,info:S.info,videos:S.videos,works:S.works.map(w=>w.t)};
+const hist=CHAT.slice(-9,-2).filter(x=>x.t).map(x=>(x.r==='u'?'แอดมิน: ':'ผู้ช่วย: ')+shortT(x.t,200)).join('\n');
+const p=`คุณคือผู้ช่วย AI ผู้ดูแลเว็บโปรไฟล์ศิลปินที่คิดและวางแผนเองได้ แอดมินพิมพ์คำสั่งอะไรก็ได้ ให้ตีความเป้าหมาย แตกเป็นขั้นตอน แล้วรวมหลาย action เพื่อทำให้สำเร็จ ถ้าไม่มี action เฉพาะ ให้ใช้ css (ตกแต่งทุกอย่างในหน้า) กับ addBlock (เพิ่มส่วนเนื้อหา เช่น ราคา คำถามที่พบบ่อย ข่าว) และ svg (กราฟิก) ผสมกัน ถ้าคำสั่งคลุมเครือแต่พอเดาได้ ให้ตัดสินใจเองแล้วบอกสมมติฐานใน reply ถ้าขาดข้อมูลสำคัญจริงๆ ให้ถามกลับสั้นๆ (actions เป็น []) ถ้าเป็นคำถามหรือขอคำแนะนำ ให้ตอบตรงๆ ห้ามเปิดเผยรหัสผ่านหรือข้อมูลล็อกอิน แปลงคำสั่งเป็น JSON เท่านั้น รูปแบบ {"reply":"ตอบสั้นๆ เป็นภาษาไทย บอกว่าจะทำอะไร หรืออธิบายถ้าทำไม่ได้","actions":[...]}
+action ที่ใช้ได้: {"t":"set","f":"name|handle|bio","v":""}, {"t":"theme","c":["#hex","#hex","#hex"]}, {"t":"style","v":"glass|solid|neon|soft|minimal"}, {"t":"mode","v":"dark|light"}, {"t":"addSocial","p":"${Object.keys(PL).join('|')}","u":""}, {"t":"editSocial","i":0,"p":"","u":""}, {"t":"delSocial","i":0}, {"t":"addInfo","k":"","v":""}, {"t":"editInfo","i":0,"k":"","v":""}, {"t":"delInfo","i":0}, {"t":"editWork","i":0,"title":""}, {"t":"delWork","i":0}, {"t":"css","v":"CSS ทั้งชุด (แทนที่ของเดิม ค่าว่าง=ล้าง) เขียนเป็น selector ของหน้า เช่น .card{...} .banner{...} .chip{...} ห้ามใช้ position:fixed/sticky, z-index 3 หลัก, @import, url ภายนอก"}, {"t":"addBlock","title":"","body":""}, {"t":"editBlock","i":0,"title":"","body":""}, {"t":"delBlock","i":0}, {"t":"ticketSet","code":"รหัส 6 ตัวจาก tickets","status":"open|progress|closed"}, {"t":"verify","id":"id จาก verifyRequests","decision":"approve|reject"}, {"t":"clearImage","f":"avatar|banner"}, {"t":"gfxSet","f":"anim","v":true|false}, {"t":"gfxSet","f":"glow","v":0-0.6}, {"t":"gfxSet","f":"bh","v":120-320}, {"t":"gfxSet","f":"angle","v":0-360}, {"t":"svg","f":"banner|avatar","svg":"<svg ...>...</svg>"}, {"t":"addWorkSvg","title":"","svg":"<svg ...>...</svg>"}, {"t":"setCats","v":["หมวด"]} (ใช้ได้เมื่อ verified เท่านั้น), {"t":"fx","v":[{"k":"snow|stars|sparkle|bubbles|fireflies|confetti|hearts|trail|reveal","n":3-120,"s":0.2-3,"c":"#hex (ไม่ใส่=ใช้สีธีม)","e":"อีโมจิ ใช้กับ hearts"}]} (แอนิเมชันอนุภาคทั้งหน้า สูงสุด 4 อย่าง แทนที่ชุดเดิม [] = ปิด; reveal=การ์ดค่อยๆ ลอยเข้ามาตอนเลื่อน, trail=ประกายตามนิ้ว/เมาส์), {"t":"pcss","v":"CSS ระดับทั้งหน้า ใช้ได้เฉพาะ selector html, body, :root, body::before สำหรับพื้นหลัง/ไล่สี/แอนิเมชันพื้นหลัง ใส่ @keyframes ได้ ค่าว่าง=ล้าง ส่งทั้งชุดรวมของเดิม"}
+แอนิเมชัน: ใน css ใช้ @keyframes, animation, transition, transform, filter, clip-path, backdrop-filter, mix-blend-mode และ combinator > ได้เต็มที่ กับ class .banner .av .nm .hd .card .chip .soc .inf .work .btn .bio เช่น ชื่อเรืองแสง การ์ดลอย ขอบรุ้งหมุน โลโก้เด้ง ปุ่มเต้น; พื้นหลังทั้งหน้าใช้ pcss; อนุภาคลอยทั้งหน้าใช้ fx; คำสั่งเดียวรวมได้หลายอย่าง ถ้าผู้ใช้ปิดแอนิเมชันในตั้งค่ากราฟิก fx จะหยุดเอง
+กฎ SVG: เขียน SVG เองเป็นกราฟิกเวกเตอร์ที่สวยงาม ใช้ viewBox (banner="0 0 1400 420", avatar="0 0 400 400", ผลงาน="0 0 700 700") ใช้ gradient/รูปทรง/path ได้ ใช้สีจาก theme ปัจจุบันเป็นหลัก ห้ามมี script, on*=, href, <image>, <use>, foreignObject, url() ภายนอก ความยาวไม่เกิน 12000 ตัวอักษร ห้ามใส่โลโก้หรือตัวละครที่มีลิขสิทธิ์
+ห้ามสร้างข้อมูลเอง ถ้าทำไม่ได้ให้ actions เป็น [] และอธิบายใน reply ลำดับ i เริ่มที่ 0 อ้างอิงสถานะปัจจุบันเท่านั้น (css ปัจจุบันอยู่ใน state ถ้าจะแก้ต่อให้ส่งทั้งชุดรวมของเดิม)
+สถานะปัจจุบัน: ${JSON.stringify(st)}
+บทสนทนาก่อนหน้า:
+${hist||'-'}
+คำสั่ง: ${q}`;
+try{const r=await sm.json(p,{cache:false,signal:AIABORT.signal,modelTier:'complex'});if(m.s==='cancelled')return;m.t=String(r.reply||r.summary||'').slice(0,600);m.acts=(Array.isArray(r.actions)?r.actions:[]).filter(a=>a&&typeof a==='object').slice(0,30);m.s=m.acts.length?'pending':'none'}
+catch(e){if(m.s!=='cancelled'){m.t='ทำไม่สำเร็จ ลองพิมพ์ใหม่อีกครั้ง';m.s='none'}}
+AIBUSY=false;AIABORT=null;conRender()}
+function aiApply(i){if(!isOwner())return;const m=CHAT[i];if(!m||m.s!=='pending')return;commit('','manual');SUP=true;const n=applyActs(m.acts);save();SUP=false;m.s='applied';OPS.forEach(f=>{try{f()}catch(e){}});OPS=[];
+const q=(CHAT[i-1]||{}).t||'';const e=commit('สั่งงาน: '+shortT(q,60),'ai');if(e)m.eid=e.id;else{m.s='none';m.t+='\n(ไม่มีอะไรเปลี่ยนแปลง)'}HT&&clearTimeout(HT);BASE=snap();render();conRender();AIP=DB?1:0;toast('ทำตามคำสั่งแล้ว '+n+' รายการ'+(DB?' · กำลังส่งถึงทุกคน':' · ออฟไลน์ เห็นเฉพาะในเครื่องนี้'))}
+
+/* ---------- tickets ---------- */
+function openTicket(){if(!DB||!ME)return toast('ต้องเข้าสู่ระบบ Claude ก่อนจึงจะเปิด Ticket ได้');
+$('#emb').innerHTML=`<h2>🎫 ติดต่อแอดมินดูแลระบบเว็บไซต์</h2><label>ชื่อของคุณ</label><input id="tk-n" maxlength="60"><label>ช่องทางติดต่อกลับ (อีเมล / LINE / IG)</label><input id="tk-c" maxlength="100"><label>หัวข้อ</label><select id="tk-k"><option>แจ้งปัญหาเว็บไซต์</option><option>สอบถามระบบ</option><option>เรื่องการยืนยันตัวตน</option><option>ขอสิทธิ์ใช้งาน</option><option>อื่นๆ</option></select><label>ข้อความ</label><textarea id="tk-m" rows="4" maxlength="1000"></textarea><input id="tk-hp" style="position:absolute;left:-9999px" tabindex="-1" autocomplete="off" aria-hidden="true"><div class="row" style="margin-top:14px"><button class="btn ghost" id="mc">ยกเลิก</button><button class="btn" id="tk-send">ส่ง Ticket</button></div>`;$('#em').classList.add('open')}
+async function sendTicket(){if($('#tk-hp').value)return;const n=$('#tk-n').value.trim(),c=$('#tk-c').value.trim(),m=$('#tk-m').value.trim();if(!n||!c||m.length<5)return toast('กรอกชื่อ ช่องทางติดต่อ และข้อความให้ครบ');
+if(Date.now()-LASTTK<30000)return toast('ส่งถี่เกินไป รอสักครู่');const id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+try{const ref=DB.doc('inbox/'+ME),sn=await ref.get(),old=sn.exists&&Array.isArray(sn.data().list)?sn.data().list:[];await ref.set({list:[...old,{id,name:n,contact:c,cat:$('#tk-k').value,msg:m,at:Date.now()}].slice(-20)});LASTTK=Date.now();
+$('#emb').innerHTML=`<h2>ส่งแล้ว ✓</h2><p class="note">หมายเลข Ticket ของคุณ: <b>#${esc(id.slice(-6).toUpperCase())}</b><br>แอดมินจะติดต่อกลับผ่านช่องทางที่ให้ไว้</p><button class="btn ghost" id="mc" style="width:100%">ปิด</button>`}catch(e){toast('ส่งไม่สำเร็จ: ต้องเข้าสู่ระบบด้วยอีเมลเจ้าของเว็บ จากเจ้าของเว็บ')}}
+function tUpd(id,patch,msg){if(!DB)return;if(!can('ticket'))return toast('ไม่มีสิทธิ์ตำแหน่ง Ticket');DB.doc('tickets/'+id).update(patch).then(()=>msg&&toast(msg),()=>toast('บันทึกไม่สำเร็จ'))}
+
+/* ---------- console ---------- */
+function openConsole(t){if(!AUTHED)return;if(t)CTAB=t;$('#con').hidden=false;document.body.style.overflow='hidden';cbar();conRender()}
+function cbar(){$('#cb').hidden=!(AUTHED&&$('#con').hidden)}
+function closeConsole(){$('#con').hidden=true;document.body.style.overflow='';cbar()}
+function conRefresh(){if(AUTHED&&!$('#con').hidden)conRender()}
+const openT=()=>Object.values(TICKETS).filter(t=>t&&t.status==='open').length;
+const pendR=()=>Object.values(REQ).filter(r=>r&&r.status==='pending').length;
+function conRender(){const c=$('#con');if(!tabOk(CTAB))CTAB='home';const sc=(SCT===CTAB&&$('#cmain'))?$('#cmain').scrollTop:0;const keep={},act=document.activeElement&&document.activeElement.id;['aq','gq','tn','tq','vq','sf-n','sf-e','sf-p','xt','cp-o','cp-n'].forEach(id=>{const e=$('#'+id);if(e)keep[id]=e.value});
+const nav=[['เนื้อหา'],['home','📊','ภาพรวม']];if(isOwner())nav.push(['ai','✨','สั่งงาน AI'],['gfx','🎨','กราฟิก']);if(can('ticket')||can('approve')){nav.push(['เมนูจัดการ']);if(can('ticket'))nav.push(['tick','🎫','Ticket',openT()]);if(can('approve'))nav.push(['ver','✅','คำขอยืนยันตัวตน',pendR()])}nav.push(['ระบบ']);if(isOwner())nav.push(['share','🔗','แชร์สู่สาธารณะ'],['hist','↩','ประวัติ & ย้อนกลับ']);nav.push(['sec','🔐','ความปลอดภัย']);
+c.innerHTML=`<nav class="cs" aria-label="เมนูหลังบ้าน"><div class="brand">🛡 หลังบ้าน</div>${nav.map(n=>n.length===1?`<h4>${n[0]}</h4>`:`<button class="ni ${CTAB===n[0]?'on':''}" data-c="nav:${n[0]}">${n[1]} ${n[2]}${n[3]?`<span class="bd">${n[3]}</span>`:''}</button>`).join('')}<div class="grow"></div>${isOwner()?'<button class="ni" data-c="look">🎨 ธีม / หน้าตา</button>':''}<button class="ni" data-c="close">🏠 ไปหน้าหลัก</button><button class="ni" data-c="logout">⎋ ออกจากระบบ</button></nav><main class="cm" id="cmain"><div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="btn ghost" data-c="close">🏠 ไปหน้าหลัก</button></div>${({home:pHome,share:pShare,ai:()=>pAI(),gfx:()=>pAI(true),tick:pTick,ver:pVer,hist:pHist,sec:pSec,staff:pStaff})[CTAB]()}</main>`;
+Object.entries(keep).forEach(([id,v])=>{const e=$('#'+id);if(e)e.value=v});if(act&&keep[act]!==undefined){const e=$('#'+act);if(e){e.focus();try{e.setSelectionRange(e.value.length,e.value.length)}catch(x){}}}
+if(CTAB==='ai'||CTAB==='gfx'){const m=$('#cmain');m.scrollTop=m.scrollHeight}else if(sc)$('#cmain').scrollTop=sc;SCT=CTAB}
+function pHome(){const last=HIST[HP-1],o=isOwner(),t=[];if(can('ticket'))t.push(['Ticket ใหม่',openT()]);if(can('approve'))t.push(['คำขอยืนยันรออนุมัติ',pendR()]);if(o)t.push(['รายการในประวัติ',HIST.length],['ทีมงาน',STAFF.list.filter(s=>s.email!==STAFF.owner).length]);
+return`<h2 class="t">ภาพรวม</h2><p class="sub">${esc(ME_EMAIL)} · ตำแหน่ง: ${roleLabels()}</p><div class="cg">${t.map(([k,v])=>`<div class="inf"><small>${k}</small><b>${v}</b></div>`).join('')}<div class="inf"><small>ฐานข้อมูล</small><b style="font-size:16px">${DB?'🟢 ออนไลน์':'⚪ ออฟไลน์'}</b></div></div>${o?`<div class="card" style="margin-top:0"><h2>การเปลี่ยนแปลงล่าสุด</h2><p class="note">${last?esc(last.label)+' · '+fmt(last.at):'ยังไม่มี'}</p><div class="mb"><button class="btn" data-c="nav:ai">✨ สั่งงาน AI</button><button class="btn ghost" data-c="undo">↩ ย้อนกลับล่าสุด</button><button class="btn ghost" data-c="nav:sec">👥 ผู้ดูแลระบบ</button></div></div>`:''}${!o&&!MYROLES.length?'<div class="card" style="margin-top:0"><p class="note">บัญชีนี้ยังไม่มีตำแหน่ง ติดต่อเจ้าของเพื่อกำหนดสิทธิ์</p></div>':''}${!o&&(can('ticket')||can('approve'))?`<div class="card" style="margin-top:0"><h2>ทางลัด</h2><div class="mb">${can('ticket')?'<button class="btn" data-c="nav:tick">🎫 ดู Ticket</button>':''}${can('approve')?'<button class="btn" data-c="nav:ver">✅ คำขอยืนยัน</button>':''}</div></div>`:''}${can('approve')?`<div class="card"${o?'':''}><h2>โปรไฟล์นี้</h2><p class="note">สถานะติ๊กถูก: ${S.ver==='verified'?'✓ ยืนยันแล้ว':'ยังไม่ยืนยัน'}</p><div class="mb">${S.ver==='verified'?'<button class="btn ghost" data-c="voff">ถอนติ๊กถูก</button>':'<button class="btn" data-c="von">ให้ติ๊กถูกโปรไฟล์นี้</button>'}</div></div>`:''}`}
+function pAI(g){const sug=g?['สร้างแบนเนอร์กราฟิกคลื่นเสียงสไตล์นีออน','ออกแบบรูปโปรไฟล์เป็นโลโก้ตัวอักษรแรกของชื่อ','เพิ่มผลงานกราฟิกลายเรขาคณิตสีตามธีม','ปิดแอนิเมชันแบนเนอร์ และเพิ่มความสูงเป็น 280']:['เปลี่ยนธีมเป็นสีฟ้าม่วง สไตล์นีออน','เพิ่ม YouTube ลิงก์ https://youtube.com/@…','แก้แนะนำตัวให้สั้นและดูเป็นมืออาชีพ','ลบลิงก์โซเชียลลำดับที่ 1'];
+const ch=CHAT.map((m,i)=>{if(m.r==='u')return`<div class="msg u">${esc(m.t)}</div>`;
+if(m.s==='busy')return`<div class="msg a">กำลังคิด… <button class="btn ghost" style="padding:4px 12px;font-size:12px" data-c="aistop">หยุด</button></div>`;
+let st='',bt='';const ix=m.eid?HIST.findIndex(h=>h.id===m.eid):-1;
+if(m.s==='pending')bt=`<div class="mb"><button class="btn" data-c="apply:${i}">✓ ทำตามนี้ (${m.acts.length})</button><button class="btn ghost" data-c="cancel:${i}">✕ ยกเลิกคำสั่ง</button></div>`;
+else if(m.s==='cancelled')st='<span class="st no">ยกเลิกแล้ว ไม่มีอะไรถูกแก้</span>';
+else if(m.s==='applied'){if(ix<0)st='<span class="st">ทำแล้ว (พ้นช่วงประวัติ)</span>';else if(ix<HP){st='<span class="st ok">✓ ทำแล้ว</span>';if(ix===HP-1)bt='<div class="mb"><button class="btn ghost" data-c="undo">↩ ย้อนกลับคำสั่งนี้</button></div>';else bt=`<div class="mb"><button class="btn ghost" data-c="undoTo:${ix}">↩ ย้อนกลับถึงจุดนี้</button></div>`}else{st='<span class="st wn">↩ ย้อนกลับแล้ว</span>';bt=`<div class="mb"><button class="btn ghost" data-c="redoTo:${ix}">↪ ทำซ้ำ</button></div>`}}
+return`<div class="msg a">${esc(m.t)}${m.acts&&m.acts.length?`<ul>${m.acts.map(a=>`<li>${lab(a)}</li>`).join('')}</ul>`:''}${st?'<br>'+st:''}${bt}</div>`}).join('');
+return`${g?gfxCtl():'<h2 class="t">✨ สั่งงาน AI</h2><p class="sub">พิมพ์สิ่งที่อยากเปลี่ยน ระบบจะสรุปให้ยืนยันก่อนทุกครั้ง และย้อนกลับได้</p>'}<div class="chat">${ch||`<div class="msg a">สั่งได้เลย เช่น เปลี่ยนสี เปลี่ยนสไตล์ แก้ชื่อ/แนะนำตัว เพิ่ม-ลบลิงก์ ข้อมูล ผลงาน ใส่แอนิเมชัน เอฟเฟกต์หิมะ/ดาว/ประกาย พื้นหลังเคลื่อนไหว</div><div class="chips" style="margin:0">${sug.map((s,i)=>`<button class="cat" data-c="sug:${i}">${esc(s)}</button>`).join('')}</div>`}</div><div class="cbar"><textarea id="${g?'gq':'aq'}" rows="2" placeholder="${g?'สั่งสร้าง/แก้กราฟิก…':'พิมพ์คำสั่ง…'}"></textarea><button class="btn" data-c="aisend:${g?'gq':'aq'}" ${AIBUSY?'disabled':''}>ส่ง</button></div>`}
+function gfxCtl(){const g={anim:true,glow:.28,bh:210,angle:120,...(S.gfx||{})};return`<h2 class="t">🎨 กราฟิก</h2><p class="sub">ปรับหน้าตาด้วยตัวเลื่อน หรือสั่ง AI ให้สร้างแบนเนอร์ รูปโปรไฟล์ และผลงานกราฟิก (SVG)</p><div class="card" style="margin-top:0"><label>ความสว่างพื้นหลัง (${g.glow})</label><input type="range" min="0" max="0.6" step="0.02" value="${g.glow}" data-g="glow"><label>ความสูงแบนเนอร์ (${g.bh}px)</label><input type="range" min="120" max="320" step="10" value="${g.bh}" data-g="bh"><label>มุมไล่สีแบนเนอร์ (${g.angle}°)</label><input type="range" min="0" max="360" step="5" value="${g.angle}" data-g="angle"><label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" style="width:auto" data-g="anim" ${g.anim?'checked':''}> แอนิเมชันแบนเนอร์</label></div>`}
+var PUB=location.href.split('#')[0];
+function pShare(){const q=encodeURIComponent(PUB),chk=[[!!S.name&&S.name!==DEF.name,'ตั้งชื่อศิลปินแล้ว'],[!!S.bio&&S.bio!==DEF.bio,'เขียนแนะนำตัวแล้ว'],[S.socials.length>1||(S.socials[0]&&S.socials[0].u!=='yourname'),'มีลิงก์โซเชียลจริง'],[!!(S.avatar||S.banner),'มีรูปโปรไฟล์หรือแบนเนอร์'],[S.works.length>0,'มีผลงานอย่างน้อย 1 ชิ้น'],[!!DB,'ฐานข้อมูลออนไลน์ (ซิงก์ข้อมูลถึงผู้เข้าชม)']];
+return`<h2 class="t">🔗 แชร์สู่สาธารณะ</h2><p class="sub">ลิงก์หน้าโปรไฟล์สำหรับส่งให้ผู้เข้าชม</p><div class="card" style="margin-top:0"><h2>ลิงก์สาธารณะ</h2><input id="shl" readonly value="${esc(PUB)}"><div class="mb"><button class="btn" data-c="copy:pub">📋 คัดลอกลิงก์</button><a class="btn ghost" style="text-decoration:none" href="${esc(PUB)}" target="_blank" rel="noopener">เปิดดู</a></div><p class="note">ส่งต่อผ่าน:</p><div class="mb"><a class="btn ghost" style="text-decoration:none" href="https://line.me/R/msg/text/?${q}" target="_blank" rel="noopener">LINE</a><a class="btn ghost" style="text-decoration:none" href="https://www.facebook.com/sharer/sharer.php?u=${q}" target="_blank" rel="noopener">Facebook</a><a class="btn ghost" style="text-decoration:none" href="https://x.com/intent/post?url=${q}" target="_blank" rel="noopener">X</a></div></div>
+<div class="card"><h2>ตรวจความพร้อมก่อนแชร์</h2>${chk.map(([o,t])=>`<p class="note" style="margin:4px 0">${o?'<span class="ok">✓</span>':'<span class="wn">○</span>'} ${t}</p>`).join('')}</div>
+<div class="card"><h2>เปิดให้คนทั่วไปเข้าดู</h2><p class="note">เว็บนี้เป็นสาธารณะตามที่โฮสต์ไว้ ใครก็เข้าดูได้โดยไม่ต้องล็อกอิน การล็อกอินด้วย Google จำเป็นเฉพาะสมาชิกที่จะสมัครหรือส่งคำขอยืนยัน และเจ้าของที่จะแก้ไขหน้า<br><br>ข้อควรรู้: ต้องตั้งค่า Firebase และ Google Client ID ในบล็อก APP_CONFIG ด้านบนของไฟล์ ถ้ายังไม่ได้ตั้ง หน้านี้จะทำงานแบบเก็บในเครื่องเท่านั้น</p></div>`}
+function pTick(){const all=Object.entries(TICKETS).filter(([id,t])=>t&&t.msg).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
+if(TSEL&&TICKETS[TSEL]){const t=TICKETS[TSEL];return`<button class="btn ghost" data-c="tback" style="margin-bottom:14px">← กลับรายการ</button><h2 class="t">#${esc(TSEL.slice(-6).toUpperCase())} · ${esc(t.cat)}<span class="pill p-${esc(t.status)}">${esc(SL[t.status]||t.status)}</span></h2><p class="sub">${esc(t.name)} · ${esc(t.contact)} · ${fmt(t.at)}</p><div class="card" style="margin-top:0"><p class="bio">${esc(t.msg)}</p></div><div class="mb" style="margin:12px 0">${Object.entries(SL).map(([k,v])=>`<button class="btn ${t.status===k?'':'ghost'}" data-c="tst:${k}">${v}</button>`).join('')}</div><div class="card"><h2>บันทึกภายใน</h2>${(t.notes||[]).map(n=>`<div class="inf" style="margin-bottom:8px"><small>${fmt(n.at)}</small>${esc(n.t)}</div>`).join('')||'<p class="empty">ยังไม่มีบันทึก</p>'}<textarea id="tn" rows="2" placeholder="จดบันทึก (ผู้ส่งไม่เห็น)" style="margin-top:8px"></textarea><div class="mb"><button class="btn" data-c="tnote">เพิ่มบันทึก</button><button class="btn ghost" data-c="tdel">${TDEL===TSEL?'⚠️ กดอีกครั้งเพื่อยืนยันลบ':'🗑 ลบ Ticket'}</button></div></div>`}
+const f=all.filter(([id,t])=>(TF==='all'||t.status===TF)&&(!TQ||[t.name,t.msg,t.contact,t.cat,id].join(' ').toLowerCase().includes(TQ.toLowerCase())));
+return`<h2 class="t">🎫 Ticket</h2><p class="sub">ข้อความติดต่อแอดมินที่ผู้เข้าชมส่งมาจากหน้าเว็บ</p><div class="chips" style="margin:0 0 10px">${[['all','ทั้งหมด'],['open','เปิดใหม่'],['progress','กำลังดำเนินการ'],['closed','ปิดแล้ว']].map(([k,v])=>`<button class="cat ${TF===k?'on':''}" data-c="tf:${k}">${v}</button>`).join('')}</div><input id="tq" placeholder="ค้นหา…" value="${esc(TQ)}" style="margin-bottom:12px"><div class="tl">${f.map(([id,t])=>`<button class="ti" data-c="tsel:${esc(id)}"><b>${esc(t.name)}</b> · ${esc(t.cat)}<span class="pill p-${esc(t.status)}">${esc(SL[t.status]||t.status)}</span><small>${esc(shortT(t.msg,90))}</small><small>${fmt(t.at)}</small></button>`).join('')||'<p class="empty">ไม่มี Ticket</p>'}</div>`}
+var VQ='';function pVer(){const q=VQ.trim().toLowerCase(),hit=(...a)=>!q||a.join(' ').toLowerCase().includes(q),rs=Object.entries(REQ).filter(([k,r])=>r&&r.status==='pending'&&hit(r.name,r.link,r.reason)),vs=Object.keys(VER).filter(id=>hit((VER[id]||{}).name,id));const lnk=u=>String(u||'').startsWith('https://')?`<a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--c2);word-break:break-all">${esc(u)}</a>`:esc(u);
+return`<h2 class="t">✅ คำขอยืนยันตัวตน</h2><p class="sub">อนุมัติเพื่อให้สมาชิกได้ติ๊กถูกสีฟ้าและปลดล็อกหมวดหมู่</p><input id="vq" placeholder="ค้นหาชื่อ…" value="${esc(VQ)}" style="margin-bottom:12px"><p class="note">รออนุมัติ (${rs.length})</p>${rs.map(([id,r])=>`<div class="inf" style="margin-bottom:8px"><b>${esc(r.name)}</b><small>${lnk(r.link)}</small><small>${esc(r.reason)}</small><div class="mb"><button class="btn" data-ap="${esc(id)}">อนุมัติ ✓</button><button class="btn ghost" data-rj="${esc(id)}">ปฏิเสธ</button></div></div>`).join('')||'<p class="empty">'+(VQ?'ไม่พบชื่อที่ค้นหา':'ไม่มีคำขอค้าง')+'</p>'}<p class="note" style="margin-top:18px">ยืนยันแล้ว (${vs.length})</p>${vs.map(id=>`<div class="inf" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc((VER[id]||{}).name||id)}</span><button class="btn ghost" data-rv="${esc(id)}">ถอน</button></div>`).join('')||'<p class="empty">'+(VQ?'ไม่พบชื่อที่ค้นหา':'ยังไม่มี')+'</p>'}`}
+function pHist(){return`<h2 class="t">↩ ประวัติ & ย้อนกลับ</h2><p class="sub">ทุกการแก้ไข (ทั้งสั่งงาน AI และแก้ด้วยมือ) ถูกบันทึกไว้ ย้อนกลับหรือทำซ้ำได้</p><div class="mb" style="margin:0 0 14px"><button class="btn" data-c="undo" ${HP?'':'disabled'}>↩ ย้อนกลับล่าสุด</button><button class="btn ghost" data-c="redo" ${HP<HIST.length?'':'disabled'}>↪ ทำซ้ำ</button></div>${HIST.map((h,i)=>({h,i})).reverse().map(({h,i})=>`<div class="hi ${i>=HP?'und':''}"><span class="dot"></span><div><b>${esc(h.label)}</b><small>${fmt(h.at)} · ${h.type==='ai'?'AI':'มือ'} · ${esc(h.ks.map(k=>KL[k]).join(', '))}${i>=HP?' · ย้อนกลับแล้ว':''}</small><div class="mb">${i<HP?`<button class="btn ghost" data-c="undoTo:${i}">↩ ย้อนกลับถึงจุดนี้</button>`:`<button class="btn ghost" data-c="redoTo:${i}">↪ ทำซ้ำถึงจุดนี้</button>`}</div></div></div>`).join('')||'<p class="empty">ยังไม่มีประวัติ</p>'}`}
+function pSec(){return`<h2 class="t">🔐 ความปลอดภัย</h2><p class="sub">สถานะการเข้าสู่ระบบ</p><div class="card" style="margin-top:0"><p class="note">บัญชีที่ใช้อยู่: ${esc(ME_EMAIL)}<br>ตำแหน่ง: ${roleLabels()}<br>การยืนยัน: อีเมล + รหัสผ่าน (บัญชีเจ้าของเดิมเพิ่ม YouTube Channel ID) เก็บเป็นค่าแฮช ไม่เก็บรหัสตรงๆ<br>ล็อก 60 วินาทีเมื่อกรอกผิดเกิน 5 ครั้ง<br>เซสชันหมดเมื่อปิดแท็บ</p><div class="mb"><button class="btn" data-c="logout">ออกจากระบบ</button></div></div>${pwCard()}${isOwner()?pStaff():''}<div class="card"><p class="note">หมายเหตุ: หน้านี้ป้องกันการเข้าถึงที่ฝั่งหน้าเว็บ ส่วนการเขียนข้อมูลลงฐานข้อมูลกลางถูกควบคุมโดยสิทธิ์ของเจ้าของ/ผู้ร่วมแก้ไขบน Claude อีกชั้นหนึ่ง</p></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.id;
+if(id==='lg-go')doLogin();else if(id==='adm-login')showLogin();else if(id==='lg-back'){if(WANT)location.hash='home';else $('#login').hidden=true}else if(id==='tk-open')openTicket();else if(id==='tk-send')sendTicket();
+const d=b.dataset.c;if(!d)return;const[a,x]=d.split(/:(.*)/s);
+if(['aisend','aistop','apply','cancel','undo','redo','undoTo','redoTo','look','gfxreset','copy','sug','sadd','spw','srole','srn','sdel','srst','sxfer','crdx'].includes(a)&&!isOwner())return;
+if(['tf','tsel','tback','tst','tnote','tdel'].includes(a)&&!can('ticket'))return;
+if(['von','voff'].includes(a)&&!can('approve'))return;
+if(a==='pwchg'&&!AUTHED)return;
+switch(a){case'nav':CTAB=x;TSEL=null;CRDS=null;ARM='';conRender();break;case'close':closeConsole();toast('กำลังดูหน้าเว็บ — กด “กลับหลังบ้าน” ด้านบนได้เสมอ');break;case'console':openConsole();break;case'logout':logout();break;
+case'look':closeConsole();renderPanel();$('#panel').classList.add('open');break;
+case'sug':{const t=b.textContent,i=$('#gq')||$('#aq');i.value=t;i.focus();break}
+case'gfxreset':S.gfx={anim:true,glow:.28,bh:210,angle:120};save();applyTheme();conRender();break;
+case'copy':{const i=$('#shl');i.select();navigator.clipboard.writeText(PUB).then(()=>toast('คัดลอกลิงก์แล้ว'),()=>toast('กดค้างที่ช่องลิงก์เพื่อคัดลอก'));break}
+case'aisend':aiSend(x||'aq');break;
+case'pwchg':chgPw();break;case'sadd':addStaff();break;case'crdx':CRDS=null;conRender();break;
+case'spw':{const i=$('#sf-p');if(i)i.value=rnd(12);break}
+case'srn':{NEWR=NEWR.includes(x)?NEWR.filter(r=>r!==x):[...NEWR,x];conRender();break}
+case'srole':{const k=x.lastIndexOf('|'),em=x.slice(0,k),r=x.slice(k+1),s=findStaff(em);if(!s||em===STAFF.owner||!RK.includes(r))break;s.roles=(s.roles||[]).includes(r)?s.roles.filter(y=>y!==r):[...(s.roles||[]),r];saveStaff();break}
+case'srst':{if(arm('rst:'+x))resetPw(x);break}
+case'sdel':{if(x===STAFF.owner)break;if(!arm('del:'+x))break;STAFF.list=STAFF.list.filter(s=>s.email!==x);if(CRDS&&CRDS.e===x)CRDS=null;saveStaff();toast('ลบออกจากทีมแล้ว');break}
+case'sxfer':{const t=($('#xt')||{}).value;if(!t)break;if(!arm('xfer:'+t))break;doXfer(t);break}
+case'aistop':{const m=CHAT.find(m=>m.s==='busy');if(m){m.s='cancelled';m.t='ยกเลิกคำสั่งแล้ว'}if(AIABORT)AIABORT.abort();AIBUSY=false;conRender();break}
+case'apply':aiApply(+x);break;
+case'cancel':{const m=CHAT[+x];if(m){m.s='cancelled';conRender();toast('ยกเลิกคำสั่งแล้ว')}break}
+case'undo':undo();break;case'redo':redo();break;case'undoTo':undoTo(+x);break;case'redoTo':redoTo(+x);break;
+case'von':S.ver='verified';save();if(isOwner())commit('ให้ติ๊กถูกโปรไฟล์','manual');else BASE=snap();render();conRender();break;
+case'voff':S.ver='none';S.cats=[];save();if(isOwner())commit('ถอนติ๊กถูกโปรไฟล์','manual');else BASE=snap();render();conRender();break;
+case'tf':TF=x;conRender();break;case'tsel':TSEL=x;SCT='';conRender();break;case'tback':TSEL=null;SCT='';conRender();break;
+case'tst':if(TSEL)tUpd(TSEL,{status:x},'อัปเดตสถานะแล้ว');break;
+case'tnote':{const v=($('#tn').value||'').trim();if(!v||!TSEL)break;const t=TICKETS[TSEL];tUpd(TSEL,{notes:[...(t.notes||[]),{t:v.slice(0,500),at:Date.now()}]},'เพิ่มบันทึกแล้ว');$('#tn').value='';break}
+case'tdel':{if(!TSEL||!DB)break;if(TDEL!==TSEL){TDEL=TSEL;toast('กดปุ่มอีกครั้งเพื่อยืนยันลบ');setTimeout(()=>{if(TDEL){TDEL=null;conRefresh()}},4000);conRender();break}TDEL=null;DB.doc('tickets/'+TSEL).set({deleted:true,status:'deleted',at:Date.now()}).then(()=>{TSEL=null;toast('ลบ Ticket แล้ว');conRender()},()=>toast('ลบไม่สำเร็จ'));break}}});
+document.addEventListener('input',e=>{const g=e.target.dataset&&e.target.dataset.g;if(g&&ADMIN){const v=e.target.type==='checkbox'?e.target.checked:+e.target.value;S.gfx={...(S.gfx||{}),[g]:v};save();applyTheme();if(e.target.type!=='checkbox'){const l=e.target.previousElementSibling;if(l)l.textContent=l.textContent.replace(/\(.*?\)/,'('+v+(g==='bh'?'px':g==='angle'?'°':'')+')')}else conRefresh()}
+if(e.target.id==='tq'){TQ=e.target.value;conRender()}if(e.target.id==='vq'){VQ=e.target.value;conRender()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&['lg-e','lg-p','lg-y'].includes(e.target.id))doLogin();if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&['aq','gq'].includes(e.target.id))aiSend(e.target.id);if(e.key==='Escape'&&AUTHED&&!$('#con').hidden&&!$('#em').classList.contains('open'))closeConsole()});
+if(WANT){if(!tryRestore())showLogin()}
+
+</script>
+</body>
+</html>
