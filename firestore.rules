@@ -8,9 +8,59 @@ service cloud.firestore {
     }
     function me(uid) { return request.auth != null && request.auth.uid == uid; }
 
+    // ชื่อผู้ใช้ที่ใช้ได้: a-z 0-9 _ ยาว 3-20 และไม่ใช่คำสงวน (ต้องตรงกับ RESERVED ในหน้าเว็บ)
+    function validName(u) {
+      return u is string && u.matches('^[a-z0-9_]{3,20}$')
+        && !(u in ['admin','api','app','u','index','login','logout','signin','signup','register','settings',
+                   'profile','profiles','members','member','verified','requests','inbox','tickets','site',
+                   'static','assets','public','null','undefined','support','help','about','root','owner',
+                   'staff','claude','anthropic','firebase','vercel','www','favicon','robots','sitemap']);
+    }
+    // ถ้า members มีชื่อผู้ใช้ ต้องเป็นชื่อที่ผู้ใช้จองไว้จริงใน usernames (ตรวจสถานะหลังจบ Transaction)
+    function nameOk(d) {
+      return !('usernameLower' in d)
+        || (d.usernameLower is string
+            && getAfter(/databases/$(database)/documents/usernames/$(d.usernameLower)).data.uid == request.auth.uid);
+    }
+
     match /site/{d}     { allow read: if true; allow write: if owner(); }
     match /verified/{d} { allow read: if true; allow write: if owner(); }
-    match /members/{uid} { allow read: if true; allow write: if owner() || me(uid); }
+
+    // ข้อมูลสมาชิก
+    match /members/{uid} {
+      allow read: if true;
+      allow create, update: if owner() || (me(uid) && nameOk(request.resource.data));
+      allow delete: if owner() || me(uid);
+    }
+
+    // จองชื่อผู้ใช้: 1 ชื่อ = 1 เอกสาร (create สำเร็จได้ครั้งเดียว กันชื่อซ้ำ) · อ่านได้เฉพาะรายชื่อ ไม่ให้ list
+    match /usernames/{u} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null && validName(u)
+        && request.resource.data.keys().hasOnly(['uid','at'])
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if false;
+      allow delete: if owner() || (request.auth != null && resource.data.uid == request.auth.uid);
+    }
+
+    // โปรไฟล์สาธารณะ (หน้า /username) : มีเฉพาะข้อมูลที่เปิดเผยได้ ไม่มีอีเมลหรือข้อมูลส่วนตัว
+    match /publicProfiles/{u} {
+      allow get: if resource == null || resource.data.isPublic == true || owner()
+        || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow list: if resource.data.isPublic == true || owner();
+      allow create, update: if request.auth != null && validName(u)
+        && request.resource.data.keys().hasOnly(['uid','displayName','username','usernameLower','bio','cats','isPublic','updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && (resource == null || resource.data.uid == request.auth.uid)
+        && request.resource.data.usernameLower == u
+        && request.resource.data.isPublic == true
+        && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 60
+        && request.resource.data.bio is string && request.resource.data.bio.size() <= 500
+        && getAfter(/databases/$(database)/documents/usernames/$(u)).data.uid == request.auth.uid;
+      allow delete: if owner() || (request.auth != null && resource.data.uid == request.auth.uid);
+    }
+
     match /requests/{uid} {
       allow read: if owner() || me(uid);
       allow create, update: if owner() || (me(uid) && request.resource.data.status == 'pending');
