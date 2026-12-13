@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/:username([A-Za-z0-9_]{3,20})/main", "destination": "/index.html" },
     { "source": "/:username([A-Za-z0-9_]{3,20})", "destination": "/index.html" }
   ]
 }
