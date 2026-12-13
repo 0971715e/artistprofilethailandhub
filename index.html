@@ -8,17 +8,11 @@
 <script>
 /* ===== ตั้งค่าที่นี่ที่เดียว (ดู README.md) ===== */
 window.APP_CONFIG={
-  googleClientId:'',            // 585439602510-s2f7spof6648hmupaqavf62ibkcd8rt5.apps.googleusercontent.com
+  googleClientId:'585439602510-s2f7spof6648hmupaqavf62ibkcd8rt5.apps.googleusercontent.com',            // Google OAuth Client ID  เช่น 1234-abc.apps.googleusercontent.com
   ownerEmail:'zxyntofficial@gmail.com', // อีเมล Google ของเจ้าของเว็บ (ได้สิทธิ์แก้ไข + ใช้ AI)
   claudeProxy:'',               // URL ของ claude-proxy (Cloudflare Worker) เช่น https://claude-proxy.xxx.workers.dev
-  const firebaseConfig = {
-  apiKey: "AIzaSyAsPnN8iZ7uehiJ8poqL5q0FqBG5_eNUxg",
-  authDomain: "artist-profile-thailand-hub.firebaseapp.com",
-  projectId: "artist-profile-thailand-hub",
-  storageBucket: "artist-profile-thailand-hub.firebasestorage.app",
-  messagingSenderId: "585439602510",
-  appId: "1:585439602510:web:864e977e206d993063201f"
-};
+  firebase:{                    // จาก Firebase Console > Project settings > Your apps (Web)
+    apiKey:'',authDomain:'',projectId:'',storageBucket:'',appId:''
   }
 };
 </script>
@@ -342,7 +336,7 @@ function isVer(){return S.ver==='verified'||!!(S.oid&&typeof VER!=='undefined'&&
 function syncFab(){$('.fab').hidden=false;$('#adm').hidden=!ADMIN;$('#mem').hidden=false;$('#ed').textContent=editing?'👁 ดูตัวอย่าง':(ADMIN?'✎ กลับไปแก้ไข':'✎ แก้ไขหน้านี้');let lv=false;try{lv=!ADMIN&&!AUTHED&&!!localStorage.getItem('artist_vis')}catch(e){}$('#vreset').hidden=!lv}
 function renderDir(){const w=$('#dirwrap');if(!w)return;const ids=Object.keys(MEMB).filter(id=>MEMB[id]&&MEMB[id].name);
 w.innerHTML=ids.length?`<div class="card"><h2>ชุมชนศิลปิน</h2><div class="info">${ids.map(id=>{const m=MEMB[id],vf=!!VER[id],cs=vf&&Array.isArray(m.cats)?m.cats.filter(c=>CATS.includes(c)):[];return `<div class="inf"><b style="display:flex;align-items:center;gap:6px">${esc(m.name)}${vf?BADGE:''}</b><small>${esc(m.bio||'')}</small>${cs.length?`<div class="chips" style="margin-top:6px">${cs.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}</div>`}).join('')}</div></div>`:''}
-const GCID=(window.APP_CONFIG||{}).googleClientId||'';/* 585439602510-s2f7spof6648hmupaqavf62ibkcd8rt5.apps.googleusercontent.com */
+const GCID=(window.APP_CONFIG||{}).googleClientId||'';/* ใส่ Google OAuth Client ID ที่นี่ เช่น 1234-abc.apps.googleusercontent.com */
 let GU=null;
 function gDecode(t){const p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(escape(atob(p+'='.repeat((4-p.length%4)%4)))))}
 function gOkLocal(r){try{const c=gDecode(r.credential);if(!c.sub)throw 0;GU={sub:c.sub,name:c.name||'',email:c.email||''};ME='g_'+c.sub;try{localStorage.setItem('g_user',JSON.stringify(GU))}catch(e){}syncFab();if(DB)DB.doc('requests/'+ME).onSnapshot(x=>{if(!AUTHED)REQ=x.exists?{[ME]:x.data()}:{}},()=>{});openMember();toast('เข้าสู่ระบบแล้ว')}catch(e){toast('เข้าสู่ระบบด้วย Google ไม่สำเร็จ')}}
