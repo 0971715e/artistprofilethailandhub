@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Artist Profile</title>
-<meta name="claude:search" content="เว็บไซต์โปรไฟล์ศิลปินส่วนตัวพร้อมหลังบ้านผู้ดูแล ระบบ Ticket ติดต่อ สั่งงานแบบแชท ประวัติและย้อนกลับ ปรับแต่งธีมไล่สี แบนเนอร์ ลิงก์โซเชียลพร้อมโลโก้อัตโนมัติ แกลเลอรีผลงาน และระบบยืนยันตัวตนศิลปินพร้อมติ๊กถูกสีฟ้าแบบ Instagram ปลดล็อกหมวดหมู่เมื่อยืนยันแล้ว ทีมงานหลังบ้านหลายตำแหน่ง (เจ้าของ Ticket อนุมัติ) พร้อมโอนย้ายเจ้าของ เหมือน Linktree หรือ portfolio page สั่ง AI ใส่แอนิเมชันและเอฟเฟกต์ลอยทั้งหน้าได้ มีบัญชีคนทั่วไปล็อกอินแยกจากศิลปิน กดติดตามศิลปินและดูเมนูกำลังติดตาม พร้อมปุ่มชุมชนศิลปินที่แสดงเฉพาะศิลปินที่ยืนยันแล้ว">
+<meta name="claude:search" content="เว็บไซต์โปรไฟล์ศิลปินส่วนตัวพร้อมหลังบ้านผู้ดูแล ระบบ Ticket ติดต่อ สั่งงานแบบแชท ประวัติและย้อนกลับ ปรับแต่งธีมไล่สี แบนเนอร์ ลิงก์โซเชียลพร้อมโลโก้อัตโนมัติ แกลเลอรีผลงาน และสมัคร/เข้าสู่ระบบด้วยอีเมลและรหัสผ่าน (ศิลปินกับคนทั่วไปแยกกัน) และลบบัญชีเองได้ถ้ายังไม่ยืนยัน และระบบยืนยันตัวตนศิลปินพร้อมติ๊กถูกสีฟ้าแบบ Instagram ปลดล็อกหมวดหมู่เมื่อยืนยันแล้ว ทีมงานหลังบ้านหลายตำแหน่ง (เจ้าของ Ticket อนุมัติ) พร้อมโอนย้ายเจ้าของ เหมือน Linktree หรือ portfolio page สั่ง AI ใส่แอนิเมชันและเอฟเฟกต์ลอยทั้งหน้าได้ มีบัญชีคนทั่วไปล็อกอินแยกจากศิลปิน กดติดตามศิลปินและดูเมนูกำลังติดตาม พร้อมปุ่มชุมชนศิลปินที่แสดงเฉพาะศิลปินที่ยืนยันแล้ว">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <script>
 /* เบราว์เซอร์ในแอป (LINE/Facebook/Instagram/TikTok ฯลฯ): Google บล็อกการเข้าสู่ระบบ
@@ -230,6 +230,9 @@ body.land #em #mc{display:none}
 .rsw{display:flex;gap:6px;justify-content:center;margin:0 0 14px}
 .rsw button{border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:99px;padding:7px 14px;font:500 13px 'Prompt',sans-serif;cursor:pointer;transition:.25s}
 .rsw button.on{color:#fff;border-color:transparent;background:linear-gradient(120deg,var(--c1),var(--c2))}
+.pwf{display:grid;gap:10px;margin:0 0 4px}.pwf label{margin:0 0 -4px;font-size:13px;color:var(--mut)}.pwf .btn{width:100%;margin-top:6px;padding:12px}
+.pwe{margin:0;padding:9px 12px;border-radius:12px;font-size:13px;line-height:1.5;text-align:center;color:#fecaca;background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.4)}.pwe:empty{display:none}
+.orl{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--mut);font-size:12px}.orl:before,.orl:after{content:"";flex:1;height:1px;background:var(--line)}
 .dl{display:grid;gap:8px;max-height:58vh;overflow:auto;margin-top:12px}
 .dr{display:flex;gap:8px;align-items:center}
 .dr>a.inf{flex:1;min-width:0;display:block;text-decoration:none;color:inherit;transition:border-color .2s}
@@ -566,11 +569,16 @@ if(!DB)return toast('ยังไม่ได้เชื่อมฐานข�
 try{if(FOL[id]){await DB.doc('follows/'+ME+'_'+id).delete();delete FOL[id];toast('เลิกติดตามแล้ว')}else{await DB.doc('follows/'+ME+'_'+id).set({f:ME,a:id,at:Date.now()});FOL[id]=true;toast('ติดตามแล้ว ✓')}onFol()}catch(e){console.error(e);toast('ทำรายการไม่ได้ ['+((e&&e.code)||'error')+']')}}
 /* บัญชีคนทั่วไป: ล็อกอินแยกจากศิลปิน (เก็บที่ fans/{uid}) ไม่ต้องสร้างโปรไฟล์ */
 function roleSw(){return `<div class="rsw" role="tablist"><button role="tab" class="${AROLE==='fan'?'':'on'}" data-role="artist">🎨 ศิลปิน</button><button role="tab" class="${AROLE==='fan'?'on':''}" data-role="fan">💜 คนทั่วไป</button></div>`}
-function openFanAuth(){AUTHM='fan';$('#emb').innerHTML=`${roleSw()}<h2 class="at">สำหรับคนทั่วไป 💜</h2><p class="as">เข้าสู่ระบบหรือสมัครด้วยบัญชี Google<br>เพื่อติดตามศิลปินที่คุณชอบ</p>${amsg()}<div id="gbtn" class="gb"></div><ul class="perks"><li><span>➕</span>ติดตามศิลปินได้ไม่จำกัด</li><li><span>👥</span>ดูรายชื่อ “กำลังติดตาม” ได้ทุกเมื่อ</li><li><span>🔒</span>แยกจากระบบศิลปิน ไม่ต้องสร้างโปรไฟล์</li></ul><p class="fine">🔒 ปิดแท็บเมื่อไหร่ ต้องเข้าสู่ระบบใหม่ทุกครั้ง</p><p style="margin:14px 0 0"><button class="btn ghost" id="mc" style="width:100%">ปิด</button></p>`;$('#em').classList.add('open');gInit('signin')}
+var FANM='login';
+function openFanAuth(m){if(m==='login'||m==='signup')FANM=m;const L=FANM==='login';AUTHM='fan';$('#emb').innerHTML=`${roleSw()}<div class="seg" role="tablist"><button role="tab" class="${L?'on':''}" data-fm="login">เข้าสู่ระบบ</button><button role="tab" class="${L?'':'on'}" data-fm="signup">สมัครสมาชิก</button></div><h2 class="at">สำหรับคนทั่วไป 💜</h2><p class="as">${L?'เข้าสู่ระบบด้วยอีเมลที่สมัครไว้':'สมัครด้วยอีเมลและรหัสผ่าน'}<br>เพื่อติดตามศิลปินที่คุณชอบ</p>${amsg()}${pwForm('fan',FANM)}<div class="orl">หรือ</div><div id="gbtn" class="gb"></div>${L?'':'<ul class="perks"><li><span>➕</span>ติดตามศิลปินได้ไม่จำกัด</li><li><span>👥</span>ดูรายชื่อ “กำลังติดตาม” ได้ทุกเมื่อ</li><li><span>🔒</span>แยกจากระบบศิลปิน ไม่ต้องสร้างโปรไฟล์</li></ul>'}<p class="fine">🔒 ปิดแท็บเมื่อไหร่ ต้องเข้าสู่ระบบใหม่ทุกครั้ง</p><p style="margin:14px 0 0"><button class="btn ghost" id="mc" style="width:100%">ปิด</button></p>`;$('#em').classList.add('open');gInit(L?'signin':'signup')}
 function openFanBox(){MODE='fanbox';$('#emb').innerHTML=`<h2>💜 บัญชีคนทั่วไป</h2><p class="note">${esc((MYF&&MYF.name)||'')}</p><div class="row" style="margin-top:14px"><button class="btn ghost" id="mc">ปิด</button><button class="btn ghost" id="fdel-open">🗑 ลบบัญชี</button><button class="btn ghost" id="glo">ออกจากระบบ</button><a class="btn" href="/#fan" style="text-decoration:none;text-align:center">กำลังติดตาม</a></div>`;$('#em').classList.add('open')}
 async function authBounce(msg,mode){try{await FB.auth().signOut();sessionStorage.removeItem('fb_sess')}catch(e){}ME=null;FBU=null;GU=null;MYF=null;MYM=null;FOL={};syncFab();history.replaceState(null,'',FANR?'/#fan':'/');AUTHMSG=msg;if(FANR){FANST='out';render()}openMember(mode)}
-async function finishFan(){let art=false;try{art=(await DB.doc('members/'+FBU.uid).get()).exists}catch(e){console.error(e)}
-if(!art){try{const r=DB.doc('fans/'+FBU.uid),s=await r.get();if(!s.exists)await r.set({name:String(FBU.displayName||'ผู้ติดตาม').slice(0,60),at:Date.now()})}catch(e){console.error(e);await authBounce('สร้างบัญชีคนทั่วไปไม่สำเร็จ ลองใหม่อีกครั้ง','fan');return true}}
+async function finishFan(pw){let fm='';try{fm=sessionStorage.getItem('fan_mode')||'';sessionStorage.removeItem('fan_mode')}catch(e){}
+let art=false;try{art=(await DB.doc('members/'+FBU.uid).get()).exists}catch(e){console.error(e)}
+/* บัญชีศิลปินกับคนทั่วไปแยกกัน: บัญชีศิลปินเข้าสู่ระบบทางฝั่งคนทั่วไปไม่ได้ */
+if(art){AROLE='artist';await authBounce('บัญชีนี้เป็นบัญชีศิลปิน เข้าสู่ระบบแทนบัญชีคนทั่วไปไม่ได้ กรุณาเลือกแท็บ “ศิลปิน”','login');return true}
+let miss=false;try{const r=DB.doc('fans/'+FBU.uid),s=await r.get();if(!s.exists){if(pw&&fm==='login')miss=true;else await r.set({name:String(FBU.displayName||(FBU.email||'').split('@')[0]||'ผู้ติดตาม').slice(0,60),at:Date.now()})}}catch(e){console.error(e);await authBounce('สร้างบัญชีคนทั่วไปไม่สำเร็จ ลองใหม่อีกครั้ง','fan');return true}
+if(miss){FANM='signup';await authBounce('ยังไม่มีบัญชีคนทั่วไปของอีเมลนี้ กรุณาสมัครสมาชิกก่อน','fan');return true}
 let go='/#fan';try{const r=sessionStorage.getItem('fan_ret');sessionStorage.removeItem('fan_ret');if(r&&/^\/[a-z0-9_]{3,20}$/.test(r))go=r}catch(e){}
 if(go==='/#fan'&&FANR)return false;location.replace(go);return true}
 async function fanGo(){FANST='load';render();
@@ -588,6 +596,8 @@ el.innerHTML=`<div class="card" style="text-align:center"><h1 style="margin:0 0 
 document.addEventListener('input',e=>{if(e.target.id==='dq'){DQ=e.target.value;applyDQ()}});
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const i=t.id,d=t.dataset;
 if(d.fol){toggleFollow(d.fol);return}
+if(i==='pw-go'){pwSubmit(d.r,d.m);return}
+if(d.fm){openFanAuth(d.fm);return}
 if(i==='dir-open'){DQ='';dirRender();return}
 if(i==='fol-open'){folRender();return}
 if(i==='mfol'){folRender();return}
@@ -617,10 +627,48 @@ function openFanDel(){MODE='fandel';$('#emb').innerHTML=`<h2>🗑 ลบบั�
 async function delFanSelf(){if(DBUSY)return;if(!DB||!ME||!FBU||FBU.uid!==ME||MYM)return toast('ลบบัญชีนี้ไม่ได้');DBUSY=true;
 try{await purgeAccount(ME,'fan');try{await FB.auth().currentUser.delete()}catch(e){}try{await FB.auth().signOut()}catch(e){}try{sessionStorage.removeItem('fb_sess')}catch(e){}toast('ลบบัญชีและการติดตามทั้งหมดแล้ว');setTimeout(()=>location.replace('/'),800)}
 catch(e){console.error(e);DBUSY=false;toast('ลบบัญชีไม่สำเร็จ ['+((e&&e.code)||'error')+']')}}
+/* ===== สมัคร/เข้าสู่ระบบด้วยอีเมล + รหัสผ่าน (ศิลปิน / คนทั่วไป แยกบทบาทกัน) ===== */
+function pwForm(r,m){const g=m==='signup';return `<div class="pwf"><label for="pe">อีเมล</label><input id="pe" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="120" placeholder="you@example.com"><label for="pp">รหัสผ่าน${g?' (อย่างน้อย 8 ตัวอักษร)':''}</label><input id="pp" type="password" autocomplete="${g?'new-password':'current-password'}" maxlength="128">${g?'<label for="pp2">ยืนยันรหัสผ่าน</label><input id="pp2" type="password" autocomplete="new-password" maxlength="128">':''}<p class="pwe" id="pw-err" role="alert"></p><button class="btn" id="pw-go" data-r="${r}" data-m="${m}">${g?'สมัครสมาชิก':'เข้าสู่ระบบ'}</button></div>`}
+function pwErr(t){const e=$('#pw-err');if(e)e.textContent=t||''}
+function pwUser(){return !!(FBU&&FBU.providerData&&FBU.providerData.some(p=>p.providerId==='password'))}
+var PWB=false;
+async function pwSubmit(role,mode){if(PWB)return;role=role==='fan'?'fan':'artist';mode=mode==='signup'?'signup':'login';
+if(!FB)return pwErr('ยังไม่ได้เชื่อมต่อระบบสมาชิก ลองรีเฟรชหน้าแล้วลองใหม่');
+const e=(($('#pe')||{}).value||'').trim().toLowerCase(),p=($('#pp')||{}).value||'';
+if(!/^\S+@\S+\.\S+$/.test(e))return pwErr('กรอกอีเมลให้ถูกต้อง');
+if(mode==='signup'){
+if(e===String(CFG.ownerEmail||'').toLowerCase())return pwErr('อีเมลนี้สงวนไว้ กรุณาใช้อีเมลอื่น');
+if(p.length<8)return pwErr('รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร');
+if(p!==(($('#pp2')||{}).value||''))return pwErr('รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน')}
+else if(!p)return pwErr('กรอกรหัสผ่าน');
+pwErr('');PWB=true;const b=$('#pw-go');if(b){b.disabled=true;b.textContent='กำลังดำเนินการ…'}
+const clr=()=>{try{sessionStorage.removeItem('fb_sess');sessionStorage.removeItem('auth_mode');sessionStorage.removeItem('auth_pw');sessionStorage.removeItem('fan_mode')}catch(x){}};
+try{sessionStorage.setItem('fb_sess','1');sessionStorage.setItem('auth_mode',role==='fan'?'fan':mode);sessionStorage.setItem('auth_pw','1');if(role==='fan')sessionStorage.setItem('fan_mode',mode)}catch(x){}
+try{if(mode==='signup')await FB.auth().createUserWithEmailAndPassword(e,p);else await FB.auth().signInWithEmailAndPassword(e,p);softReload()}
+catch(err){PWB=false;clr();if(b){b.disabled=false;b.textContent=mode==='signup'?'สมัครสมาชิก':'เข้าสู่ระบบ'}
+const c=(err&&err.code)||'',M={'auth/email-already-in-use':'อีเมลนี้ถูกใช้สมัครแล้ว (1 อีเมลใช้ได้บัญชีเดียว) ถ้าเป็นของคุณให้ไปแท็บ “เข้าสู่ระบบ”','auth/invalid-email':'รูปแบบอีเมลไม่ถูกต้อง','auth/weak-password':'รหัสผ่านง่ายเกินไป ลองใช้ให้ยาวและคาดเดายากขึ้น','auth/user-not-found':'อีเมลหรือรหัสผ่านไม่ถูกต้อง','auth/wrong-password':'อีเมลหรือรหัสผ่านไม่ถูกต้อง','auth/invalid-credential':'อีเมลหรือรหัสผ่านไม่ถูกต้อง','auth/invalid-login-credentials':'อีเมลหรือรหัสผ่านไม่ถูกต้อง','auth/user-disabled':'บัญชีนี้ถูกระงับ','auth/too-many-requests':'ลองผิดหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่','auth/network-request-failed':'เชื่อมต่อเครือข่ายไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่','auth/operation-not-allowed':'ยังไม่ได้เปิดใช้การเข้าสู่ระบบด้วยอีเมล/รหัสผ่านใน Firebase (Authentication → Sign-in method → Email/Password)'};
+pwErr(M[c]||'ไม่สำเร็จ ลองใหม่อีกครั้ง ['+(c||'error')+']')}}
+document.addEventListener('input',e=>{if(e.target.id!=='pp2'&&e.target.id!=='pp')return;const a=$('#pp2');if(!a)return;pwErr(a.value&&a.value!==($('#pp')||{}).value?'รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน':'')});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&['pe','pp','pp2'].includes(e.target.id)){e.preventDefault();const b=$('#pw-go');if(b)b.click()}});
+/* ----- ศิลปินที่ยังไม่ได้ verify: ลบบัญชีเองได้ทันที ----- */
+async function delArtSelf(){if(DBUSY)return;if(!DB||!ME||!FBU||FBU.uid!==ME||(MYF&&!MYM))return toast('ลบบัญชีนี้ไม่ได้');if(MEMB[ME]&&MEMB[ME].main)return toast('บัญชีหลัก (MAIN) ลบเองไม่ได้');DBUSY=true;
+try{let v=true;try{v=(await DB.doc('verified/'+ME).get()).exists}catch(e){}
+if(v){DBUSY=false;toast('บัญชีที่ยืนยันตัวตนแล้วต้องส่งคำขอให้แอดมินอนุมัติ');return openArtDel()}
+if(pwUser()){const pw=(($('#dp')||{}).value||'');if(!pw){DBUSY=false;return toast('กรอกรหัสผ่านเพื่อยืนยันการลบ')}
+try{await FBU.reauthenticateWithCredential(FB.auth.EmailAuthProvider.credential(FBU.email,pw))}catch(e){DBUSY=false;return toast('รหัสผ่านไม่ถูกต้อง')}}
+await purgeAccount(ME,'artist');
+try{await FB.auth().currentUser.delete()}catch(e){console.error(e)}
+try{await FB.auth().signOut()}catch(e){}
+try{sessionStorage.removeItem('fb_sess');localStorage.removeItem('g_user')}catch(e){}
+toast('ลบบัญชีศิลปินและข้อมูลทั้งหมดแล้ว');setTimeout(()=>location.replace('/'),800)}
+catch(e){console.error(e);DBUSY=false;toast('ลบบัญชีไม่สำเร็จ ['+((e&&e.code)||'error')+']')}}
 /* ----- บัญชีศิลปิน: ส่งเหตุผล รอแอดมินอนุมัติ ----- */
-function openArtDel(){MODE='adel';ensureDir();const r=MYDR,st=r&&r.status;let b;
+function openArtDel(){MODE='adel';ensureDir();if(!DB||!ME)return openArtDel2(true);DB.doc('verified/'+ME).get().then(s=>openArtDel2(s.exists),()=>openArtDel2(true))}
+/* ยังไม่ได้ verify (ไม่มีติ๊กถูก) = ลบเองได้ทันที · verify แล้ว = ส่งคำขอรอแอดมินเหมือนเดิม */
+function openArtDel2(isV){if(MODE!=='adel')return;const r=MYDR,st=r&&r.status;let b;
 const ta='width:100%;box-sizing:border-box;margin-top:10px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;resize:vertical';
 if(MEMB[ME]&&MEMB[ME].main)b='<p class="note">บัญชีหลัก (MAIN) ลบเองไม่ได้ ติดต่อเจ้าของระบบ</p><div class="row" style="margin-top:14px"><button class="btn ghost" id="mc">ปิด</button></div>';
+else if(!isV)b=`<div class="status">ยังไม่ได้ยืนยันตัวตน</div><p class="note">บัญชีที่ยังไม่ได้รับการยืนยัน (ติ๊กถูกสีฟ้า) ลบเองได้ทันที โปรไฟล์ ชื่อ URL และการติดตามทั้งหมดจะถูกลบถาวร ย้อนกลับไม่ได้</p>${pwUser()?'<label>รหัสผ่านเพื่อยืนยัน</label><input id="dp" type="password" autocomplete="current-password" maxlength="128">':''}<div class="row" style="margin-top:14px"><button class="btn ghost" id="mc">ยกเลิก</button><button class="btn" id="adel-go" style="background:#dc2626;border-color:#dc2626;color:#fff">ลบบัญชีของฉัน</button></div>`;
 else if(st==='pending')b=`<div class="status">⏳ ส่งคำขอแล้ว รอแอดมินอนุมัติ</div><p class="note">เหตุผลที่ส่ง: ${esc(r.reason)}</p><div class="row" style="margin-top:14px"><button class="btn ghost" id="mc">ปิด</button><button class="btn ghost" id="dr-cancel">ยกเลิกคำขอ</button></div>`;
 else b=`${st==='rejected'?'<div class="status">❌ คำขอก่อนหน้าถูกปฏิเสธ — ส่งคำขอใหม่ได้</div>':''}<p class="note">เมื่อแอดมินอนุมัติ โปรไฟล์ ชื่อ URL ติ๊กถูก และการติดตามทั้งหมดจะถูกลบถาวร</p><textarea id="dr-reason" rows="4" maxlength="500" placeholder="เหตุผลที่ต้องการลบบัญชี (อย่างน้อย 10 ตัวอักษร)" style="${ta}"></textarea><div class="row" style="margin-top:14px"><button class="btn ghost" id="mc">ปิด</button><button class="btn" id="dr-send">ส่งคำขอลบบัญชี</button></div>`;
 $('#emb').innerHTML=`<h2>🗑 ลบบัญชีศิลปิน</h2>${b}`;$('#em').classList.add('open')}
@@ -628,7 +676,7 @@ function sendDelReq(){if(!DB||!ME||!MYM)return toast('เข้าสู่ร�
 const d={name:String(MYM.name||'').slice(0,60),username:String(MYM.usernameLower||''),reason,status:'pending',at:Date.now()};
 DB.doc('delreqs/'+ME).set(d).then(()=>{MYDR=d;notifyMail('approve','🗑 คำขอลบบัญชีใหม่ · '+d.name,[['ประเภท','คำขอลบบัญชีศิลปิน'],['ชื่อ',d.name],['username',d.username],['อีเมลผู้ขอ',(GU&&GU.email)||''],['เหตุผล',d.reason],['เวลา',new Date().toLocaleString('th-TH')]]);openArtDel();toast('ส่งคำขอแล้ว รอแอดมินอนุมัติ')},e=>{console.error(e);toast('ส่งคำขอไม่สำเร็จ ['+((e&&e.code)||'error')+']')})}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=b.id;
-if(i==='fdel-open')openFanDel();else if(i==='fdel-go')delFanSelf();else if(i==='adel-open')openArtDel();else if(i==='dr-send')sendDelReq();
+if(i==='fdel-open')openFanDel();else if(i==='fdel-go')delFanSelf();else if(i==='adel-open')openArtDel();else if(i==='adel-go')delArtSelf();else if(i==='dr-send')sendDelReq();
 else if(i==='dr-cancel'&&DB&&ME)DB.doc('delreqs/'+ME).delete().then(()=>{MYDR=null;openArtDel();toast('ยกเลิกคำขอแล้ว')},()=>toast('ยกเลิกไม่สำเร็จ'))});
 /* ----- แอดมิน: ลบบัญชีได้โดยตรง / อนุมัติคำขอลบ ----- */
 async function adminDelete(uid,kind){if(!DB||!can('approve')||DBUSY)return;if(MEMB[uid]&&MEMB[uid].main)return toast('ลบบัญชีหลัก (MAIN) ไม่ได้');DBUSY=true;
@@ -653,13 +701,13 @@ const go=()=>{try{google.accounts.id.initialize({client_id:GCID,callback:gOk});g
 if(window.google&&google.accounts)return go();const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=go;sc.onerror=()=>{b.innerHTML='<span class="note">เชื่อมต่อ Google ไม่ได้</span>'};document.head.appendChild(sc)}
 function gOut(){try{sessionStorage.removeItem('fb_sess');sessionStorage.removeItem('auth_mode');sessionStorage.removeItem('fan_ret');localStorage.removeItem('g_user')}catch(e){}if(FB){const done=()=>{MMAIN?location.replace('/'):location.reload()};FB.auth().signOut().then(done,done);return}GU=null;ME=null;REQ={};try{localStorage.removeItem('g_user');window.google&&google.accounts&&google.accounts.id.disableAutoSelect()}catch(e){}syncFab();$('#em').classList.remove('open');toast('ออกจากระบบแล้ว')}
 function openMember(mode){MODE='mem';{const sp=$('#lspin');if(sp)sp.hidden=true}SUMODE=false;if(!ME){if(mode==='fan')AROLE='fan';else if(mode==='login'||mode==='signup')AROLE='artist';if(AROLE==='fan')return openFanAuth()}else if(MYF&&!MYM)return openFanBox();if(!ME){const m=mode==='signup'?'signup':'login',L=m==='login';AUTHM=m;
-$('#emb').innerHTML=`${roleSw()}<div class="seg" role="tablist"><button role="tab" class="${L?'on':''}" data-am="login">เข้าสู่ระบบ</button><button role="tab" class="${L?'':'on'}" data-am="signup">สมัครสมาชิก</button></div><h2 class="at">${L?'ยินดีต้อนรับกลับมา 👋':'เริ่มต้นสร้างโปรไฟล์ศิลปิน ✨'}</h2><p class="as">${L?'เข้าสู่ระบบด้วยบัญชี Google ของคุณ<br>แล้วเราจะพาเข้าหน้าจัดการทันที':'สมัครด้วยบัญชี Google ใช้เวลาไม่ถึงหนึ่งนาที'}</p>${amsg()}<div id="gbtn" class="gb"></div>${L?'':'<ul class="perks"><li><span>🔗</span>ลิงก์โปรไฟล์ส่วนตัว /ชื่อของคุณ</li><li><span>🖼</span>รวมผลงานและโซเชียลทั้งหมดไว้ในหน้าเดียว</li><li><span>✔</span>ขอติ๊กถูกยืนยันตัวตนสีฟ้าได้</li></ul>'}<p class="fine">🔒 เพื่อความปลอดภัย ปิดแท็บเมื่อไหร่ ต้องเข้าสู่ระบบใหม่ทุกครั้ง</p><p style="margin:14px 0 0"><button class="btn ghost" id="mc" style="width:100%">ปิด</button></p>`;$('#em').classList.add('open');gInit(m);return}const r=REQ[ME]||{},v=!!VER[ME],m=MYM||{};MC=Array.isArray(m.cats)?m.cats.slice():[];
+$('#emb').innerHTML=`${roleSw()}<div class="seg" role="tablist"><button role="tab" class="${L?'on':''}" data-am="login">เข้าสู่ระบบ</button><button role="tab" class="${L?'':'on'}" data-am="signup">สมัครสมาชิก</button></div><h2 class="at">${L?'ยินดีต้อนรับกลับมา 👋':'เริ่มต้นสร้างโปรไฟล์ศิลปิน ✨'}</h2><p class="as">${L?'เข้าสู่ระบบด้วยอีเมลที่สมัครไว้<br>แล้วเราจะพาเข้าหน้าจัดการทันที':'สมัครด้วยอีเมลและรหัสผ่าน ใช้เวลาไม่ถึงหนึ่งนาที'}</p>${amsg()}${pwForm('artist',L?'login':'signup')}<div class="orl">หรือ</div><div id="gbtn" class="gb"></div>${L?'':'<ul class="perks"><li><span>🔗</span>ลิงก์โปรไฟล์ส่วนตัว /ชื่อของคุณ</li><li><span>🖼</span>รวมผลงานและโซเชียลทั้งหมดไว้ในหน้าเดียว</li><li><span>✔</span>ขอติ๊กถูกยืนยันตัวตนสีฟ้าได้</li></ul>'}<p class="fine">🔒 เพื่อความปลอดภัย ปิดแท็บเมื่อไหร่ ต้องเข้าสู่ระบบใหม่ทุกครั้ง</p><p style="margin:14px 0 0"><button class="btn ghost" id="mc" style="width:100%">ปิด</button></p>`;$('#em').classList.add('open');gInit(m);return}const r=REQ[ME]||{},v=!!VER[ME],m=MYM||{};MC=Array.isArray(m.cats)?m.cats.slice():[];
 const st=v?BADGE+' ยืนยันแล้ว':r.status==='pending'?'⏳ รอแอดมินตรวจสอบ ':r.status==='rejected'?'ไม่ผ่านการยืนยัน ส่งคำขอใหม่ได้':'ยังไม่ได้ยืนยัน';
 const h3='<h3 style="margin:16px 0 4px;font-size:15px;font-weight:500">';
 $('#emb').innerHTML=`<h2>สมาชิก</h2>${DB?'':'<div class="status">⚠ ยังไม่ได้เชื่อมฐานข้อมูล จึงบันทึกหรือส่งคำขอไม่ได้</div>'}<div class="status">${st}</div>${h3}โปรไฟล์ของฉัน</h3><label>ชื่อศิลปิน</label><input id="mn" value="${esc(m.name||r.name)}"><label>แนะนำตัวสั้นๆ</label><input id="mb" maxlength="300" value="${esc(m.bio)}"><label>ชื่อ URL ของคุณ (a-z 0-9 _ · 3-20 ตัว)</label><input id="mu" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="เช่น zxynt" value="${esc(m.usernameLower||'')}"><p class="note" style="margin:4px 0">ลิงก์: ${esc(location.host)}/<b id="mup">${esc(m.usernameLower||'username')}</b> <span id="mus"></span></p>${m.usernameLower?`<p class="note" style="margin:4px 0">หน้าสาธารณะ (แชร์ได้): <a href="/${esc(m.usernameLower)}" style="color:var(--c2)">${esc(location.host)}/${esc(m.usernameLower)}</a><br>หน้าจัดการ (เฉพาะคุณ): <a href="/${esc(m.usernameLower)}/main" style="color:var(--c2)">${esc(location.host)}/${esc(m.usernameLower)}/main</a></p>`:''}<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="mpub" style="width:auto" ${m.isPublic===false?'':'checked'}> เปิดโปรไฟล์ให้คนทั่วไปเห็น</label>${h3}หมวดหมู่ ${v?'':'🔒 (ปลดล็อกหลังยืนยัน)'}</h3><div class="chips" style="margin-top:0">${CATS.map(c=>`<button class="cat ${MC.includes(c)?'on':''}" data-mc="${c}" ${v?'':'disabled'}>${c}</button>`).join('')}</div>${v||r.status==='pending'?'':`${h3}ขอยืนยันตัวตน</h3><p class="note">แอดมินจะตรวจสอบและอนุมัติที่หลังบ้าน</p><label>ลิงก์ผลงานหรือโซเชียลหลัก</label><input id="ml" placeholder="https://…"><label>เหตุผล</label><input id="mr"><p style="margin:10px 0 0"><button class="btn" id="mreq">ส่งคำขอยืนยัน</button></p>`}<div class="row" style="margin-top:16px"><button class="btn ghost" id="mc">ปิด</button>${GU?'<button class="btn ghost" id="glo">ออกจากระบบ</button>':''}<a class="btn ghost" href="/#fan" style="text-decoration:none">💜 มุมมองคนทั่วไป</a><button class="btn ghost" id="adel-open">🗑 ลบบัญชี</button><button class="btn" id="msave">บันทึกโปรไฟล์</button></div>`;$('#em').classList.add('open')}
 /* ฟอร์มสมัครสมาชิก: ใช้ id เดียวกับฟอร์มสมาชิก (mn/mb/mu/mpub/msave) จึงบันทึกด้วย memSave() ตัวเดิม */
 function openSignup(){MODE='mem';SUMODE=true;{const sp=$('#lspin');if(sp)sp.hidden=true}MC=[];const nm=(GU&&GU.name)||(FBU&&FBU.displayName)||'';
-$('#emb').innerHTML=`<h2 class="at">สร้างโปรไฟล์ของคุณ ✨</h2><p class="as">เข้าสู่ระบบด้วย Google แล้ว${GU&&GU.email?' — <b>'+esc(GU.email)+'</b>':''}<br>ตั้งชื่อศิลปินและชื่อ URL เพื่อเริ่มต้น</p><label>ชื่อศิลปิน</label><input id="mn" maxlength="60" value="${esc(nm)}"><label>แนะนำตัวสั้นๆ (ไม่บังคับ)</label><input id="mb" maxlength="300"><label>ชื่อ URL ของคุณ (a-z 0-9 _ · 3-20 ตัว)</label><input id="mu" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="เช่น zxynt"><p class="note" style="margin:6px 0 0">ลิงก์: ${esc(location.host)}/<b id="mup">username</b> <span id="mus"></span></p><label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="mpub" style="width:auto" checked> เปิดโปรไฟล์ให้คนทั่วไปเห็น</label><div class="row" style="margin-top:20px"><button class="btn ghost" id="mc">ปิด</button><button class="btn" id="msave">สร้างบัญชี →</button></div><p class="fine">เมื่อสร้างเสร็จ จะพาเข้าหน้าจัดการของคุณทันที</p>`;$('#em').classList.add('open')}
+$('#emb').innerHTML=`<h2 class="at">สร้างโปรไฟล์ของคุณ ✨</h2><p class="as">เข้าสู่ระบบแล้ว${GU&&GU.email?' — <b>'+esc(GU.email)+'</b>':''}<br>ตั้งชื่อศิลปินและชื่อ URL เพื่อเริ่มต้น</p><label>ชื่อศิลปิน</label><input id="mn" maxlength="60" value="${esc(nm)}"><label>แนะนำตัวสั้นๆ (ไม่บังคับ)</label><input id="mb" maxlength="300"><label>ชื่อ URL ของคุณ (a-z 0-9 _ · 3-20 ตัว)</label><input id="mu" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="เช่น zxynt"><p class="note" style="margin:6px 0 0">ลิงก์: ${esc(location.host)}/<b id="mup">username</b> <span id="mus"></span></p><label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="mpub" style="width:auto" checked> เปิดโปรไฟล์ให้คนทั่วไปเห็น</label><div class="row" style="margin-top:20px"><button class="btn ghost" id="mc">ปิด</button><button class="btn" id="msave">สร้างบัญชี →</button></div><p class="fine">เมื่อสร้างเสร็จ จะพาเข้าหน้าจัดการของคุณทันที</p>`;$('#em').classList.add('open')}
 /* หลังเข้าสู่ระบบ/สมัครด้วย Google (หน้ารีโหลดแล้ว) — เด้งเข้า /username/main ทันที */
 function renderLanding(){document.body.classList.add('land');applyTheme();document.title='เข้าสู่ระบบ · Artist Profile Thailand Hub';
 $('#app').innerHTML=`<div class="lhero"><div class="lmark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="#fff" stroke="none"/></svg></div><h1>Artist Profile <span>Thailand Hub</span></h1><p>พื้นที่ของศิลปินไทย — รวมผลงาน โซเชียล และตัวตนของคุณไว้ในลิงก์เดียว</p></div><div class="lspin" id="lspin" role="status" aria-label="กำลังโหลด"></div>`}
@@ -670,15 +718,16 @@ try{if((await DB.doc('fans/'+FBU.uid).get()).exists&&!(await DB.doc('members/'+F
 let un='';try{const s=await DB.doc('members/'+FBU.uid).get();un=s.exists&&s.data().usernameLower||''}catch(e){console.error(e)}
 if(un&&/^[a-z0-9_]{3,20}$/.test(un)){location.replace('/'+un+'/main');return}
 openSignup()}
-async function finishAuth(){let m='';try{m=sessionStorage.getItem('auth_mode')||'';sessionStorage.removeItem('auth_mode')}catch(e){}
+async function finishAuth(){let m='',pw=false;try{m=sessionStorage.getItem('auth_mode')||'';sessionStorage.removeItem('auth_mode');pw=sessionStorage.getItem('auth_pw')==='1';sessionStorage.removeItem('auth_pw')}catch(e){}
 if(!m||MROUTE)return false;if(!DB||!FBU||!ME||FBU.uid!==ME){toast('เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง');return false}
-if(m==='fan')return await finishFan();
+if(m==='fan')return await finishFan(pw);
 if(m==='login'||m==='signup'){let f=false,mm=false;try{f=(await DB.doc('fans/'+FBU.uid).get()).exists}catch(e){}
 if(f){try{mm=(await DB.doc('members/'+FBU.uid).get()).exists}catch(e){}
-if(!mm){await authBounce(m==='signup'?'บัญชี Google นี้ใช้เป็นบัญชีคนทั่วไปแล้ว กรุณาใช้บัญชีอื่นสมัครเป็นศิลปิน':'บัญชีนี้เป็นบัญชีคนทั่วไป กรุณาเลือกแท็บ “คนทั่วไป” เพื่อเข้าสู่ระบบ',m==='signup'?'signup':'fan');return true}}}
+if(!mm){await authBounce(m==='signup'?'บัญชีนี้ใช้เป็นบัญชีคนทั่วไปแล้ว กรุณาใช้อีเมลอื่นสมัครเป็นศิลปิน':'บัญชีนี้เป็นบัญชีคนทั่วไป กรุณาเลือกแท็บ “คนทั่วไป” เพื่อเข้าสู่ระบบ',m==='signup'?'signup':'fan');return true}}}
 let un='';try{const s=await DB.doc('members/'+FBU.uid).get();un=s.exists&&s.data().usernameLower||''}catch(e){console.error(e)}
 if(un&&/^[a-z0-9_]{3,20}$/.test(un)){if(m==='signup'){try{await FB.auth().signOut();sessionStorage.removeItem('fb_sess')}catch(e){}ME=null;FBU=null;GU=null;syncFab();history.replaceState(null,'','/');AUTHMSG='บัญชีนี้ได้สมัครสมาชิกแล้ว กรุณาเข้าสู่ระบบ หรือสมัครด้วยบัญชีอื่น';openMember('signup');return true}location.replace('/'+un+'/main');return true}
 if(m==='signup'){history.replaceState(null,'','/');openSignup();return true}
+if(pw&&m==='login'){history.replaceState(null,'','/');openSignup();return true}/* สมัครอีเมลไว้แล้วแต่ยังสร้างโปรไฟล์ไม่เสร็จ: ไปต่อที่หน้าสร้างโปรไฟล์ */
 try{await FB.auth().signOut();sessionStorage.removeItem('fb_sess')}catch(e){}
 ME=null;FBU=null;GU=null;syncFab();history.replaceState(null,'','/');AUTHMSG='คุณยังไม่ได้สมัครสมาชิก กรุณาสมัครสมาชิกก่อน';openMember('login');return true}
 const DENY='ไม่สำเร็จ: ต้องเข้าสู่ระบบด้วย Google ก่อน หรือไม่มีสิทธิ์ทำรายการนี้';
