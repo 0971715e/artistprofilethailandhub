@@ -5,65 +5,6 @@
 <title>Artist Profile</title>
 <meta name="claude:search" content="เว็บไซต์โปรไฟล์ศิลปินส่วนตัวพร้อมหลังบ้านผู้ดูแล ระบบ Ticket ติดต่อ สั่งงานแบบแชท ประวัติและย้อนกลับ ปรับแต่งธีมไล่สี แบนเนอร์ ลิงก์โซเชียลพร้อมโลโก้อัตโนมัติ แกลเลอรีผลงาน และสมัคร/เข้าสู่ระบบด้วยอีเมลและรหัสผ่าน (ศิลปินกับคนทั่วไปแยกกัน) และลบบัญชีเองได้ถ้ายังไม่ยืนยัน และระบบยืนยันตัวตนศิลปินพร้อมติ๊กถูกสีฟ้าแบบ Instagram ปลดล็อกหมวดหมู่เมื่อยืนยันแล้ว ทีมงานหลังบ้านหลายตำแหน่ง (เจ้าของ Ticket อนุมัติ) พร้อมโอนย้ายเจ้าของ เหมือน Linktree หรือ portfolio page สั่ง AI ใส่แอนิเมชันและเอฟเฟกต์ลอยทั้งหน้าได้ มีบัญชีคนทั่วไปล็อกอินแยกจากศิลปิน กดติดตามศิลปินและดูเมนูกำลังติดตาม พร้อมปุ่มชุมชนศิลปินที่แสดงเฉพาะศิลปินที่ยืนยันแล้ว">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<script>
-/* เบราว์เซอร์ในแอป (LINE/Facebook/Instagram/TikTok ฯลฯ): Google บล็อกการเข้าสู่ระบบ
-   - Android: เด้งไป Chrome อัตโนมัติ (ทำครั้งเดียว กันวนลูป)
-   - iOS: เด้งเข้า Safari โดยตรง (LINE ใช้ openExternalBrowser) ถ้าไม่สำเร็จค่อยแสดงปุ่มให้เลือกเอง
-   - ระบบอื่น: คงเดิม */
-(function(){
-var ua=navigator.userAgent||'',u=location.href;
-function lineUrl(){if(u.indexOf('openExternalBrowser=')>=0)return u;var h=u.split('#'),b=h.shift();return b+(b.indexOf('?')<0?'?':'&')+'openExternalBrowser=1'+(h.length?'#'+h.join('#'):'')}
-function iosPicker(){
-var rest=u.replace(/^https?:\/\//i,''),https=/^https:/i.test(u),isLine=/Line\//i.test(ua);
-var chrome=(https?'googlechromes://':'googlechrome://')+rest;
-var safari=isLine?lineUrl():(https?'x-safari-https://':'x-safari-http://')+rest;
-function show(){
-var d=document.createElement('div');d.id='iab-pick';
-d.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;background:rgba(8,6,16,.88);display:flex;align-items:center;justify-content:center;padding:20px;font-family:Prompt,system-ui,-apple-system,sans-serif;color:#f4f1ff';
-var bt='-webkit-tap-highlight-color:rgba(255,255,255,.2);touch-action:manipulation;-webkit-user-select:none;display:block;width:100%;padding:14px;margin-top:10px;border-radius:14px;border:1px solid rgba(255,255,255,.18);font:inherit;font-size:16px;font-weight:600;cursor:pointer;';
-d.innerHTML='<div style="max-width:380px;width:100%;background:#1a1530;border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:22px;text-align:center">'
-+'<div style="font-size:20px;font-weight:700;margin-bottom:6px">เปิดในเบราว์เซอร์</div>'
-+'<div style="font-size:14px;color:#a9a3c4;line-height:1.5">เบราว์เซอร์ในแอปนี้เข้าสู่ระบบด้วย Google ไม่ได้ เลือกเบราว์เซอร์ที่ต้องการเปิดต่อ</div>'
-+'<a id="iab-c" href="'+chrome+'" style="'+bt+'text-decoration:none;box-sizing:border-box;background:linear-gradient(120deg,#7c3aed,#ec4899);color:#fff;border:0">เปิดใน Chrome</a>'
-+'<a id="iab-s" href="'+safari+'" style="'+bt+'text-decoration:none;box-sizing:border-box;background:rgba(255,255,255,.1);color:#f4f1ff">เปิดใน Safari</a>'
-+'<button id="iab-l" style="'+bt+'background:transparent;color:#a9a3c4;font-weight:500;font-size:14px;margin-top:6px">คัดลอกลิงก์</button>'
-+'<div id="iab-h" style="display:none;margin-top:10px;font-size:13px;line-height:1.5;color:#f59e0b"></div>'
-+'<button id="iab-x" style="background:none;border:0;color:#a9a3c4;font:inherit;font-size:13px;text-decoration:underline;margin-top:14px;cursor:pointer">ใช้ต่อในแอปนี้</button></div>';
-document.body.appendChild(d);
-function hint(msg){setTimeout(function(){if(document.hidden)return;var h=document.getElementById('iab-h');if(h){h.textContent=msg;h.style.display='block'}},1600)}
-document.getElementById('iab-c').onclick=function(){hint('ถ้าไม่เด้ง อาจยังไม่ได้ติดตั้ง Chrome หรือแอปนี้บล็อกไว้ ให้กด “คัดลอกลิงก์” แล้วนำไปเปิดเอง')};
-document.getElementById('iab-s').onclick=function(){hint('ถ้าไม่เด้ง ให้กดปุ่มเมนู (⋯ หรือไอคอนแชร์) ของแอปนี้ แล้วเลือก “เปิดใน Safari”')};
-document.getElementById('iab-l').onclick=function(){var b=this,ok=function(){b.textContent='คัดลอกแล้ว ✓'};
-if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(ok,function(){});
-else{var t=document.createElement('textarea');t.value=u;document.body.appendChild(t);t.select();try{document.execCommand('copy');ok()}catch(e){}t.remove()}};
-document.getElementById('iab-x').onclick=function(){try{sessionStorage.setItem('iab_ios_skip','1')}catch(e){}d.remove()};
-}
-function ready(f){if(document.body)f();else document.addEventListener('DOMContentLoaded',f)}
-var tried=false;try{tried=!!sessionStorage.getItem('iab_ios_try');sessionStorage.setItem('iab_ios_try','1')}catch(e){}
-if(tried){ready(show);return}
-/* เด้งเข้า Safari โดยตรง: LINE -> เบราว์เซอร์เริ่มต้น, อื่นๆ -> x-safari-https ไม่สำเร็จค่อยแสดงตัวเลือก */
-var de=document.documentElement;de.style.visibility='hidden';/* ซ่อนหน้าเว็บทันที ไม่ให้เห็นในแอป */
-function showFb(){de.style.visibility='';show()}
-if(isLine){location.replace(lineUrl());setTimeout(function(){if(!document.hidden)ready(showFb)},2500);return}
-var left=false;function gone(){left=true}
-document.addEventListener('visibilitychange',function(){if(document.hidden)gone()});window.addEventListener('pagehide',gone);
-location.href=safari;/* สั่งเปลี่ยนเส้นทางไป Safari ทันทีที่โหลด ไม่รอหน้าเว็บ */
-setTimeout(function(){if(left||document.hidden)return;ready(showFb)},1800);
-}
-try{
-var isIOS=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);
-if(isIOS){
-var inApp=!navigator.standalone&&!/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua)&&(/FBAN|FBAV|FB_IAB|Instagram|Line\/|Messenger|TikTok|musical_ly|Snapchat|Twitter|MicroMessenger/i.test(ua)||!/Safari\//i.test(ua));
-if(inApp&&!sessionStorage.getItem('iab_ios_skip'))iosPicker();
-return}
-/* ส่วนเดิม (Android/อื่นๆ) */
-if(!/FBAN|FBAV|FB_IAB|Instagram|Line\/|Messenger|TikTok|musical_ly|Snapchat|Twitter|; wv\)/i.test(ua))return;
-var k='iab_try';if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
-if(/Line\//i.test(ua)){if(u.indexOf('openExternalBrowser=')<0)location.replace(lineUrl());return}
-if(/Android/i.test(ua)&&!/MicroMessenger/i.test(ua)){location.replace('intent://'+location.host+location.pathname+location.search+location.hash+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(u)+';end')}
-}catch(e){}
-})();
-</script>
 <meta name="theme-color" content="#0e0b16"><meta name="color-scheme" content="dark light"><meta name="format-detection" content="telephone=no">
 <script>
 /* ===== ตั้งค่าที่นี่ที่เดียว ===== */
@@ -691,10 +632,8 @@ const GCID=(window.APP_CONFIG||{}).googleClientId||'';/* ใส่ Google OAuth 
 let GU=null;
 function gDecode(t){const p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(escape(atob(p+'='.repeat((4-p.length%4)%4)))))}
 function gOkLocal(r){try{const c=gDecode(r.credential);if(!c.sub)throw 0;GU={sub:c.sub,name:c.name||'',email:c.email||''};ME='g_'+c.sub;try{localStorage.setItem('g_user',JSON.stringify(GU))}catch(e){}syncFab();if(DB)DB.doc('requests/'+ME).onSnapshot(x=>{if(!AUTHED)REQ=x.exists?{[ME]:x.data()}:{}},()=>{});openMember();toast('เข้าสู่ระบบแล้ว')}catch(e){toast('เข้าสู่ระบบด้วย Google ไม่สำเร็จ')}}
-var AUTHM='login',SUMODE=false,AUTHMSG='';function iabWarn(){if(!INAPP)return'';const an=/Android/i.test(navigator.userAgent||''),it='intent://'+location.host+location.pathname+location.search+location.hash+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(location.href)+';end';return '<div role="alert" style="margin:0 0 14px;padding:12px;border-radius:14px;font-size:13px;line-height:1.6;text-align:center;color:#fde68a;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.4)">⚠ คุณเปิดลิงก์ในเบราว์เซอร์ของแอป (LINE / Facebook / Instagram ฯลฯ) ซึ่ง Google ไม่อนุญาตให้เข้าสู่ระบบ<br>กรุณาเปิดด้วย Chrome หรือ Safari'+(an?'':'<br>แตะ ⋯ หรือไอคอนแชร์ แล้วเลือก “เปิดใน Safari”')+'<div class="mb" style="justify-content:center">'+(an?'<a class="btn" href="'+esc(it)+'" style="text-decoration:none">เปิดใน Chrome</a>':'')+'<button class="btn ghost" id="iab-copy">📋 คัดลอกลิงก์</button></div></div>'}
-document.addEventListener('click',e=>{if(!e.target.closest('#iab-copy'))return;const u=location.href.split('#')[0];(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('คัดลอกลิงก์แล้ว นำไปวางในเบราว์เซอร์'),()=>{try{prompt('คัดลอกลิงก์นี้',u)}catch(x){}})});
-function amsg(){const t=AUTHMSG;AUTHMSG='';return iabWarn()+(t?'<p role="alert" style="margin:0 0 14px;padding:10px 12px;border-radius:14px;font-size:13px;line-height:1.5;text-align:center;color:#fecaca;background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.4)">'+esc(t)+'</p>':'')}/* AUTHM = โหมดที่เลือกในหน้าต่างสมาชิก: login | signup */
-function authFail(){try{sessionStorage.removeItem('auth_mode')}catch(e){}toast(INAPP?'เบราว์เซอร์ในแอปไม่รองรับ Google — กด “เปิดใน Chrome” หรือคัดลอกลิงก์':'เข้าสู่ระบบด้วย Google ไม่สำเร็จ')}
+var AUTHM='login',SUMODE=false,AUTHMSG='';function amsg(){const t=AUTHMSG;AUTHMSG='';return (t?'<p role="alert" style="margin:0 0 14px;padding:10px 12px;border-radius:14px;font-size:13px;line-height:1.5;text-align:center;color:#fecaca;background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.4)">'+esc(t)+'</p>':'')}/* AUTHM = โหมดที่เลือกในหน้าต่างสมาชิก: login | signup */
+function authFail(){try{sessionStorage.removeItem('auth_mode')}catch(e){}toast('เข้าสู่ระบบด้วย Google ไม่สำเร็จ')}
 function gOk(r){if(!FB){return gOkLocal(r)}try{sessionStorage.setItem('fb_sess','1');sessionStorage.setItem('auth_mode',AUTHM)}catch(e){}try{FB.auth().signInWithCredential(FB.auth.GoogleAuthProvider.credential(r.credential)).then(()=>softReload()).catch(authFail)}catch(e){authFail()}}
 function gInit(m){const b=$('#gbtn');if(!b)return;if(!GCID){b.innerHTML='<span class="note">ยังไม่ได้ตั้งค่า Google Client ID</span>';return}
 const go=()=>{try{google.accounts.id.initialize({client_id:GCID,callback:gOk});google.accounts.id.renderButton(b,{theme:'outline',size:'large',text:m==='signup'?'signup_with':'signin_with',shape:'pill',locale:'th',width:Math.min(320,Math.max(200,b.clientWidth||300))})}catch(e){b.innerHTML='<span class="note">โหลดปุ่ม Google ไม่สำเร็จ</span>'}};
