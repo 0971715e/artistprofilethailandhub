@@ -186,7 +186,7 @@ var MROUTE=(/^[a-z0-9_]{3,20}$/.test(MPATH[0])&&MPATH[0]!=='index'&&(MPATH.lengt
 var LAND=!MROUTE&&location.hash!=='#admin';/* หน้าแรก = สมัคร/เข้าสู่ระบบเท่านั้น (หลังบ้านเข้าที่ /#admin) */
 var MMAIN=!!MROUTE&&MPATH.length===2;/* /username/main = หน้าจัดการ เข้าได้เฉพาะเจ้าของบัญชี Google */
 var RES=['admin','api','index','login','logout','members','member','site','verified','requests','inbox','tickets','usernames','publicprofiles','www','app','static','assets','root','support','help','zxynt'];/* ต้องตรงกับ reserved() ใน firestore.rules — เฉพาะเจ้าของเว็บที่จองชื่อเหล่านี้ได้ */
-if(MROUTE)document.head.insertAdjacentHTML('beforeend','<style>'+(MMAIN?'#adm,#vreset':'#ed,#set,#adm,#vreset')+'{display:none!important}</style>');
+if(MROUTE)document.head.insertAdjacentHTML('beforeend','<style>'+(MMAIN?'#adm,#vreset':'#ed,#set,#adm,#vreset,#thm,#mem')+'{display:none!important}</style>');
 /* ===== ตัวแทนระบบ: Firebase (Google login + ฐานข้อมูล + อัปโหลด) และ Claude ผ่าน proxy ===== */
 const CFG=window.APP_CONFIG||{};let FB=null,FBU=null,FBDB=null,FBST=null;
 const fbReady=(async()=>{try{const c=CFG.firebase;if(!c||!c.projectId||!window.firebase)return;firebase.initializeApp(c);FB=firebase;FBDB=firebase.firestore();try{FBST=firebase.storage()}catch(e){}
@@ -320,7 +320,10 @@ case'vok':if(!can('approve'))break;S.ver='verified';save();render();toast('อ�
 case'vno':if(!can('approve'))break;S.ver='none';save();render();toast('ปฏิเสธคำขอแล้ว');break;
 case'vrv':if(!can('approve'))break;S.ver='none';S.cats=[];save();render();toast('ถอนการยืนยันแล้ว');break;
 case'rst':if(confirm('ล้างข้อมูลทั้งหมด?')){localStorage.removeItem('artist');S={...DEF};render()}break;
-case'thm':S.mode=(document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'))==='dark'?'light':'dark';save();applyTheme();break}
+case'thm':{const nx=(document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'))==='dark'?'light':'dark';
+/* หน้าโปรไฟล์สมาชิก: เฉพาะเจ้าของลิงก์ที่ปรับโหมดมืด/สว่างได้ (บันทึกเป็นค่าของหน้านั้น ทุกคนที่เข้าชมเห็นตาม) */
+if(MROUTE){if(!(MP&&MP.own&&MMAIN)){toast('เฉพาะเจ้าของลิงก์เท่านั้นที่ปรับธีมได้');break}S.dmode=nx;S.mode=''}else S.mode=nx;
+save();applyTheme();break}}
 });
 document.addEventListener('input',e=>{const t=e.target;
 if(t.dataset.f){S[t.dataset.f]=t.value;save();const n=$('.nm'),h=$('.hd'),b=$('.bio');if(t.dataset.f==='bio')b.textContent=S.bio;else{n.firstChild.textContent=S.name;h.textContent=S.handle?'@'+S.handle:'';const a=$('.av');if(!S.avatar)a.textContent=[...S.name][0]||'A'}}
@@ -349,7 +352,7 @@ $('#app').innerHTML=`${editing?'<p class="tip">โหมดแก้ไข: แ�
 <div class="card" ${show(S.socials)}><h2>ติดตามฉัน</h2><div class="socials">${S.socials.map((s,i)=>{const x=PL[s.p]||PL.web;const h=/^https?:/.test(s.u)?s.u:x.u+s.u.replace(/^@/,'');return `<a class="soc" href="${esc(h)}" target="_blank" rel="noopener">${logo(s.p)}${esc(s.u.replace(/^https?:\/\/(www\.)?/,''))}${X('socials',i)}</a>`}).join('')}</div>${add('socials','เพิ่มลิงก์โซเชียล')}</div>
 <div class="card" ${show(S.info)}><h2>ข้อมูล</h2><div class="info">${S.info.map((x,i)=>`<div class="inf"><small>${esc(x.k)}</small>${esc(x.v)}${X('info',i)}</div>`).join('')}</div>${add('info','เพิ่มข้อมูล')}</div>
 ${(S.blocks||[]).map((b,i)=>`<div class="card"><h2>${esc(b.title)}</h2><p class="bio">${esc(b.body)}</p><button class="x" data-del="blocks:${i}" aria-label="ลบ">×</button></div>`).join('')}
-<div class="card" ${show(S.works)}><h2>ผลงาน</h2><div class="gal">${S.works.map((w,i)=>`<div class="work" style="${w.img?`background-image:url('${w.img}')`:''}"><span>${esc(w.t)}${Object.keys(w.links||{}).length?' ♪':''}</span>${X('works',i)}</div>`).join('')}</div>${add('works','เพิ่มผลงาน')}</div><div id="dirwrap"></div><div class="card"><h2>ติดต่อแอดมินดูแลระบบเว็บไซต์</h2><p class="note">พบปัญหา มีคำถาม หรือต้องการความช่วยเหลือเรื่องระบบเว็บไซต์ ส่งข้อความถึงแอดมินได้ที่นี่</p><button class="btn" id="tk-open">🎫 ติดต่อแอดมิน</button></div>${AUTHED?'':'<p style="text-align:center;margin:24px 0 0"><button class="btn ghost" id="adm-login" style="font-size:12px;padding:7px 14px">🛡 ผู้ดูแลระบบ</button></p>'}`;if(typeof renderDir==='function')renderDir();
+<div class="card" ${show(S.works)}><h2>ผลงาน</h2><div class="gal">${S.works.map((w,i)=>`<div class="work" style="${w.img?`background-image:url('${w.img}')`:''}"><span>${esc(w.t)}${Object.keys(w.links||{}).length?' ♪':''}</span>${X('works',i)}</div>`).join('')}</div>${add('works','เพิ่มผลงาน')}</div><div id="dirwrap"></div><div class="card"><h2>ติดต่อแอดมินดูแลระบบเว็บไซต์</h2><p class="note">พบปัญหา มีคำถาม หรือต้องการความช่วยเหลือเรื่องระบบเว็บไซต์ ส่งข้อความถึงแอดมินได้ที่นี่</p><button class="btn" id="tk-open">🎫 ติดต่อแอดมิน</button></div>${AUTHED||MROUTE?'':'<p style="text-align:center;margin:24px 0 0"><button class="btn ghost" id="adm-login" style="font-size:12px;padding:7px 14px">🛡 ผู้ดูแลระบบ</button></p>'}`;if(typeof renderDir==='function')renderDir();
 if(!noPanel)renderPanel();
 }
 function renderPanel(){const v=isVer(),ST={glass:'กระจกใส',solid:'ทึบเรียบ',neon:'นีออน',soft:'นุ่มโค้งมน',minimal:'มินิมอล'};
