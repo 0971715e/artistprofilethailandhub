@@ -6,12 +6,53 @@
 <meta name="claude:search" content="เว็บไซต์โปรไฟล์ศิลปินส่วนตัวพร้อมหลังบ้านผู้ดูแล ระบบ Ticket ติดต่อ สั่งงานแบบแชท ประวัติและย้อนกลับ ปรับแต่งธีมไล่สี แบนเนอร์ ลิงก์โซเชียลพร้อมโลโก้อัตโนมัติ แกลเลอรีผลงาน และระบบยืนยันตัวตนศิลปินพร้อมติ๊กถูกสีฟ้าแบบ Instagram ปลดล็อกหมวดหมู่เมื่อยืนยันแล้ว ทีมงานหลังบ้านหลายตำแหน่ง (เจ้าของ Ticket อนุมัติ) พร้อมโอนย้ายเจ้าของ เหมือน Linktree หรือ portfolio page สั่ง AI ใส่แอนิเมชันและเอฟเฟกต์ลอยทั้งหน้าได้ มีบัญชีคนทั่วไปล็อกอินแยกจากศิลปิน กดติดตามศิลปินและดูเมนูกำลังติดตาม พร้อมปุ่มชุมชนศิลปินที่แสดงเฉพาะศิลปินที่ยืนยันแล้ว">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <script>
-/* เบราว์เซอร์ในแอป (LINE/Facebook/Instagram/TikTok ฯลฯ): Google บล็อกการเข้าสู่ระบบ จึงเด้งไปเบราว์เซอร์จริงให้อัตโนมัติ (ทำครั้งเดียว กันวนลูป) */
-(function(){try{var ua=navigator.userAgent||'';if(!/FBAN|FBAV|FB_IAB|Instagram|Line\/|Messenger|TikTok|musical_ly|Snapchat|Twitter|; wv\)/i.test(ua))return;
-var k='iab_try';if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');var u=location.href;
-if(/Line\//i.test(ua)){if(u.indexOf('openExternalBrowser=')<0){var h=u.split('#'),b=h.shift();location.replace(b+(b.indexOf('?')<0?'?':'&')+'openExternalBrowser=1'+(h.length?'#'+h.join('#'):''))}return}
+/* เบราว์เซอร์ในแอป (LINE/Facebook/Instagram/TikTok ฯลฯ): Google บล็อกการเข้าสู่ระบบ
+   - Android: เด้งไป Chrome อัตโนมัติ (ทำครั้งเดียว กันวนลูป)
+   - iOS: แสดงหน้าต่างให้เลือกเปิดใน Chrome หรือ Safari
+   - ระบบอื่น: คงเดิม */
+(function(){
+var ua=navigator.userAgent||'',u=location.href;
+function lineUrl(){if(u.indexOf('openExternalBrowser=')>=0)return u;var h=u.split('#'),b=h.shift();return b+(b.indexOf('?')<0?'?':'&')+'openExternalBrowser=1'+(h.length?'#'+h.join('#'):'')}
+function iosPicker(){
+var rest=u.replace(/^https?:\/\//i,''),https=/^https:/i.test(u),isLine=/Line\//i.test(ua);
+var chrome=(https?'googlechromes://':'googlechrome://')+rest;
+var safari=isLine?lineUrl():(https?'x-safari-https://':'x-safari-http://')+rest;
+function show(){
+var d=document.createElement('div');d.id='iab-pick';
+d.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;background:rgba(8,6,16,.88);display:flex;align-items:center;justify-content:center;padding:20px;font-family:Prompt,system-ui,-apple-system,sans-serif;color:#f4f1ff';
+var bt='display:block;width:100%;padding:14px;margin-top:10px;border-radius:14px;border:1px solid rgba(255,255,255,.18);font:inherit;font-size:16px;font-weight:600;cursor:pointer;';
+d.innerHTML='<div style="max-width:380px;width:100%;background:#1a1530;border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:22px;text-align:center">'
++'<div style="font-size:20px;font-weight:700;margin-bottom:6px">เปิดในเบราว์เซอร์</div>'
++'<div style="font-size:14px;color:#a9a3c4;line-height:1.5">เบราว์เซอร์ในแอปนี้เข้าสู่ระบบด้วย Google ไม่ได้ เลือกเบราว์เซอร์ที่ต้องการเปิดต่อ</div>'
++'<button id="iab-c" style="'+bt+'background:linear-gradient(120deg,#7c3aed,#ec4899);color:#fff;border:0">เปิดใน Chrome</button>'
++'<button id="iab-s" style="'+bt+'background:rgba(255,255,255,.1);color:#f4f1ff">เปิดใน Safari</button>'
++'<button id="iab-l" style="'+bt+'background:transparent;color:#a9a3c4;font-weight:500;font-size:14px;margin-top:6px">คัดลอกลิงก์</button>'
++'<div id="iab-h" style="display:none;margin-top:10px;font-size:13px;line-height:1.5;color:#f59e0b"></div>'
++'<button id="iab-x" style="background:none;border:0;color:#a9a3c4;font:inherit;font-size:13px;text-decoration:underline;margin-top:14px;cursor:pointer">ใช้ต่อในแอปนี้</button></div>';
+document.body.appendChild(d);
+function hint(msg){setTimeout(function(){if(document.hidden)return;var h=document.getElementById('iab-h');if(h){h.textContent=msg;h.style.display='block'}},1600)}
+document.getElementById('iab-c').onclick=function(){location.href=chrome;hint('ถ้าไม่เด้ง อาจยังไม่ได้ติดตั้ง Chrome หรือแอปนี้บล็อกไว้ ให้กด “คัดลอกลิงก์” แล้วนำไปเปิดเอง')};
+document.getElementById('iab-s').onclick=function(){location.href=safari;hint('ถ้าไม่เด้ง ให้กดปุ่มเมนู (⋯ หรือไอคอนแชร์) ของแอปนี้ แล้วเลือก “เปิดใน Safari”')};
+document.getElementById('iab-l').onclick=function(){var b=this,ok=function(){b.textContent='คัดลอกแล้ว ✓'};
+if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(ok,function(){});
+else{var t=document.createElement('textarea');t.value=u;document.body.appendChild(t);t.select();try{document.execCommand('copy');ok()}catch(e){}t.remove()}};
+document.getElementById('iab-x').onclick=function(){try{sessionStorage.setItem('iab_ios_skip','1')}catch(e){}d.remove()};
+}
+if(document.body)show();else document.addEventListener('DOMContentLoaded',show);
+}
+try{
+var isIOS=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);
+if(isIOS){
+var inApp=!navigator.standalone&&!/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua)&&(/FBAN|FBAV|FB_IAB|Instagram|Line\/|Messenger|TikTok|musical_ly|Snapchat|Twitter|MicroMessenger/i.test(ua)||!/Safari\//i.test(ua));
+if(inApp&&!sessionStorage.getItem('iab_ios_skip'))iosPicker();
+return}
+/* ส่วนเดิม (Android/อื่นๆ) */
+if(!/FBAN|FBAV|FB_IAB|Instagram|Line\/|Messenger|TikTok|musical_ly|Snapchat|Twitter|; wv\)/i.test(ua))return;
+var k='iab_try';if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
+if(/Line\//i.test(ua)){if(u.indexOf('openExternalBrowser=')<0)location.replace(lineUrl());return}
 if(/Android/i.test(ua)&&!/MicroMessenger/i.test(ua)){location.replace('intent://'+location.host+location.pathname+location.search+location.hash+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(u)+';end')}
-}catch(e){}})();
+}catch(e){}
+})();
 </script>
 <meta name="theme-color" content="#0e0b16"><meta name="color-scheme" content="dark light"><meta name="format-detection" content="telephone=no">
 <script>
