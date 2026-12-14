@@ -42,10 +42,13 @@ function ready(f){if(document.body)f();else document.addEventListener('DOMConten
 var tried=false;try{tried=!!sessionStorage.getItem('iab_ios_try');sessionStorage.setItem('iab_ios_try','1')}catch(e){}
 if(tried){ready(show);return}
 /* เด้งเข้า Safari โดยตรง: LINE -> เบราว์เซอร์เริ่มต้น, อื่นๆ -> x-safari-https ไม่สำเร็จค่อยแสดงตัวเลือก */
-if(isLine){location.replace(lineUrl());setTimeout(function(){if(!document.hidden)ready(show)},2500);return}
+var de=document.documentElement;de.style.visibility='hidden';/* ซ่อนหน้าเว็บทันที ไม่ให้เห็นในแอป */
+function showFb(){de.style.visibility='';show()}
+if(isLine){location.replace(lineUrl());setTimeout(function(){if(!document.hidden)ready(showFb)},2500);return}
 var left=false;function gone(){left=true}
 document.addEventListener('visibilitychange',function(){if(document.hidden)gone()});window.addEventListener('pagehide',gone);
-ready(function(){location.href=safari;setTimeout(function(){if(left||document.hidden)return;show()},1800)});
+location.href=safari;/* สั่งเปลี่ยนเส้นทางไป Safari ทันทีที่โหลด ไม่รอหน้าเว็บ */
+setTimeout(function(){if(left||document.hidden)return;ready(showFb)},1800);
 }
 try{
 var isIOS=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);
