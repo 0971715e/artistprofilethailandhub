@@ -20,19 +20,19 @@ var safari=isLine?lineUrl():(https?'x-safari-https://':'x-safari-http://')+rest;
 function show(){
 var d=document.createElement('div');d.id='iab-pick';
 d.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;background:rgba(8,6,16,.88);display:flex;align-items:center;justify-content:center;padding:20px;font-family:Prompt,system-ui,-apple-system,sans-serif;color:#f4f1ff';
-var bt='display:block;width:100%;padding:14px;margin-top:10px;border-radius:14px;border:1px solid rgba(255,255,255,.18);font:inherit;font-size:16px;font-weight:600;cursor:pointer;';
+var bt='-webkit-tap-highlight-color:rgba(255,255,255,.2);touch-action:manipulation;-webkit-user-select:none;display:block;width:100%;padding:14px;margin-top:10px;border-radius:14px;border:1px solid rgba(255,255,255,.18);font:inherit;font-size:16px;font-weight:600;cursor:pointer;';
 d.innerHTML='<div style="max-width:380px;width:100%;background:#1a1530;border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:22px;text-align:center">'
 +'<div style="font-size:20px;font-weight:700;margin-bottom:6px">เปิดในเบราว์เซอร์</div>'
 +'<div style="font-size:14px;color:#a9a3c4;line-height:1.5">เบราว์เซอร์ในแอปนี้เข้าสู่ระบบด้วย Google ไม่ได้ เลือกเบราว์เซอร์ที่ต้องการเปิดต่อ</div>'
-+'<button id="iab-c" style="'+bt+'background:linear-gradient(120deg,#7c3aed,#ec4899);color:#fff;border:0">เปิดใน Chrome</button>'
-+'<button id="iab-s" style="'+bt+'background:rgba(255,255,255,.1);color:#f4f1ff">เปิดใน Safari</button>'
++'<a id="iab-c" href="'+chrome+'" style="'+bt+'text-decoration:none;box-sizing:border-box;background:linear-gradient(120deg,#7c3aed,#ec4899);color:#fff;border:0">เปิดใน Chrome</a>'
++'<a id="iab-s" href="'+safari+'" style="'+bt+'text-decoration:none;box-sizing:border-box;background:rgba(255,255,255,.1);color:#f4f1ff">เปิดใน Safari</a>'
 +'<button id="iab-l" style="'+bt+'background:transparent;color:#a9a3c4;font-weight:500;font-size:14px;margin-top:6px">คัดลอกลิงก์</button>'
 +'<div id="iab-h" style="display:none;margin-top:10px;font-size:13px;line-height:1.5;color:#f59e0b"></div>'
 +'<button id="iab-x" style="background:none;border:0;color:#a9a3c4;font:inherit;font-size:13px;text-decoration:underline;margin-top:14px;cursor:pointer">ใช้ต่อในแอปนี้</button></div>';
 document.body.appendChild(d);
 function hint(msg){setTimeout(function(){if(document.hidden)return;var h=document.getElementById('iab-h');if(h){h.textContent=msg;h.style.display='block'}},1600)}
-document.getElementById('iab-c').onclick=function(){location.href=chrome;hint('ถ้าไม่เด้ง อาจยังไม่ได้ติดตั้ง Chrome หรือแอปนี้บล็อกไว้ ให้กด “คัดลอกลิงก์” แล้วนำไปเปิดเอง')};
-document.getElementById('iab-s').onclick=function(){location.href=safari;hint('ถ้าไม่เด้ง ให้กดปุ่มเมนู (⋯ หรือไอคอนแชร์) ของแอปนี้ แล้วเลือก “เปิดใน Safari”')};
+document.getElementById('iab-c').onclick=function(){hint('ถ้าไม่เด้ง อาจยังไม่ได้ติดตั้ง Chrome หรือแอปนี้บล็อกไว้ ให้กด “คัดลอกลิงก์” แล้วนำไปเปิดเอง')};
+document.getElementById('iab-s').onclick=function(){hint('ถ้าไม่เด้ง ให้กดปุ่มเมนู (⋯ หรือไอคอนแชร์) ของแอปนี้ แล้วเลือก “เปิดใน Safari”')};
 document.getElementById('iab-l').onclick=function(){var b=this,ok=function(){b.textContent='คัดลอกแล้ว ✓'};
 if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(ok,function(){});
 else{var t=document.createElement('textarea');t.value=u;document.body.appendChild(t);t.select();try{document.execCommand('copy');ok()}catch(e){}t.remove()}};
