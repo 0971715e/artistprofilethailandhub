@@ -851,7 +851,7 @@ return`<h2 class="t" style="margin-top:32px">👥 ผู้ดูแลระบ
 
 /* ---------- login ---------- */
 async function derive(e,p,y){const enc=new TextEncoder(),k=await crypto.subtle.importKey('raw',enc.encode(e.trim().toLowerCase()+'|'+p.trim()+'|'+y.trim()),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(CRED.salt),iterations:CRED.it,hash:'SHA-256'},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-function showLogin(){const el=$('#login');el.hidden=false;el.innerHTML=`<div class="card"><h1>🛡 เข้าสู่ระบบหลังบ้าน</h1><p class="note">เฉพาะผู้ดูแลที่ได้รับอนุญาตเท่านั้น</p><label>อีเมล</label><input id="lg-e" type="email" autocomplete="username"><label>รหัสผ่าน</label><input id="lg-p" type="password" autocomplete="current-password"><label>YouTube Channel ID (เฉพาะบัญชีเจ้าของเดิม)</label><input id="lg-y" placeholder="UC… (ทีมงานไม่ต้องกรอก)" autocomplete="off"><p class="err" id="lg-err" role="alert"></p><div class="row" style="margin-top:6px"><button class="btn ghost" id="lg-back">กลับหน้าเว็บ</button><button class="btn" id="lg-go">เข้าสู่ระบบ</button></div></div>`;setTimeout(()=>$('#lg-e')&&$('#lg-e').focus(),50)}
+function showLogin(){if(!AUTHED&&!admOK())return;const el=$('#login');el.hidden=false;el.innerHTML=`<div class="card"><h1>🛡 เข้าสู่ระบบหลังบ้าน</h1><p class="note">เฉพาะผู้ดูแลที่ได้รับอนุญาตเท่านั้น</p><label>อีเมล</label><input id="lg-e" type="email" autocomplete="username"><label>รหัสผ่าน</label><input id="lg-p" type="password" autocomplete="current-password"><label>YouTube Channel ID (เฉพาะบัญชีเจ้าของเดิม)</label><input id="lg-y" placeholder="UC… (ทีมงานไม่ต้องกรอก)" autocomplete="off"><p class="err" id="lg-err" role="alert"></p><div class="row" style="margin-top:6px"><button class="btn ghost" id="lg-back">กลับหน้าเว็บ</button><button class="btn" id="lg-go">เข้าสู่ระบบ</button></div></div>`;setTimeout(()=>$('#lg-e')&&$('#lg-e').focus(),50)}
 async function doLogin(){const err=$('#lg-err'),now=Date.now();if(now<LOCK){err.textContent='ลองผิดหลายครั้ง รออีก '+Math.ceil((LOCK-now)/1000)+' วินาที';return}
 if(!(window.crypto&&crypto.subtle)){err.textContent='เบราว์เซอร์นี้ไม่รองรับการตรวจสอบสิทธิ์';return}
 const e=$('#lg-e').value.trim().toLowerCase(),p=$('#lg-p').value,y=$('#lg-y').value.trim();if(!e||!p){err.textContent='กรอกอีเมลและรหัสผ่าน';return}if(e===OWNER0&&!y){err.textContent='บัญชีเจ้าของต้องกรอก YouTube Channel ID ด้วย';return}
@@ -1050,7 +1050,7 @@ document.addEventListener('input',e=>{const g=e.target.dataset&&e.target.dataset
 if(e.target.id==='tq'){TQ=e.target.value;conRender()}if(e.target.id==='vq'){VQ=e.target.value;conRender()}if(e.target.id==='dxq'){DXQ=e.target.value;conRender()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&['lg-e','lg-p','lg-y'].includes(e.target.id))doLogin();if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&['aq','gq'].includes(e.target.id))aiSend(e.target.id);if(e.key==='Escape'&&AUTHED&&!$('#con').hidden&&!$('#em').classList.contains('open'))closeConsole()});
 if(LAND)setTimeout(()=>{try{if(!ME&&!$('#em').classList.contains('open'))openMember(location.hash==='#signup'?'signup':'login')}catch(e){}},7000);
-if(WANT){if(!tryRestore())showLogin()}
+if(WANT){fbReady.then(async()=>{const t0=Date.now();while(!AUTHED&&!admOK()&&Date.now()-t0<4000)await new Promise(r=>setTimeout(r,200));if(AUTHED)return;if(!admOK()){location.replace('/');return}if(!tryRestore())showLogin()})}
 
 </script>
 </body>
