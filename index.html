@@ -854,12 +854,15 @@ function aiApply(i){if(!isOwner())return;const m=CHAT[i];if(!m||m.s!=='pending')
 const q=(CHAT[i-1]||{}).t||'';const e=commit('สั่งงาน: '+shortT(q,60),'ai');if(e)m.eid=e.id;else{m.s='none';m.t+='\n(ไม่มีอะไรเปลี่ยนแปลง)'}HT&&clearTimeout(HT);BASE=snap();render();conRender();AIP=DB?1:0;toast('ทำตามคำสั่งแล้ว '+n+' รายการ'+(DB?' · กำลังส่งถึงทุกคน':' · ออฟไลน์ เห็นเฉพาะในเครื่องนี้'))}
 
 /* ---------- tickets ---------- */
-function openTicket(){if(!DB||!ME)return toast('ต้องเข้าสู่ระบบ Claude ก่อนจึงจะเปิด Ticket ได้');
+function openTicket(){
 $('#emb').innerHTML=`<h2>🎫 ติดต่อแอดมินดูแลระบบเว็บไซต์</h2><label>ชื่อของคุณ</label><input id="tk-n" maxlength="60"><label>ช่องทางติดต่อกลับ (อีเมล / LINE / IG)</label><input id="tk-c" maxlength="100"><label>หัวข้อ</label><select id="tk-k"><option>แจ้งปัญหาเว็บไซต์</option><option>สอบถามระบบ</option><option>เรื่องการยืนยันตัวตน</option><option>ขอสิทธิ์ใช้งาน</option><option>อื่นๆ</option></select><label>ข้อความ</label><textarea id="tk-m" rows="4" maxlength="1000"></textarea><input id="tk-hp" style="position:absolute;left:-9999px" tabindex="-1" autocomplete="off" aria-hidden="true"><div class="row" style="margin-top:14px"><button class="btn ghost" id="mc">ยกเลิก</button><button class="btn" id="tk-send">ส่ง Ticket</button></div>`;$('#em').classList.add('open')}
 async function sendTicket(){if($('#tk-hp').value)return;const n=$('#tk-n').value.trim(),c=$('#tk-c').value.trim(),m=$('#tk-m').value.trim();if(!n||!c||m.length<5)return toast('กรอกชื่อ ช่องทางติดต่อ และข้อความให้ครบ');
 if(Date.now()-LASTTK<30000)return toast('ส่งถี่เกินไป รอสักครู่');const id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-try{const ref=DB.doc('inbox/'+ME),sn=await ref.get(),old=sn.exists&&Array.isArray(sn.data().list)?sn.data().list:[];await ref.set({list:[...old,{id,name:n,contact:c,cat:$('#tk-k').value,msg:m,at:Date.now()}].slice(-20)});LASTTK=Date.now();mailTicket(id,n,c,$('#tk-k').value,m);
-$('#emb').innerHTML=`<h2>ส่งแล้ว ✓</h2><p class="note">หมายเลข Ticket ของคุณ: <b>#${esc(id.slice(-6).toUpperCase())}</b><br>แอดมินจะติดต่อกลับผ่านช่องทางที่ให้ไว้</p><button class="btn ghost" id="mc" style="width:100%">ปิด</button>`}catch(e){toast('ส่งไม่สำเร็จ: ต้องเข้าสู่ระบบด้วยอีเมลเจ้าของเว็บ จากเจ้าของเว็บ')}}
+const k=$('#tk-k').value;let saved=false;
+mailTicket(id,n,c,k,m);/* ส่งอีเมลก่อน ไม่ขึ้นกับฐานข้อมูล/การล็อกอิน — ใครก็ส่งได้ */
+try{if(DB){let uid=ME;if(!uid){try{uid=localStorage.getItem('tk_anon')||''}catch(e){}if(!uid){uid='anon_'+rnd(14);try{localStorage.setItem('tk_anon',uid)}catch(e){}}}const ref=DB.doc('inbox/'+uid),sn=await ref.get(),old=sn.exists&&Array.isArray(sn.data().list)?sn.data().list:[];await ref.set({list:[...old,{id,name:n,contact:c,cat:k,msg:m,at:Date.now()}].slice(-20)});saved=true}}catch(e){console.error(e)}
+if(!saved&&!CFG.mailUrl)return toast('ส่งไม่สำเร็จ ลองใหม่อีกครั้ง');LASTTK=Date.now();
+$('#emb').innerHTML=`<h2>ส่งแล้ว ✓</h2><p class="note">หมายเลข Ticket ของคุณ: <b>#${esc(id.slice(-6).toUpperCase())}</b><br>แอดมินจะติดต่อกลับผ่านช่องทางที่ให้ไว้</p><button class="btn ghost" id="mc" style="width:100%">ปิด</button>`}
 function tUpd(id,patch,msg){if(!DB)return;if(!can('ticket'))return toast('ไม่มีสิทธิ์ตำแหน่ง Ticket');DB.doc('tickets/'+id).update(patch).then(()=>msg&&toast(msg),()=>toast('บันทึกไม่สำเร็จ'))}
 
 /* ---------- console ---------- */
