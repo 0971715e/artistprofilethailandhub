@@ -186,7 +186,7 @@ var MROUTE=(/^[a-z0-9_]{3,20}$/.test(MPATH[0])&&MPATH[0]!=='index'&&(MPATH.lengt
 var LAND=!MROUTE&&location.hash!=='#admin';/* หน้าแรก = สมัคร/เข้าสู่ระบบเท่านั้น (หลังบ้านเข้าที่ /#admin) */
 var MMAIN=!!MROUTE&&MPATH.length===2;/* /username/main = หน้าจัดการ เข้าได้เฉพาะเจ้าของบัญชี Google */
 var RES=['admin','api','index','login','logout','members','member','site','verified','requests','inbox','tickets','usernames','publicprofiles','www','app','static','assets','root','support','help','zxynt'];/* ต้องตรงกับ reserved() ใน firestore.rules — เฉพาะเจ้าของเว็บที่จองชื่อเหล่านี้ได้ */
-if(MROUTE)document.head.insertAdjacentHTML('beforeend','<style>'+(MMAIN?'#adm,#vreset':'#ed,#set,#adm,#vreset,#thm,#mem')+'{display:none!important}</style>');
+if(MROUTE)document.head.insertAdjacentHTML('beforeend','<style>'+(MMAIN?'#vreset':'#ed,#set,#vreset,#thm,#mem')+'{display:none!important}</style>');
 /* ===== ตัวแทนระบบ: Firebase (Google login + ฐานข้อมูล + อัปโหลด) และ Claude ผ่าน proxy ===== */
 const CFG=window.APP_CONFIG||{};let FB=null,FBU=null,FBDB=null,FBST=null;
 const fbReady=(async()=>{try{const c=CFG.firebase;if(!c||!c.projectId||!window.firebase)return;firebase.initializeApp(c);FB=firebase;FBDB=firebase.firestore();try{FBST=firebase.storage()}catch(e){}
@@ -352,7 +352,7 @@ $('#app').innerHTML=`${editing?'<p class="tip">โหมดแก้ไข: แ�
 <div class="card" ${show(S.socials)}><h2>ติดตามฉัน</h2><div class="socials">${S.socials.map((s,i)=>{const x=PL[s.p]||PL.web;const h=/^https?:/.test(s.u)?s.u:x.u+s.u.replace(/^@/,'');return `<a class="soc" href="${esc(h)}" target="_blank" rel="noopener">${logo(s.p)}${esc(s.u.replace(/^https?:\/\/(www\.)?/,''))}${X('socials',i)}</a>`}).join('')}</div>${add('socials','เพิ่มลิงก์โซเชียล')}</div>
 <div class="card" ${show(S.info)}><h2>ข้อมูล</h2><div class="info">${S.info.map((x,i)=>`<div class="inf"><small>${esc(x.k)}</small>${esc(x.v)}${X('info',i)}</div>`).join('')}</div>${add('info','เพิ่มข้อมูล')}</div>
 ${(S.blocks||[]).map((b,i)=>`<div class="card"><h2>${esc(b.title)}</h2><p class="bio">${esc(b.body)}</p><button class="x" data-del="blocks:${i}" aria-label="ลบ">×</button></div>`).join('')}
-<div class="card" ${show(S.works)}><h2>ผลงาน</h2><div class="gal">${S.works.map((w,i)=>`<div class="work" style="${w.img?`background-image:url('${w.img}')`:''}"><span>${esc(w.t)}${Object.keys(w.links||{}).length?' ♪':''}</span>${X('works',i)}</div>`).join('')}</div>${add('works','เพิ่มผลงาน')}</div><div id="dirwrap"></div><div class="card"><h2>ติดต่อแอดมินดูแลระบบเว็บไซต์</h2><p class="note">พบปัญหา มีคำถาม หรือต้องการความช่วยเหลือเรื่องระบบเว็บไซต์ ส่งข้อความถึงแอดมินได้ที่นี่</p><button class="btn" id="tk-open">🎫 ติดต่อแอดมิน</button></div>${AUTHED||MROUTE?'':'<p style="text-align:center;margin:24px 0 0"><button class="btn ghost" id="adm-login" style="font-size:12px;padding:7px 14px">🛡 ผู้ดูแลระบบ</button></p>'}`;if(typeof renderDir==='function')renderDir();
+<div class="card" ${show(S.works)}><h2>ผลงาน</h2><div class="gal">${S.works.map((w,i)=>`<div class="work" style="${w.img?`background-image:url('${w.img}')`:''}"><span>${esc(w.t)}${Object.keys(w.links||{}).length?' ♪':''}</span>${X('works',i)}</div>`).join('')}</div>${add('works','เพิ่มผลงาน')}</div><div id="dirwrap"></div><div class="card"><h2>ติดต่อแอดมินดูแลระบบเว็บไซต์</h2><p class="note">พบปัญหา มีคำถาม หรือต้องการความช่วยเหลือเรื่องระบบเว็บไซต์ ส่งข้อความถึงแอดมินได้ที่นี่</p><button class="btn" id="tk-open">🎫 ติดต่อแอดมิน</button></div>${AUTHED||MROUTE?'':'<p id="adm-wrap"'+(admOK()?'':' hidden')+' style="text-align:center;margin:24px 0 0"><button class="btn ghost" id="adm-login" style="font-size:12px;padding:7px 14px">🛡 ผู้ดูแลระบบ</button></p>'}`;if(typeof renderDir==='function')renderDir();
 if(!noPanel)renderPanel();
 }
 function renderPanel(){const v=isVer(),ST={glass:'กระจกใส',solid:'ทึบเรียบ',neon:'นีออน',soft:'นุ่มโค้งมน',minimal:'มินิมอล'};
@@ -384,7 +384,9 @@ document.addEventListener('click',e=>{const w=e.target.closest('.work');if(w&&!e
 $('#em').addEventListener('click',e=>{if(e.target.id==='em'){EI=null;$('#em').classList.remove('open')}});
 let ME=null,REQ={},VER={},MEMB={},MODE='',MC=[],MYM=null,MP={st:'loading'};
 function isVer(){if(MROUTE)return !!VER[S.oid];return S.ver==='verified'||!!(S.oid&&typeof VER!=='undefined'&&VER[S.oid])}
-function syncFab(){$('.fab').hidden=false;$('#adm').hidden=!ADMIN;$('#mem').hidden=false;$('#ed').textContent=editing?'👁 ดูตัวอย่าง':(ADMIN?'✎ กลับไปแก้ไข':'✎ แก้ไขหน้านี้');let lv=false;try{lv=!ADMIN&&!AUTHED&&!!localStorage.getItem('artist_vis')}catch(e){}$('#vreset').hidden=!lv}
+function admEmail(){try{if(FBU&&FBU.email&&FBU.emailVerified!==false)return String(FBU.email).toLowerCase();if(!FB&&GU&&GU.email)return String(GU.email).toLowerCase()}catch(e){}return''}
+function admOK(){try{if(AUTHED)return true;const e=admEmail();if(!e)return false;if(e==='zxyntofficial@gmail.com'||e===String((window.APP_CONFIG||{}).ownerEmail||'').toLowerCase())return true;if(typeof STAFF!=='undefined'&&STAFF){if(STAFF.owner&&e===STAFF.owner)return true;if(Array.isArray(STAFF.list)&&STAFF.list.some(x=>x&&x.email===e))return true}}catch(x){}return false}
+function syncFab(){$('.fab').hidden=false;const ao=admOK();$('#adm').hidden=!ao;const aw=$('#adm-wrap');if(aw)aw.hidden=!ao||AUTHED;$('#mem').hidden=false;$('#ed').textContent=editing?'👁 ดูตัวอย่าง':(ADMIN?'✎ กลับไปแก้ไข':'✎ แก้ไขหน้านี้');let lv=false;try{lv=!ADMIN&&!AUTHED&&!!localStorage.getItem('artist_vis')}catch(e){}$('#vreset').hidden=!lv}
 function renderDir(){const w=$('#dirwrap');if(!w)return;const ids=Object.keys(MEMB).filter(id=>MEMB[id]&&MEMB[id].name);
 w.innerHTML=ids.length?`<div class="card"><h2>ชุมชนศิลปิน</h2><div class="info">${ids.map(id=>{const m=MEMB[id],vf=!!VER[id],cs=vf&&Array.isArray(m.cats)?m.cats.filter(c=>CATS.includes(c)):[];return `<div class="inf"><b style="display:flex;align-items:center;gap:6px">${esc(m.name)}${vf?BADGE:''}${m.main?'<span class="chip" style="font-size:11px;padding:2px 10px;letter-spacing:.5px">MAIN</span>':''}</b>${m.u?`<a href="/${esc(m.u)}" style="color:var(--c2);font-size:12px;text-decoration:none">@${esc(m.u)}</a>`:''}<small>${esc(m.bio||'')}</small>${cs.length?`<div class="chips" style="margin-top:6px">${cs.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}</div>`}).join('')}</div></div>`:''}
 const GCID=(window.APP_CONFIG||{}).googleClientId||'';/* ใส่ Google OAuth Client ID ที่นี่ เช่น 1234-abc.apps.googleusercontent.com */
@@ -456,13 +458,13 @@ DB.collection('publicProfiles').where('isPublic','==',true).onSnapshot(s=>{const
 if(ME&&FBU&&FBU.uid===ME)DB.doc('members/'+ME).onSnapshot(s=>{MYM=s.exists?s.data():null},()=>{});
 COLF=col;if(AUTHED)subAdmin();else if(ME)DB.doc('requests/'+ME).onSnapshot(s=>{if(AUTHED)return;REQ=s.exists?{[ME]:s.data()}:{}},()=>{})}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const i=t.id,d=t.dataset;
-if(i==='mem')openMember();else if(d.am)openMember(d.am);else if(i==='glo')gOut();else if(i==='adm'){AUTHED?openConsole('home'):showLogin()}else if(i==='mreq')memReq();else if(i==='msave')memSave();
+if(i==='mem')openMember();else if(d.am)openMember(d.am);else if(i==='glo')gOut();else if(i==='adm'){if(AUTHED)openConsole('home');else if(MROUTE||LAND)location.href='/#admin';else showLogin()}else if(i==='mreq')memReq();else if(i==='msave')memSave();
 else if(d.mc){MC=MC.includes(d.mc)?MC.filter(x=>x!==d.mc):[...MC,d.mc];t.classList.toggle('on')}
 else if(d.ap)admAct(d.ap,'approve');else if(d.rj)admAct(d.rj,'reject');else if(d.rv)admAct(d.rv,'revoke')});
 syncFab();addEventListener('hashchange',()=>location.reload());
 render();
 (async()=>{try{
-const u=await claude.use('user');try{if(!MROUTE&&!LAND&&u&&(await u.canEdit())===true){EDITOR=true;if(!ADMIN){ADMIN=true;editing=true;BASE=snap();syncFab();render()}}}catch(e){}
+const u=await claude.use('user');try{syncFab()}catch(e){}try{if(!MROUTE&&!LAND&&u&&(await u.canEdit())===true){EDITOR=true;if(!ADMIN){ADMIN=true;editing=true;BASE=snap();syncFab();render()}}}catch(e){}
 if(FBU)GU={sub:FBU.uid,name:FBU.displayName||'',email:FBU.email||''};DB=await claude.use('db');AS=await claude.use('assets');initMem(u).then(async()=>{if(await finishAuth())return;if(LAND)return landGo();const h=location.hash;if(h==='#signup'||h==='#login'){history.replaceState(null,'','/');openMember(h==='#signup'?'signup':'login')}});staffSub();if(MROUTE)loadMember();
 if(DB&&!MROUTE&&!LAND)DB.doc('site/profile').onSnapshot(s=>{
 if(Date.now()-LW<3000)return;
@@ -519,7 +521,7 @@ const s=$('#mus'),pl=$('#mup');if(pl)pl.textContent=v||'username';clearTimeout(U
 if(v.length<3){s.textContent='· อย่างน้อย 3 ตัว';return}if(!ownerUser()&&RES.includes(v)){s.textContent='· ✗ ชื่อนี้สงวนไว้';return}if(!DB)return;
 s.textContent='· กำลังตรวจสอบ…';UT=setTimeout(async()=>{try{const x=await DB.doc('usernames/'+v).get();if(i.value!==v)return;s.textContent=x.exists&&x.data().uid!==ME?'· ✗ มีคนใช้แล้ว':'· ✓ ใช้ชื่อนี้ได้'}catch(er){s.textContent='· ตรวจสอบไม่ได้ตอนนี้'}},400)});
 
-/* ===== BACKOFFICE =====
+/* ===== BACKOFFICE ===== */
 var CRED={salt:'zxyn-artist-profile-v1',it:150000,h:'dbc99bfb41813fffa1a56342760f5d5e00166a9a2741c8758daf9ffcc2618b14'};
 var TRK=['dmode','css','pcss','fx','blocks','gfx','name','handle','bio','avatar','banner','c','st','socials','info','videos','works','cats','ver'];
 var KL={dmode:'โหมดเริ่มต้น',css:'CSS กำหนดเอง',pcss:'พื้นหลังทั้งหน้า',fx:'เอฟเฟกต์เคลื่อนไหว',blocks:'ส่วนเนื้อหาเพิ่มเติม',gfx:'กราฟิก',name:'ชื่อ',handle:'แฮนเดิล',bio:'แนะนำตัว',avatar:'รูปโปรไฟล์',banner:'แบนเนอร์',c:'สีธีม',st:'สไตล์ UI',socials:'ลิงก์โซเชียล',info:'ข้อมูล',videos:'วิดีโอ',works:'ผลงาน',cats:'หมวดหมู่',ver:'การยืนยัน'};
@@ -547,7 +549,7 @@ function applyRole(){if(!AUTHED)return;const c=calcRole(),s=findStaff(ME_EMAIL);
 const was=ROLE;ROLE=c.r;MYROLES=c.roles;if(was!==ROLE){ADMIN=ROLE==='owner'||EDITOR;editing=ADMIN;BASE=snap();$('#panel').classList.remove('open');syncFab();render()}
 syncInbox();conRefresh()}
 function arm(k){if(ARM===k){ARM='';return true}ARM=k;toast('กดปุ่มอีกครั้งเพื่อยืนยัน');setTimeout(()=>{if(ARM===k){ARM='';conRefresh()}},4000);conRender();return false}
-function staffSub(){if(!DB)return;DB.doc('site/staff').onSnapshot(s=>{if(!s.exists||Date.now()-SLW<2500)return;try{STAFF=cleanStaff(JSON.parse(s.data().json));try{localStorage.setItem('artist_staff',JSON.stringify(STAFF))}catch(e){}}catch(e){return}if(AUTHED)applyRole();else if(WANT)tryRestore()},()=>{})}
+function staffSub(){if(!DB)return;DB.doc('site/staff').onSnapshot(s=>{if(!s.exists||Date.now()-SLW<2500)return;try{STAFF=cleanStaff(JSON.parse(s.data().json));try{localStorage.setItem('artist_staff',JSON.stringify(STAFF))}catch(e){}}catch(e){return}if(AUTHED)applyRole();else if(WANT)tryRestore();syncFab()},()=>{})}
 function tryRestore(){if(AUTHED)return false;let x=null;try{x=JSON.parse(sessionStorage.getItem('adm_sess')||'null')}catch(e){}if(!x||!x.e||!x.h)return false;const e=String(x.e).toLowerCase();let ok=false;if(e===OWNER0)ok=x.h===CRED.h;else{const t=findStaff(e);ok=!!(t&&t.h&&t.h===x.h)}return ok?unlock({e,h:x.h}):false}
 async function addStaff(){if(!isOwner())return;const n=$('#sf-n').value.trim(),e=$('#sf-e').value.trim().toLowerCase(),p=$('#sf-p').value.trim();
 if(!/^\S+@\S+\.\S+$/.test(e))return toast('อีเมลไม่ถูกต้อง');if(e===STAFF.owner||findStaff(e))return toast('อีเมลนี้อยู่ในทีมแล้ว');if(p.length<8)return toast('รหัสผ่านชั่วคราวต้องยาวอย่างน้อย 8 ตัว');if(!NEWR.length)return toast('เลือกตำแหน่งอย่างน้อย 1 ตำแหน่ง');if(STAFF.list.length>=60)return toast('ทีมเต็มแล้ว (สูงสุด 60 คน)');if(!(window.crypto&&crypto.subtle))return toast('เบราว์เซอร์ไม่รองรับการเข้ารหัส');
