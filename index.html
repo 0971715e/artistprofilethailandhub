@@ -159,7 +159,11 @@ if(MROUTE)document.head.insertAdjacentHTML('beforeend','<style>'+(MMAIN?'#adm,#v
 /* ===== ตัวแทนระบบ: Firebase (Google login + ฐานข้อมูล + อัปโหลด) และ Claude ผ่าน proxy ===== */
 const CFG=window.APP_CONFIG||{};let FB=null,FBU=null,FBDB=null,FBST=null;
 const fbReady=(async()=>{try{const c=CFG.firebase;if(!c||!c.projectId||!window.firebase)return;firebase.initializeApp(c);FB=firebase;FBDB=firebase.firestore();try{FBST=firebase.storage()}catch(e){}
-FBU=await new Promise(res=>{const un=firebase.auth().onAuthStateChanged(u=>{un();res(u)})})}catch(e){FB=null;FBDB=null}})();
+/* เซสชันแบบแท็บเดียว: ปิดแท็บ = ออกจากระบบ ต้องเข้าสู่ระบบใหม่ */
+try{await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION)}catch(e){}
+FBU=await new Promise(res=>{const un=firebase.auth().onAuthStateChanged(u=>{un();res(u)})});
+/* บัญชีที่ค้างจากเซสชันเก่า (ไม่ได้เข้าสู่ระบบในแท็บนี้) ให้ออกจากระบบ */
+try{if(FBU&&!sessionStorage.getItem('fb_sess')){await firebase.auth().signOut();FBU=null}}catch(e){}}catch(e){FB=null;FBDB=null}})();
 function ownerUser(){return !!(FBU&&FBU.email&&FBU.emailVerified!==false&&FBU.email.toLowerCase()===String(CFG.ownerEmail||'').toLowerCase())}
 function makeSample(){const call=async(input,o,json)=>{o=o||{};const tok=await FBU.getIdToken();const r=await fetch(CFG.claudeProxy,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify({input,tier:o.modelTier||'default',json:!!json}),signal:o.signal});if(!r.ok){const e=new Error('claude '+r.status);e.code=r.status===429?'rate_limited':r.status===403?'not_granted':'error';throw e}const j=await r.json(),t=String(j.text||'');if(o.onText)o.onText({text:t,delta:t});return{text:t,truncated:!!j.truncated}};
 const f=(i,o)=>call(i,o,false);f.json=async(i,o)=>{const r=await call(i,o,true),t=r.text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g,'').trim();try{return JSON.parse(t)}catch(e){const m=t.match(/[\[{][\s\S]*[\]}]/);return JSON.parse(m[0])}};f.limits=async()=>({images:false});return f}
@@ -352,15 +356,30 @@ const GCID=(window.APP_CONFIG||{}).googleClientId||'';/* ใส่ Google OAuth 
 let GU=null;
 function gDecode(t){const p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(escape(atob(p+'='.repeat((4-p.length%4)%4)))))}
 function gOkLocal(r){try{const c=gDecode(r.credential);if(!c.sub)throw 0;GU={sub:c.sub,name:c.name||'',email:c.email||''};ME='g_'+c.sub;try{localStorage.setItem('g_user',JSON.stringify(GU))}catch(e){}syncFab();if(DB)DB.doc('requests/'+ME).onSnapshot(x=>{if(!AUTHED)REQ=x.exists?{[ME]:x.data()}:{}},()=>{});openMember();toast('เข้าสู่ระบบแล้ว')}catch(e){toast('เข้าสู่ระบบด้วย Google ไม่สำเร็จ')}}
-function gOk(r){if(!FB){return gOkLocal(r)}try{FB.auth().signInWithCredential(FB.auth.GoogleAuthProvider.credential(r.credential)).then(()=>location.reload()).catch(()=>toast('เข้าสู่ระบบด้วย Google ไม่สำเร็จ'))}catch(e){toast('เข้าสู่ระบบด้วย Google ไม่สำเร็จ')}}
-function gInit(){const b=$('#gbtn');if(!b)return;if(!GCID){b.innerHTML='<span class="note">ยังไม่ได้ตั้งค่า Google Client ID</span>';return}
-const go=()=>{try{google.accounts.id.initialize({client_id:GCID,callback:gOk});google.accounts.id.renderButton(b,{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'th'})}catch(e){b.innerHTML='<span class="note">โหลดปุ่ม Google ไม่สำเร็จ</span>'}};
+var AUTHM='login',SUMODE=false;/* AUTHM = โหมดที่เลือกในหน้าต่างสมาชิก: login | signup */
+function authFail(){try{sessionStorage.removeItem('auth_mode')}catch(e){}toast('เข้าสู่ระบบด้วย Google ไม่สำเร็จ')}
+function gOk(r){if(!FB){return gOkLocal(r)}try{sessionStorage.setItem('fb_sess','1');sessionStorage.setItem('auth_mode',AUTHM)}catch(e){}try{FB.auth().signInWithCredential(FB.auth.GoogleAuthProvider.credential(r.credential)).then(()=>location.reload()).catch(authFail)}catch(e){authFail()}}
+function gInit(m){const b=$('#gbtn');if(!b)return;if(!GCID){b.innerHTML='<span class="note">ยังไม่ได้ตั้งค่า Google Client ID</span>';return}
+const go=()=>{try{google.accounts.id.initialize({client_id:GCID,callback:gOk});google.accounts.id.renderButton(b,{theme:'outline',size:'large',text:m==='signup'?'signup_with':'signin_with',shape:'pill',locale:'th'})}catch(e){b.innerHTML='<span class="note">โหลดปุ่ม Google ไม่สำเร็จ</span>'}};
 if(window.google&&google.accounts)return go();const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=go;sc.onerror=()=>{b.innerHTML='<span class="note">เชื่อมต่อ Google ไม่ได้</span>'};document.head.appendChild(sc)}
-function gOut(){if(FB){FB.auth().signOut().then(()=>location.reload());return}GU=null;ME=null;REQ={};try{localStorage.removeItem('g_user');window.google&&google.accounts&&google.accounts.id.disableAutoSelect()}catch(e){}syncFab();$('#em').classList.remove('open');toast('ออกจากระบบแล้ว')}
-function openMember(){MODE='mem';if(!ME){$('#emb').innerHTML='<h2>สมาชิก</h2><div class="status">🔒 โปรดสมัครบัญชีหรือเข้าสู่ระบบ</div><p class="note">ระบบยืนยันตัวตนเปิดให้ทุกคนดูและสมัครได้ แต่ต้องเข้าสู่ระบบด้วย Google ก่อน</p><div id="gbtn" style="margin:14px 0;display:flex;justify-content:center;min-height:44px"></div><p style="margin:14px 0 0"><button class="btn ghost" id="mc" style="width:100%">ปิด</button></p>';$('#em').classList.add('open');gInit();return}const r=REQ[ME]||{},v=!!VER[ME],m=MYM||{};MC=Array.isArray(m.cats)?m.cats.slice():[];
+function gOut(){if(FB){FB.auth().signOut().then(()=>{try{sessionStorage.removeItem('fb_sess');sessionStorage.removeItem('auth_mode')}catch(e){}MMAIN?location.replace('/'):location.reload()});return}GU=null;ME=null;REQ={};try{localStorage.removeItem('g_user');window.google&&google.accounts&&google.accounts.id.disableAutoSelect()}catch(e){}syncFab();$('#em').classList.remove('open');toast('ออกจากระบบแล้ว')}
+function openMember(mode){MODE='mem';SUMODE=false;if(!ME){const m=mode==='signup'?'signup':'login',L=m==='login';AUTHM=m;
+$('#emb').innerHTML=`<h2>สมาชิก</h2><div class="row" style="margin:6px 0 14px"><button class="cat ${L?'on':''}" data-am="login">🔑 เข้าสู่ระบบ</button><button class="cat ${L?'':'on'}" data-am="signup">✨ สมัครสมาชิก</button></div><div class="status">${L?'เข้าสู่ระบบ — สำหรับผู้ที่สมัครไว้แล้ว':'สมัครสมาชิกใหม่ — สร้างโปรไฟล์ศิลปินของคุณ'}</div><p class="note">${L?'เข้าสู่ระบบด้วย Google แล้วระบบจะพาเข้าหน้าจัดการ (/ชื่อของคุณ/main) ทันที ถ้ายังไม่เคยสมัคร ให้เลือกแท็บ “สมัครสมาชิก”':'ต่อไปจะให้ตั้งชื่อศิลปินและชื่อ URL ของคุณ จากนั้นพาเข้าหน้าจัดการ (/ชื่อของคุณ/main) ทันที'}</p><div id="gbtn" style="margin:14px 0;display:flex;justify-content:center;min-height:44px"></div><p class="note" style="text-align:center">ปิดแท็บเว็บเมื่อไหร่ ต้องเข้าสู่ระบบใหม่ทุกครั้ง</p><p style="margin:14px 0 0"><button class="btn ghost" id="mc" style="width:100%">ปิด</button></p>`;$('#em').classList.add('open');gInit(m);return}const r=REQ[ME]||{},v=!!VER[ME],m=MYM||{};MC=Array.isArray(m.cats)?m.cats.slice():[];
 const st=v?BADGE+' ยืนยันแล้ว':r.status==='pending'?'⏳ รอแอดมินตรวจสอบ ':r.status==='rejected'?'ไม่ผ่านการยืนยัน ส่งคำขอใหม่ได้':'ยังไม่ได้ยืนยัน';
 const h3='<h3 style="margin:16px 0 4px;font-size:15px;font-weight:500">';
 $('#emb').innerHTML=`<h2>สมาชิก</h2>${DB?'':'<div class="status">⚠ ยังไม่ได้เชื่อมฐานข้อมูล จึงบันทึกหรือส่งคำขอไม่ได้</div>'}<div class="status">${st}</div>${h3}โปรไฟล์ของฉัน</h3><label>ชื่อศิลปิน</label><input id="mn" value="${esc(m.name||r.name)}"><label>แนะนำตัวสั้นๆ</label><input id="mb" maxlength="300" value="${esc(m.bio)}"><label>ชื่อ URL ของคุณ (a-z 0-9 _ · 3-20 ตัว)</label><input id="mu" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="เช่น zxynt" value="${esc(m.usernameLower||'')}"><p class="note" style="margin:4px 0">ลิงก์: ${esc(location.host)}/<b id="mup">${esc(m.usernameLower||'username')}</b> <span id="mus"></span></p>${m.usernameLower?`<p class="note" style="margin:4px 0">หน้าสาธารณะ (แชร์ได้): <a href="/${esc(m.usernameLower)}" style="color:var(--c2)">${esc(location.host)}/${esc(m.usernameLower)}</a><br>หน้าจัดการ (เฉพาะคุณ): <a href="/${esc(m.usernameLower)}/main" style="color:var(--c2)">${esc(location.host)}/${esc(m.usernameLower)}/main</a></p>`:''}<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="mpub" style="width:auto" ${m.isPublic===false?'':'checked'}> เปิดโปรไฟล์ให้คนทั่วไปเห็น</label>${h3}หมวดหมู่ ${v?'':'🔒 (ปลดล็อกหลังยืนยัน)'}</h3><div class="chips" style="margin-top:0">${CATS.map(c=>`<button class="cat ${MC.includes(c)?'on':''}" data-mc="${c}" ${v?'':'disabled'}>${c}</button>`).join('')}</div>${v||r.status==='pending'?'':`${h3}ขอยืนยันตัวตน</h3><p class="note">แอดมินจะตรวจสอบและอนุมัติที่หลังบ้าน</p><label>ลิงก์ผลงานหรือโซเชียลหลัก</label><input id="ml" placeholder="https://…"><label>เหตุผล</label><input id="mr"><p style="margin:10px 0 0"><button class="btn" id="mreq">ส่งคำขอยืนยัน</button></p>`}<div class="row" style="margin-top:16px"><button class="btn ghost" id="mc">ปิด</button>${GU?'<button class="btn ghost" id="glo">ออกจากระบบ</button>':''}<button class="btn" id="msave">บันทึกโปรไฟล์</button></div>`;$('#em').classList.add('open')}
+/* ฟอร์มสมัครสมาชิก: ใช้ id เดียวกับฟอร์มสมาชิก (mn/mb/mu/mpub/msave) จึงบันทึกด้วย memSave() ตัวเดิม */
+function openSignup(){MODE='mem';SUMODE=true;MC=[];const nm=(GU&&GU.name)||(FBU&&FBU.displayName)||'';
+$('#emb').innerHTML=`<h2>✨ สมัครสมาชิก</h2><div class="status">เข้าสู่ระบบด้วย Google แล้ว${GU&&GU.email?' — '+esc(GU.email):''}</div><p class="note">ตั้งชื่อศิลปินและชื่อ URL เพื่อสร้างโปรไฟล์ เมื่อสมัครเสร็จจะพาเข้าหน้าจัดการทันที</p><label>ชื่อศิลปิน</label><input id="mn" maxlength="60" value="${esc(nm)}"><label>แนะนำตัวสั้นๆ (ไม่บังคับ)</label><input id="mb" maxlength="300"><label>ชื่อ URL ของคุณ (a-z 0-9 _ · 3-20 ตัว)</label><input id="mu" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="เช่น zxynt"><p class="note" style="margin:4px 0">ลิงก์: ${esc(location.host)}/<b id="mup">username</b> <span id="mus"></span></p><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="mpub" style="width:auto" checked> เปิดโปรไฟล์ให้คนทั่วไปเห็น</label><div class="row" style="margin-top:16px"><button class="btn ghost" id="mc">ปิด</button><button class="btn" id="msave">สร้างบัญชีและเข้าหน้าจัดการ</button></div>`;$('#em').classList.add('open')}
+/* หลังเข้าสู่ระบบ/สมัครด้วย Google (หน้ารีโหลดแล้ว) — เด้งเข้า /username/main ทันที */
+async function finishAuth(){let m='';try{m=sessionStorage.getItem('auth_mode')||'';sessionStorage.removeItem('auth_mode')}catch(e){}
+if(!m||MROUTE)return false;if(!DB||!FBU||!ME||FBU.uid!==ME){toast('เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง');return false}
+let un='';try{const s=await DB.doc('members/'+FBU.uid).get();un=s.exists&&s.data().usernameLower||''}catch(e){console.error(e)}
+if(un&&/^[a-z0-9_]{3,20}$/.test(un)){location.replace('/'+un+'/main');return true}
+if(m==='signup'){history.replaceState(null,'','/');openSignup();return true}
+if(ownerUser())return false;/* เจ้าของเว็บเข้าสู่ระบบเพื่อแก้ไขหน้าหลักได้ตามเดิม */
+try{await FB.auth().signOut();sessionStorage.removeItem('fb_sess')}catch(e){}
+ME=null;FBU=null;GU=null;syncFab();history.replaceState(null,'','/');openMember('signup');toast('ยังไม่ได้สมัครสมาชิก — กรุณาสมัครก่อน');return true}
 const DENY='ไม่สำเร็จ: ต้องเข้าสู่ระบบด้วย Google ก่อน หรือไม่มีสิทธิ์ทำรายการนี้';
 async function autoTicket(cat,name,msg){try{const id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ref=DB.doc('inbox/'+ME),sn=await ref.get(),old=sn.exists&&Array.isArray(sn.data().list)?sn.data().list:[];await ref.set({list:[...old,{id,name:String(name||'สมาชิก').slice(0,60),contact:'สมาชิกในระบบ (บัญชี Claude)',cat,msg:String(msg).slice(0,1000),at:Date.now()}].slice(-20)})}catch(e){}}
 async function memSave(){if(!DB)return toast('ยังไม่ได้เชื่อมฐานข้อมูล: ต้องใส่ค่า firebase ใน APP_CONFIG ก่อน');if(!ME)return toast('โปรดเข้าสู่ระบบด้วย Google ก่อน');
@@ -368,6 +387,7 @@ const name=$('#mn').value.trim().slice(0,60);if(!name)return toast('กรอก
 const bio=$('#mb').value.trim().slice(0,300),pub=$('#mpub')?$('#mpub').checked:true,cats=VER[ME]?MC.filter(c=>CATS.includes(c)):[];
 const old=(MYM&&MYM.usernameLower)||'',raw=($('#mu')?$('#mu').value:'').trim().toLowerCase(),u=raw||old;
 try{
+if(!u&&SUMODE)return toast('กรอกชื่อ URL (3-20 ตัว) เพื่อสร้างบัญชี');
 if(!u){await DB.doc('members/'+ME).set({name,bio,cats,isPublic:pub},{merge:true});toast('บันทึกแล้ว — ตั้งชื่อ URL เพื่อให้มีหน้าโปรไฟล์ของตัวเอง');return}
 if(!/^[a-z0-9_]{3,20}$/.test(u))return toast('ชื่อ URL ใช้ได้เฉพาะ a-z 0-9 _ ความยาว 3-20 ตัว');
 if(!ownerUser()&&RES.includes(u))return toast('ชื่อ URL นี้สงวนไว้ เลือกชื่ออื่น');
@@ -383,7 +403,7 @@ if(!nu.exists)tx.set(newRef,{uid:ME,at:Date.now()});
 let bj={};try{const sj=cur.exists&&cur.data().json?cur.data().json:(op&&op.exists&&op.data().json?op.data().json:'');if(sj)bj=JSON.parse(sj)}catch(e){}bj.name=name;bj.bio=bio;bj.cats=cats;bj.handle=u;
 tx.set(pubRef,{uid:ME,displayName:name,username:u,bio,cats,isPublic:pub,main:ownerUser(),json:JSON.stringify(bj),updatedAt:Date.now()});
 tx.set(memRef,{name,bio,cats,username:u,usernameLower:u,isPublic:pub,updatedAt:Date.now()},{merge:true})});
-toast('บันทึกแล้ว · ลิงก์สาธารณะ '+location.host+'/'+u);const go='/'+u+'/main';setTimeout(()=>{if(location.pathname.replace(/\/+$/,'')===go)location.reload();else location.href=go},1000);if(u!==old)setTimeout(()=>{location.href='/'+u},1000)
+toast('บันทึกแล้ว · กำลังเข้าหน้าจัดการ');const go='/'+u+'/main';if(location.pathname.replace(/\/+$/,'')===go)location.reload();else location.href=go
 }catch(e){console.error(e);toast(e&&e.message==='taken'?'ชื่อ URL นี้มีคนใช้แล้ว ลองชื่ออื่น':DENY+' ['+((e&&e.code)||'error')+']')}}
 function memReq(){if(!DB)return toast('ยังไม่ได้เชื่อมฐานข้อมูล: ต้องใส่ค่า firebase ใน APP_CONFIG ก่อน');if(!ME)return toast('โปรดเข้าสู่ระบบด้วย Google ก่อน');if(VER[ME]||(REQ[ME]||{}).status==='pending')return toast('ยืนยันแล้วหรือมีคำขอค้างอยู่ ส่งซ้ำไม่ได้');const name=$('#mn').value.trim(),link=$('#ml').value.trim();if(!name||!link)return toast('กรอกชื่อและลิงก์ผลงาน');const d={name,link,reason:$('#mr').value.trim(),status:'pending',at:Date.now()};DB.doc('requests/'+ME).set(d).then(()=>{REQ[ME]=d;toast('ส่งคำขอแล้ว');openMember()},e=>{console.error(e);toast(DENY+' ['+((e&&e.code)||'error')+']')})}
 async function admAct(id,a){if(!DB)return toast('ยังไม่ได้เชื่อมฐานข้อมูล: ต้องใส่ค่า firebase ใน APP_CONFIG ก่อน');if(!can('approve'))return toast('ไม่มีสิทธิ์ตำแหน่ง “อนุมัติ”');try{const r=REQ[id]||{};if(a==='approve'){await DB.doc('verified/'+id).set({name:r.name||'',at:Date.now()});await DB.doc('requests/'+id).update({status:'approved'})}else if(a==='reject')await DB.doc('requests/'+id).update({status:'rejected'});else{await DB.doc('verified/'+id).delete();if(REQ[id])await DB.doc('requests/'+id).update({status:'rejected'})}toast('ดำเนินการแล้ว')}catch(e){toast('ทำรายการไม่ได้: ไม่มีสิทธิ์แอดมิน')}}
@@ -394,14 +414,14 @@ DB.collection('publicProfiles').where('isPublic','==',true).onSnapshot(s=>{const
 if(ME&&FBU&&FBU.uid===ME)DB.doc('members/'+ME).onSnapshot(s=>{MYM=s.exists?s.data():null},()=>{});
 COLF=col;if(AUTHED)subAdmin();else if(ME)DB.doc('requests/'+ME).onSnapshot(s=>{if(AUTHED)return;REQ=s.exists?{[ME]:s.data()}:{}},()=>{})}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const i=t.id,d=t.dataset;
-if(i==='mem')openMember();else if(i==='glo')gOut();else if(i==='adm'){AUTHED?openConsole('home'):showLogin()}else if(i==='mreq')memReq();else if(i==='msave')memSave();
+if(i==='mem')openMember();else if(d.am)openMember(d.am);else if(i==='glo')gOut();else if(i==='adm'){AUTHED?openConsole('home'):showLogin()}else if(i==='mreq')memReq();else if(i==='msave')memSave();
 else if(d.mc){MC=MC.includes(d.mc)?MC.filter(x=>x!==d.mc):[...MC,d.mc];t.classList.toggle('on')}
 else if(d.ap)admAct(d.ap,'approve');else if(d.rj)admAct(d.rj,'reject');else if(d.rv)admAct(d.rv,'revoke')});
 syncFab();addEventListener('hashchange',()=>location.reload());
 render();
 (async()=>{try{
 const u=await claude.use('user');try{if(!MROUTE&&u&&(await u.canEdit())===true){EDITOR=true;if(!ADMIN){ADMIN=true;editing=true;BASE=snap();syncFab();render()}}}catch(e){}
-if(FBU)GU={sub:FBU.uid,name:FBU.displayName||'',email:FBU.email||''};DB=await claude.use('db');AS=await claude.use('assets');initMem(u).then(()=>{if(location.hash==='#signup'){history.replaceState(null,'','/');openMember()}});staffSub();if(MROUTE)loadMember();
+if(FBU)GU={sub:FBU.uid,name:FBU.displayName||'',email:FBU.email||''};DB=await claude.use('db');AS=await claude.use('assets');initMem(u).then(async()=>{if(await finishAuth())return;const h=location.hash;if(h==='#signup'||h==='#login'){history.replaceState(null,'','/');openMember(h==='#signup'?'signup':'login')}});staffSub();if(MROUTE)loadMember();
 if(DB&&!MROUTE)DB.doc('site/profile').onSnapshot(s=>{
 if(Date.now()-LW<3000)return;
 try{if(!ADMIN&&!AUTHED&&localStorage.getItem('artist_vis'))return}catch(e){}
@@ -434,7 +454,7 @@ function pushMember(){if(!(MP&&MP.own&&DB&&ME))return;const j=memberJson();if(j.
 const name=String(S.name||MP.d.displayName).slice(0,60),bio=String(S.bio||'').slice(0,500),cats=VER[ME]?S.cats.filter(c=>CATS.includes(c)).slice(0,10):[];
 DB.doc('publicProfiles/'+MROUTE).update({displayName:name,bio,cats,json:j,updatedAt:Date.now()}).then(()=>{toast('✓ บันทึกขึ้นหน้าสาธารณะแล้ว');DB.doc('members/'+ME).set({name,bio,cats},{merge:true}).catch(()=>{})},e=>{console.error(e);toast('ซิงก์ไม่สำเร็จ ['+((e&&e.code)||'error')+']')})}
 async function loadMember(){
-const bounce=()=>location.replace('/#signup');/* /ชื่อ/main เข้าได้เฉพาะเจ้าของบัญชี ไม่งั้นกลับหน้าสมัคร */
+const bounce=()=>location.replace('/#login');/* /ชื่อ/main เข้าได้เฉพาะเจ้าของบัญชี ไม่งั้นกลับหน้าเข้าสู่ระบบ (ปิดแท็บแล้วต้องล็อกอินใหม่) */
 if(MMAIN){if(!DB||!FBU||!FBU.uid)return bounce();ME=FBU.uid}else if(!DB){MP={st:'nf'};render(true);return}
 try{const s=await DB.doc('publicProfiles/'+MROUTE).get();
 if(!s.exists){if(MMAIN)return bounce();MP={st:'nf'};render(true);return}
