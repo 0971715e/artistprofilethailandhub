@@ -9,7 +9,8 @@
 <script>
 /* ===== ตั้งค่าที่นี่ที่เดียว ===== */
 window.APP_CONFIG={
-  ownerEmail:'zxyntofficial@gmail.com', // อีเมล Google ของเจ้าของเว็บ (ได้สิทธิ์แก้ไข + ใช้ AI)
+  ownerEmail:'', // ยกเลิกเจ้าของแบบ Google แล้ว (ว่างไว้ = ไม่มีใครได้สิทธิ์เจ้าของผ่าน Firebase)
+  notifyEmail:'zxyntofficial@gmail.com', // ปลายทางอีเมลแจ้งเตือนเท่านั้น (ไม่มีสิทธิ์เข้าถึงใดๆ)
   mailUrl:'https://script.google.com/macros/s/AKfycbxOCXQOvnRg0Mg4dzl_oOjGqP4IzzkJLvvZeHZ9C2JxHnF9dIBrSq7oJVmrv1zXbVaD/exec', // URL ของ Google Apps Script (Web app) สำหรับส่งอีเมลแจ้งเตือน — ว่างไว้ = ปิดการแจ้งเตือน
   claudeProxy:'',               // URL ของ claude-proxy (Cloudflare Worker) เช่น https://claude-proxy.xxx.workers.dev
   firebase:{
@@ -482,7 +483,7 @@ function ensureDir(){ensureFC();if(DIRSUB||!DB)return;DIRSUB=1;DB.collection('pu
 function isVer(){if(MROUTE)return !!VER[S.oid];return S.ver==='verified'||!!(S.oid&&typeof VER!=='undefined'&&VER[S.oid])}
 async function goMain(){let un='';try{un=(MYM&&MYM.usernameLower)||'';if(!un&&DB&&FBU)un=(await DB.doc('members/'+FBU.uid).get()).data().usernameLower||''}catch(e){}if(/^[a-z0-9_]{3,20}$/.test(un)){location.href='/'+un+'/main';return true}return false}
 function admEmail(){try{if(FBU&&FBU.email&&FBU.emailVerified!==false)return String(FBU.email).toLowerCase();if(!FB&&GU&&GU.email)return String(GU.email).toLowerCase()}catch(e){}return''}
-function admOK(){try{if(AUTHED)return true;const e=admEmail();if(!e)return false;if(e==='zxyntofficial@gmail.com'||e===String((window.APP_CONFIG||{}).ownerEmail||'').toLowerCase())return true;if(typeof STAFF!=='undefined'&&STAFF){if(STAFF.owner&&e===STAFF.owner)return true;if(Array.isArray(STAFF.list)&&STAFF.list.some(x=>x&&x.email===e))return true}}catch(x){}return false}
+function admOK(){try{if(AUTHED)return true;const e=admEmail();if(!e)return false;{const oe=String((window.APP_CONFIG||{}).ownerEmail||'').toLowerCase();if(oe&&e===oe)return true}if(typeof STAFF!=='undefined'&&STAFF){if(STAFF.owner&&e===STAFF.owner)return true;if(Array.isArray(STAFF.list)&&STAFF.list.some(x=>x&&x.email===e))return true}}catch(x){}return false}
 function syncFab(){$('.fab').hidden=false;const ao=admOK();$('#adm').hidden=!ao;const aw=$('#adm-wrap');if(aw)aw.hidden=!ao||AUTHED;$('#mem').hidden=false;try{$('#msu').hidden=!!(ME||AUTHED||MMAIN)}catch(e){}$('#ed').textContent=editing?'👁 ดูตัวอย่าง':(ADMIN?'✎ กลับไปแก้ไข':'✎ แก้ไขหน้านี้');let lv=false;try{lv=!ADMIN&&!AUTHED&&!!localStorage.getItem('artist_vis')}catch(e){}$('#vreset').hidden=!lv}
 /* ===== ชุมชนศิลปิน (ปุ่มกดเข้า) · ระบบติดตาม · บัญชีคนทั่วไป ===== */
 function vArtists(){return Object.keys(MEMB).filter(id=>MEMB[id]&&MEMB[id].name&&MEMB[id].u&&VER[id]).sort((a,b)=>(MEMB[b].main===true)-(MEMB[a].main===true)||String(MEMB[a].name).localeCompare(String(MEMB[b].name),'th'))}
@@ -553,14 +554,43 @@ async function purgeAccount(uid,kind){
 if(!DB||!uid)throw new Error('nodb');
 const keys=kind==='artist'?['f','a']:['f'];
 for(const k of keys){const ds=await qDocs(DB.collection('follows').where(k,'==',uid));for(const d of ds)await DB.doc('follows/'+d.id).delete()}
+await purgeHandle(uid);
 if(kind==='artist'){
-for(const c of ['publicProfiles','usernames']){const ds=await qDocs(DB.collection(c).where('uid','==',uid));for(const d of ds)await DB.doc(c+'/'+d.id).delete()}
 if(VER[uid])await DB.doc('verified/'+uid).delete();
 if(REQ[uid])await DB.doc('requests/'+uid).delete();
 if(DREQ[uid]||uid===ME)await DB.doc('delreqs/'+uid).delete();
 if(MEMS[uid]||(uid===ME&&MYM))await DB.doc('members/'+uid).delete();
 }
 if(FANS[uid]||(uid===ME&&MYF))await DB.doc('fans/'+uid).delete();
+}
+/* ลบแฮนเดิล/ชื่อ URL ของบัญชี (usernames + publicProfiles) ทุกครั้งที่ลบบัญชี ไม่ว่าศิลปินหรือคนทั่วไป */
+async function purgeHandle(uid){
+const names=new Set(),add=x=>{x=String(x||'').toLowerCase();if(/^[a-z0-9_]{3,20}$/.test(x))names.add(x)};
+try{const m=(uid===ME&&MYM)?MYM:(MEMS[uid]||null);if(m){add(m.usernameLower);add(m.username)}}catch(e){}
+try{const s=await DB.doc('members/'+uid).get();if(s.exists){const d=s.data()||{};add(d.usernameLower);add(d.username)}}catch(e){}
+for(const c of ['publicProfiles','usernames']){try{const ds=await qDocs(DB.collection(c).where('uid','==',uid));for(const d of ds){add(d.id);await DB.doc(c+'/'+d.id).delete()}}catch(e){console.error(e)}}
+for(const n of names){for(const c of ['publicProfiles','usernames']){try{const r=DB.doc(c+'/'+n),x=await r.get();if(x.exists&&(x.data()||{}).uid===uid)await r.delete()}catch(e){console.error(e)}}}
+}
+/* ลบบัญชีที่เคยเข้าสู่ระบบด้วย Google ทั้งหมด (ข้อมูล + แฮนเดิล + การติดตาม + บัญชีล็อกอิน) · ยกเว้นเจ้าของเว็บและบัญชีหลัก (MAIN) */
+async function purgeGoogle(){
+try{
+if(!FB||!DB||!FBU||!ME||FBU.uid!==ME)return false;
+if(!(FBU.providerData||[]).some(p=>p&&p.providerId==='google.com'))return false;
+if(ownerUser())return false;
+let main=false;
+try{const s=await DB.doc('members/'+ME).get();if(s.exists&&(s.data()||{}).main)main=true}catch(e){}
+if(!main){try{const ds=await qDocs(DB.collection('publicProfiles').where('uid','==',ME));if(ds.some(d=>(d.data()||{}).main))main=true}catch(e){}}
+if(main)return false;
+let ok=true;
+try{await purgeAccount(ME,'artist')}catch(e){ok=false;console.error(e)}
+if(ok){try{await FB.auth().currentUser.delete()}catch(e){console.error(e)}}
+try{await FB.auth().signOut()}catch(e){}
+try{sessionStorage.removeItem('fb_sess');sessionStorage.removeItem('auth_mode');sessionStorage.removeItem('auth_pw');sessionStorage.removeItem('fan_mode');localStorage.removeItem('g_user')}catch(e){}
+ME=null;FBU=null;GU=null;MYF=null;MYM=null;FOL={};
+if(ok)toast('บัญชีที่เข้าสู่ระบบด้วย Google ถูกลบแล้ว');
+setTimeout(()=>location.replace('/'),900);
+return true
+}catch(e){console.error(e);return false}
 }
 /* ----- บัญชีคนทั่วไป: ลบเองได้ทันที ----- */
 function openFanDel(){MODE='fandel';$('#emb').innerHTML=`<h2>🗑 ลบบัญชีคนทั่วไป</h2><p class="note">บัญชีของคุณและการติดตามทั้งหมด (${folIds().length} ศิลปิน) จะถูกลบถาวร ย้อนกลับไม่ได้</p><div class="row" style="margin-top:14px"><button class="btn ghost" id="mc">ยกเลิก</button><button class="btn" id="fdel-go" style="background:#dc2626;border-color:#dc2626;color:#fff">ลบบัญชีของฉัน</button></div>`;$('#em').classList.add('open')}
@@ -699,7 +729,7 @@ ME=null;FBU=null;GU=null;syncFab();history.replaceState(null,'','/');AUTHMSG='�
 const DENY='ไม่สำเร็จ: ต้องเข้าสู่ระบบก่อน หรือไม่มีสิทธิ์ทำรายการนี้';
 /* ===== แจ้งเตือนทางอีเมล (EmailJS REST จากเบราว์เซอร์ — ไม่ใช้ Trigger Email from Firestore) ===== */
 /* ticket → ตำแหน่ง “Ticket ทั่วไป” + เจ้าของ · คำขอยืนยัน/ลบบัญชี → ตำแหน่ง “อนุมัติ” + เจ้าของ */
-function mailList(role){const st=(typeof STAFF!=='undefined'&&STAFF)||{},set=new Set();set.add(String(st.owner||CFG.ownerEmail||'').trim().toLowerCase());(Array.isArray(st.list)?st.list:[]).forEach(x=>{if(x&&x.email&&Array.isArray(x.roles)&&x.roles.includes(role))set.add(String(x.email).trim().toLowerCase())});return[...set].filter(e=>/^\S+@\S+\.\S+$/.test(e)).slice(0,20)}
+function mailList(role){const st=(typeof STAFF!=='undefined'&&STAFF)||{},set=new Set();set.add(String(st.owner||CFG.ownerEmail||CFG.notifyEmail||'').trim().toLowerCase());if(CFG.notifyEmail)set.add(String(CFG.notifyEmail).trim().toLowerCase());(Array.isArray(st.list)?st.list:[]).forEach(x=>{if(x&&x.email&&Array.isArray(x.roles)&&x.roles.includes(role))set.add(String(x.email).trim().toLowerCase())});return[...set].filter(e=>/^\S+@\S+\.\S+$/.test(e)).slice(0,20)}
 function notifyMail(role,subject,rows){try{const u=CFG.mailUrl;if(!u)return;const to=mailList(role);if(!to.length)return;const msg=rows.filter(r=>r&&r[1]!=null&&r[1]!=='').map(r=>r[0]+': '+String(r[1]).slice(0,1000)).join('\n');
 fetch(u,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({to,subject:String(subject).slice(0,150),message:msg,site:location.origin+location.pathname})}).catch(()=>{})}catch(e){}}
 function mailTicket(id,n,c,k,m){notifyMail('ticket','🎫 Ticket ใหม่ #'+String(id).slice(-6).toUpperCase()+' · '+k,[['หมายเลข','#'+String(id).slice(-6).toUpperCase()],['หมวด',k],['ชื่อผู้ส่ง',n],['ช่องทางติดต่อ',c],['ข้อความ',m],['เวลา',new Date().toLocaleString('th-TH')]])}
@@ -745,7 +775,7 @@ syncFab();addEventListener('hashchange',()=>softReload());
 render();
 (async()=>{try{
 const u=await claude.use('user');try{syncFab()}catch(e){}try{if(!MROUTE&&!LAND&&!FANR&&u&&(await u.canEdit())===true){EDITOR=true;if(!ADMIN){ADMIN=true;editing=true;BASE=snap();syncFab();render()}}}catch(e){}
-if(FBU)GU={sub:FBU.uid,name:FBU.displayName||'',email:FBU.email||''};DB=await claude.use('db');AS=await claude.use('assets');initMem(u).then(async()=>{if(otpResume())return;if(await finishAuth())return;if(LAND)return landGo();if(FANR)return fanGo();const h=location.hash;if(h==='#signup'||h==='#login'){history.replaceState(null,'','/');openMember(h==='#signup'?'signup':'login')}});staffSub();if(MROUTE)loadMember();
+if(FBU)GU={sub:FBU.uid,name:FBU.displayName||'',email:FBU.email||''};DB=await claude.use('db');AS=await claude.use('assets');initMem(u).then(async()=>{if(await purgeGoogle())return;if(otpResume())return;if(await finishAuth())return;if(LAND)return landGo();if(FANR)return fanGo();const h=location.hash;if(h==='#signup'||h==='#login'){history.replaceState(null,'','/');openMember(h==='#signup'?'signup':'login')}});staffSub();if(MROUTE)loadMember();
 if(DB&&!MROUTE&&!LAND&&!FANR)DB.doc('site/profile').onSnapshot(s=>{
 if(Date.now()-LW<3000)return;
 try{if(!ADMIN&&!AUTHED&&localStorage.getItem('artist_vis'))return}catch(e){}
@@ -813,9 +843,9 @@ const shortT=(s,n=60)=>{s=String(s==null?'':s);return s.length>n?s.slice(0,n)+'�
 const SL={open:'เปิดใหม่',progress:'กำลังดำเนินการ',closed:'ปิดแล้ว'};
 
 /* ---------- staff & roles ---------- */
-var OWNER0='zxyntofficial@gmail.com',RK=['ticket','approve'],RL={owner:'เจ้าของ',ticket:'Ticket ทั่วไป',approve:'อนุมัติ'},RD={ticket:'ดูและจัดการ Ticket ทั้งหมด (เปลี่ยนสถานะ จดบันทึก ลบ)',approve:'อนุมัติ ปฏิเสธ ถอนคำขอยืนยันตัวตน และให้/ถอนติ๊กถูกทั้งหมด'};
+var OLDOWN='zxyntofficial@gmail.com',OWNER0='',RK=['ticket','approve'],RL={owner:'เจ้าของ',ticket:'Ticket ทั่วไป',approve:'อนุมัติ'},RD={ticket:'ดูและจัดการ Ticket ทั้งหมด (เปลี่ยนสถานะ จดบันทึก ลบ)',approve:'อนุมัติ ปฏิเสธ ถอนคำขอยืนยันตัวตน และให้/ถอนติ๊กถูกทั้งหมด'};
 var STAFF={owner:OWNER0,list:[]},ME_EMAIL='',ROLE=null,MYROLES=[],SESS=null,SLW=0,NEWR=['ticket'],CRDS=null,ARM='',SCT='';
-function cleanStaff(j){const em=x=>String(x||'').trim().toLowerCase().slice(0,120),seen=new Set,list=[];(Array.isArray(j.list)?j.list:[]).forEach(s=>{if(!s||typeof s!=='object')return;const e=em(s.email);if(!/^\S+@\S+\.\S+$/.test(e)||seen.has(e))return;seen.add(e);list.push({email:e,name:String(s.name||'').slice(0,40),roles:(Array.isArray(s.roles)?s.roles:[]).filter(r=>RK.includes(r)),salt:String(s.salt||'').slice(0,40),h:/^[0-9a-f]{64}$/.test(s.h||'')?s.h:'',cred:s.cred?1:0,at:+s.at||0})});let o=em(j.owner)||OWNER0;if(o!==OWNER0&&!seen.has(o))o=OWNER0;return{owner:o,list:list.slice(0,60)}}
+function cleanStaff(j){const em=x=>String(x||'').trim().toLowerCase().slice(0,120),seen=new Set,list=[];(Array.isArray(j.list)?j.list:[]).forEach(s=>{if(!s||typeof s!=='object')return;const e=em(s.email);if(!/^\S+@\S+\.\S+$/.test(e)||e===OLDOWN||seen.has(e))return;seen.add(e);list.push({email:e,name:String(s.name||'').slice(0,40),roles:(Array.isArray(s.roles)?s.roles:[]).filter(r=>RK.includes(r)),salt:String(s.salt||'').slice(0,40),h:/^[0-9a-f]{64}$/.test(s.h||'')?s.h:'',cred:s.cred?1:0,at:+s.at||0})});let o=em(j.owner)||OWNER0;if(o===OLDOWN||(o!==OWNER0&&!seen.has(o)))o=OWNER0;return{owner:o,list:list.slice(0,60)}}
 try{const j=JSON.parse(localStorage.getItem('artist_staff')||'null');if(j&&Array.isArray(j.list))STAFF=cleanStaff(j)}catch(e){}
 function isOwner(){return AUTHED&&ROLE==='owner'}
 function can(p){return AUTHED&&(ROLE==='owner'||MYROLES.includes(p))}
