@@ -230,11 +230,52 @@ var SH=null;function save(){try{histTouch()}catch(e){}try{if(!ADMIN&&!AUTHED&&SH
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
 const BADGE='<svg class="badge" viewBox="0 0 24 24" role="img" aria-label="ยืนยันแล้ว"><g fill="#1d9bf0"><rect x="3.500" y="3.500" width="17" height="17" rx="3"/><rect x="3.500" y="3.500" width="17" height="17" rx="3" transform="rotate(45 12 12)"/></g><path d="M8 12.300l2.900 2.900L16.500 9.500" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function logo(p){const x=PL[p]||PL.web;return `<span class="logo" style="background:${x.c}">${x.i||x.t}</span>`}
-function applyTheme(){const r=document.documentElement.style;document.documentElement.dataset.st=S.st;r.setProperty('--c1',S.c[0]);r.setProperty('--c2',S.c[1]);r.setProperty('--c3',S.c[2]);{const md=S.mode||S.dmode;if(md)document.documentElement.dataset.theme=md}const g={anim:true,glow:.28,bh:210,angle:120,...(S.gfx||{})};r.setProperty('--glow',g.glow);r.setProperty('--bh',g.bh+'px');r.setProperty('--ang',g.angle+'deg');document.body.classList.toggle('noanim',!g.anim);const u=$('#ucss');if(u){const sp=splitKf(S.css);u.textContent=okCss(S.css)?sp.kf+'@scope (#app){'+sp.rest+'}':''}const pu=$('#pcss');if(pu)pu.textContent=okPcss(S.pcss)?S.pcss:'';clearTimeout(FXT);FXT=setTimeout(runFx,30)}
+function applyTheme(){const r=document.documentElement.style;document.documentElement.dataset.st=S.st;r.setProperty('--c1',S.c[0]);r.setProperty('--c2',S.c[1]);r.setProperty('--c3',S.c[2]);{const md=S.mode||S.dmode;if(md)document.documentElement.dataset.theme=md}const g={anim:true,glow:.28,bh:210,angle:120,...(S.gfx||{})};r.setProperty('--glow',g.glow);r.setProperty('--bh',g.bh+'px');r.setProperty('--ang',g.angle+'deg');document.body.classList.toggle('noanim',!g.anim);const u=$('#ucss');if(u){const sp=splitKf(S.css);u.textContent=okCss(S.css)?sp.kf+'@scope (#app){'+sp.rest+'}':''}const pu=$('#pcss');if(pu)pu.textContent=okPcss(S.pcss)?S.pcss:'';clearTimeout(FXT);FXT=setTimeout(()=>{runFx();runXmas()},30)}
 function splitKf(s){s=String(s||'');let kf='',rest='',last=0,m;const re=/@(?:-webkit-)?keyframes\s+[\w-]+\s*\{/g;while((m=re.exec(s))){let d=1,j=re.lastIndex;while(j<s.length&&d){if(s[j]==='{')d++;else if(s[j]==='}')d--;j++}kf+=s.slice(m.index,j);rest+=s.slice(last,m.index);last=j;re.lastIndex=j}return{kf,rest:rest+s.slice(last)}}
 function okPcss(s){s=String(s||'').trim();if(!s||!okCss(s))return false;return splitKf(s).rest.split('}').every(c=>{c=c.trim();if(!c)return true;const p=c.split('{');return p.length===2&&p[0].split(',').every(h=>/^(html|body|:root|body::before)$/.test(h.trim()))})}
 var TDEL=null;
 var FXC=null,FXR=0,FXK='',FXO=null,FXT=0,FXP=[],FXM=null,FXRS=null,FXW=0,FXH=0,FXHEX=/^#[0-9a-fA-F]{6}$/;
+var XMC=null,XMR=0,XMK='',XMRS=null,XMW=0,XMH=0;
+var XM_NAME=['หิมะตกนุ่มนวล','พายุหิมะ','ไฟประดับระยิบ','ซานต้าขี่สลีย์','ฝนของขวัญ','ออโรร่าคริสต์มาส','ลูกบอลแกว่งไกว','พลุฉลอง','เกล็ดหิมะคริสตัล','ผงทองมหัศจรรย์'];
+var XM_ICO=['❄️','🌨️','💡','🎅','🎁','🌌','🔮','🎆','✴️','✨'];
+var XM_PAL=[['#38bdf8','#818cf8','#e0f2fe'],['#0ea5e9','#6366f1','#cbd5e1'],['#dc2626','#16a34a','#fbbf24'],['#b91c1c','#f97316','#fde047'],['#16a34a','#dc2626','#fbbf24'],['#10b981','#22d3ee','#a78bfa'],['#be123c','#f59e0b','#16a34a'],['#ef4444','#fbbf24','#3b82f6'],['#67e8f9','#a5b4fc','#f0f9ff'],['#f59e0b','#fde68a','#dc2626']];
+function xmasUI(){const a=+S.xmas|0;return `<h3>🎄 ธีมแอนิเมชันคริสต์มาส</h3><p class="note" style="margin:0 0 8px">เลือกได้ 1 แบบ — เปลี่ยนสีธีมและเปิดแอนิเมชันทั้งหน้า</p><div class="chips" style="margin-top:0">${XM_NAME.map((n,i)=>`<button class="cat ${a===i+1?'on':''}" data-xm="${i+1}">${XM_ICO[i]} ${n}</button>`).join('')}<button class="cat ${a?'':'on'}" data-xm="0">✕ ปิด</button></div>`}
+function runXmas(){const v=+S.xmas|0,g={anim:true,...(S.gfx||{})},off=!(v>=1&&v<=10)||!g.anim||matchMedia('(prefers-reduced-motion:reduce)').matches;
+const key=off?'':v+'|'+(S.c||[]).join();if(key===XMK)return;XMK=key;cancelAnimationFrame(XMR);
+if(off){if(XMC)XMC.style.display='none';return}
+const c=XMC||(XMC=document.createElement('canvas'));c.id='xmc';c.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:3';if(!c.isConnected)document.body.appendChild(c);c.style.display='';
+const x=c.getContext('2d'),d=Math.min(devicePixelRatio||1,2),R=Math.random,PI=Math.PI;
+const rs=()=>{XMW=innerWidth;XMH=innerHeight;c.width=XMW*d;c.height=XMH*d;x.setTransform(d,0,0,d,0,0)};rs();if(XMRS)removeEventListener('resize',XMRS);XMRS=rs;addEventListener('resize',rs);
+const K=XMW<600?.55:1,W0=XMW,H0=XMH,A=[];
+const flake=(cx,cy,r,rot)=>{x.save();x.translate(cx,cy);x.rotate(rot);x.beginPath();for(let i=0;i<6;i++){x.rotate(PI/3);x.moveTo(0,0);x.lineTo(r,0);x.moveTo(r*.55,0);x.lineTo(r*.8,r*.22);x.moveTo(r*.55,0);x.lineTo(r*.8,-r*.22);x.moveTo(r*.3,0);x.lineTo(r*.45,r*.14);x.moveTo(r*.3,0);x.lineTo(r*.45,-r*.14)}x.stroke();x.restore()};
+const star4=(px,py,r)=>{x.beginPath();x.moveTo(px,py-r*2);x.lineTo(px+r*.5,py-r*.5);x.lineTo(px+r*2,py);x.lineTo(px+r*.5,py+r*.5);x.lineTo(px,py+r*2);x.lineTo(px-r*.5,py+r*.5);x.lineTo(px-r*2,py);x.lineTo(px-r*.5,py-r*.5);x.closePath();x.fill()};
+const GC=['#ef4444','#22c55e','#fbbf24','#60a5fa','#f472b6'],BC=['#dc2626','#16a34a','#fbbf24','#2563eb','#e5e7eb','#db2777'],EM=['🎁','🎄','⭐','🍬','🔔','🧦','🍪','🦌','🎅','❄️'];
+const ST={rk:[],sp:[],nx:0,sx:-300,sy:0,dir:1,pause:0,tr:[],st:[]};
+let n;
+if(v===1){n=Math.round(95*K);for(let i=0;i<n;i++)A.push({x:R()*W0,y:R()*H0,r:1+R()*3,v:.3+R()*.8,a:R()*6.28})}
+else if(v===2){n=Math.round(170*K);for(let i=0;i<n;i++)A.push({x:R()*W0,y:R()*H0,r:.8+R()*2.2,v:3+R()*4})}
+else if(v===4){n=Math.round(55*K);for(let i=0;i<n;i++)A.push({x:R()*W0,y:R()*H0,r:1+R()*2.2,v:.3+R()*.7,a:R()*6.28});ST.sy=H0*.18;ST.pause=60}
+else if(v===5){n=Math.round(30*K);for(let i=0;i<n;i++)A.push({x:R()*W0,y:R()*H0,s:18+R()*18,v:.6+R()*1.2,a:R()*6.28,ra:(R()-.5)*.04,e:EM[(R()*EM.length)|0],sw:R()*6.28})}
+else if(v===6){n=Math.round(90*K);for(let i=0;i<n;i++)ST.st.push({x:R()*W0,y:R()*H0*.8,r:.4+R()*1.5,a:R()*6.28,v:.01+R()*.03})}
+else if(v===7){n=Math.max(4,Math.round(W0/115));for(let i=0;i<n;i++)A.push({x:(i+.5)*W0/n+(R()-.5)*30,len:50+R()*150,r:13+R()*9,col:BC[(R()*BC.length)|0],ph:R()*6.28,amp:.1+R()*.14})}
+else if(v===9){n=Math.round(26*K);for(let i=0;i<n;i++)A.push({x:R()*W0,y:R()*H0,r:6+R()*14,v:.3+R()*.8,a:R()*6.28,rot:R()*6.28,rv:(R()-.5)*.02})}
+else if(v===10){n=Math.round(130*K);for(let i=0;i<n;i++)A.push({x:R()*W0,y:R()*H0,r:.6+R()*1.8,v:.3+R()*1,a:R()*6.28,ph:R()*6.28,col:['#fbbf24','#fde68a','#ffffff','#fb7185','#f59e0b'][(R()*5)|0]})}
+const tick=t=>{const W=XMW,H=XMH;x.globalCompositeOperation='source-over';x.globalAlpha=1;x.shadowBlur=0;
+if(v===8){x.globalCompositeOperation='destination-out';x.fillStyle='rgba(0,0,0,.2)';x.fillRect(0,0,W,H);x.globalCompositeOperation='lighter'}else x.clearRect(0,0,W,H);
+if(v===1||v===4){x.fillStyle='#fff';A.forEach(p=>{p.y+=p.v;p.x+=Math.sin(p.a+=.01)*.4;if(p.y>H+6){p.y=-6;p.x=R()*W}x.globalAlpha=.45+p.r/7;x.beginPath();x.arc(p.x,p.y,p.r,0,6.3);x.fill()})}
+if(v===2){x.strokeStyle='#fff';const wd=3+Math.sin(t/1500)*1.5;A.forEach(p=>{p.y+=p.v;p.x+=wd*p.v/4;if(p.y>H+10||p.x>W+20){p.y=-10;p.x=R()*W*1.2-W*.2}x.globalAlpha=.7;x.lineWidth=p.r*.7;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.x-wd*p.v/4*2,p.y-p.v*2);x.stroke()});x.globalAlpha=.06;x.fillStyle='#fff';x.fillRect(0,0,W,H)}
+if(v===3){const seg=W/Math.max(3,Math.round(W/170));for(let row=0;row<2;row++){const yb=12+row*28,sag=13+row*3;x.strokeStyle='#14532d';x.lineWidth=2;x.beginPath();for(let xx=0;xx<=W+4;xx+=6){const u=(xx%seg)/seg,yy=yb+sag*Math.sin(PI*u);xx?x.lineTo(xx,yy):x.moveTo(xx,yy)}x.stroke();let idx=0;for(let s=0;s*seg<W;s++)for(let j=0;j<5;j++){const u=(j+.5)/5,bx=s*seg+u*seg,by=yb+sag*Math.sin(PI*u)+5,col=GC[(idx+row*2)%5];x.globalAlpha=.3+.7*(.5+.5*Math.sin(t/350+idx*1.3+row));x.fillStyle=col;x.shadowBlur=14;x.shadowColor=col;x.beginPath();x.ellipse(bx,by,4,6,0,0,6.3);x.fill();idx++}}}
+if(v===4){if(ST.pause>0){ST.pause--;if(!ST.pause){ST.dir=R()<.5?1:-1;ST.sx=ST.dir>0?-280:W+280;ST.sy=H*(.08+R()*.25)}}else{ST.sx+=ST.dir*(W<600?1.6:2.4);const yy=ST.sy+Math.sin(t/500)*14,sz=W<600?30:42;ST.tr.push({x:ST.sx-ST.dir*sz*2,y:yy+sz*.3,l:1,r:1+R()*2});x.globalAlpha=1;x.font=sz+'px serif';x.textBaseline='middle';x.textAlign='center';x.save();x.translate(ST.sx,yy);if(ST.dir>0)x.scale(-1,1);x.fillText('🦌🦌🛷🎅',0,0);x.restore();if(ST.dir>0?ST.sx>W+300:ST.sx<-300)ST.pause=240+((R()*300)|0)}
+x.fillStyle='#fbbf24';x.shadowColor='#fbbf24';x.shadowBlur=8;ST.tr=ST.tr.filter(q=>q.l>0);ST.tr.forEach(q=>{q.l-=.015;q.y+=.3;x.globalAlpha=Math.max(0,q.l);star4(q.x,q.y,q.r)})}
+if(v===5){x.textAlign='center';x.textBaseline='middle';A.forEach(p=>{p.y+=p.v;p.x+=Math.sin(p.sw+=.02)*.6;p.a+=p.ra;if(p.y>H+40){p.y=-40;p.x=R()*W}x.save();x.translate(p.x,p.y);x.rotate(p.a);x.font=p.s+'px serif';x.fillText(p.e,0,0);x.restore()})}
+if(v===6){ST.st.forEach(p=>{p.a+=p.v;x.globalAlpha=.25+.75*Math.abs(Math.sin(p.a));x.fillStyle='#fff';x.beginPath();x.arc(p.x,p.y,p.r,0,6.3);x.fill()});x.globalCompositeOperation='lighter';[['52,211,153',.5,0],['34,211,238',.4,1],['244,63,94',.32,2]].forEach(([rgb,base,b])=>{const top=[],bot=[];for(let xx=0;xx<=W+16;xx+=16){const y1=H*(.16+b*.07)+Math.sin(xx/(150+b*60)+t/(2400+b*800))*42+Math.sin(xx/75+t/1500+b)*14,hh=110+Math.sin(xx/90+t/2000+b*2)*45;top.push([xx,y1]);bot.push([xx,y1+hh])}const gr=x.createLinearGradient(0,H*.05,0,H*.7);gr.addColorStop(0,'rgba('+rgb+',0)');gr.addColorStop(.45,'rgba('+rgb+','+base*.55+')');gr.addColorStop(1,'rgba('+rgb+',0)');x.globalAlpha=1;x.fillStyle=gr;x.beginPath();top.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));for(let i=bot.length-1;i>=0;i--)x.lineTo(bot[i][0],bot[i][1]);x.closePath();x.fill()})}
+if(v===7){A.forEach(p=>{const an=p.amp*Math.sin(t/(900+p.len*4)+p.ph),bx=p.x+Math.sin(an)*p.len,by=p.len*Math.cos(an);x.globalAlpha=.55;x.strokeStyle='#e5e7eb';x.lineWidth=1;x.beginPath();x.moveTo(p.x,0);x.lineTo(bx,by);x.stroke();x.globalAlpha=1;x.fillStyle='#fbbf24';x.fillRect(bx-4,by-p.r-5,8,6);const gr=x.createRadialGradient(bx-p.r*.35,by-p.r*.35,p.r*.1,bx,by,p.r);gr.addColorStop(0,'#fff');gr.addColorStop(.25,p.col);gr.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=p.col;x.beginPath();x.arc(bx,by,p.r,0,6.3);x.fill();x.fillStyle=gr;x.beginPath();x.arc(bx,by,p.r,0,6.3);x.fill();x.fillStyle='rgba(255,255,255,.75)';x.beginPath();x.arc(bx-p.r*.35,by-p.r*.4,p.r*.18,0,6.3);x.fill()})}
+if(v===8){if(t>ST.nx){ST.nx=t+500+R()*900;ST.rk.push({x:W*(.15+R()*.7),y:H,ty:H*(.15+R()*.35),vx:(R()-.5)*1.2,vy:-(6+R()*3),c:GC[(R()*GC.length)|0]})}
+ST.rk=ST.rk.filter(r=>{r.x+=r.vx;r.y+=r.vy;r.vy*=.985;x.globalAlpha=1;x.fillStyle='#fff';x.beginPath();x.arc(r.x,r.y,2,0,6.3);x.fill();if(r.y<=r.ty||r.vy>-1.2){const m=Math.round(46*Math.max(K,.7));for(let i=0;i<m;i++){const an=6.2832*i/m+R()*.2,sp=1+R()*3.2;ST.sp.push({x:r.x,y:r.y,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp,l:1,c:R()<.25?'#fff':r.c})}return false}return true});
+ST.sp=ST.sp.filter(q=>q.l>0);ST.sp.forEach(q=>{q.x+=q.vx;q.y+=q.vy;q.vy+=.04;q.vx*=.99;q.l-=.012;x.globalAlpha=Math.max(0,q.l);x.fillStyle=q.c;x.shadowBlur=8;x.shadowColor=q.c;x.beginPath();x.arc(q.x,q.y,1.8,0,6.3);x.fill()})}
+if(v===9){x.strokeStyle='#e0f2fe';x.lineWidth=1.2;x.shadowBlur=6;x.shadowColor='#7dd3fc';A.forEach(p=>{p.y+=p.v;p.x+=Math.sin(p.a+=.012)*.5;p.rot+=p.rv;if(p.y>H+20){p.y=-20;p.x=R()*W}x.globalAlpha=.55+p.r/40;flake(p.x,p.y,p.r,p.rot)})}
+if(v===10){A.forEach(p=>{p.y-=p.v;p.x+=Math.sin(p.a+=.02)*.8+Math.cos(t/2000)*.3;if(p.y<-10){p.y=H+10;p.x=R()*W}x.globalAlpha=.3+.7*Math.abs(Math.sin(t/400+p.ph));x.fillStyle=p.col;x.shadowBlur=8;x.shadowColor=p.col;star4(p.x,p.y,p.r)})}
+XMR=requestAnimationFrame(tick)};XMR=requestAnimationFrame(tick)}
 function runFx(){const L=(Array.isArray(S.fx)?S.fx:[]).filter(f=>f&&f.k).slice(0,4),g={anim:true,...(S.gfx||{})},off=!g.anim||!L.length||matchMedia('(prefers-reduced-motion:reduce)').matches;
 if(FXO){FXO.disconnect();FXO=null}
 if(!off&&L.some(f=>f.k==='reveal')){FXO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('fxon');FXO.unobserve(e.target)}}),{threshold:.08});document.querySelectorAll('#app .card').forEach(el=>{el.classList.add('fxr');FXO.observe(el)})}
@@ -280,6 +321,7 @@ $('#panel').innerHTML=`<div class="row" style="align-items:center"><h2 style="ma
 <label>รูปโปรไฟล์</label><input type="file" accept="image/*" data-up="avatar"><button class="btn ghost" data-clr="avatar" style="margin-top:6px">ลบรูปโปรไฟล์</button>
 <h3>ธีมสีไล่เฉด</h3><div class="presets">${THEMES.map((t,i)=>`<button class="pre ${t.join()==S.c.join()?'on':''}" data-th="${i}" style="background:linear-gradient(120deg,${t.join()})" aria-label="ธีม ${i+1}"></button>`).join('')}</div>
 <div class="row" style="margin-top:10px">${S.c.map((c,i)=>`<input type="color" data-cc="${i}" value="${c}" aria-label="สี ${i+1}">`).join('')}</div>
+${xmasUI()}
 <h3>แบนเนอร์</h3><input type="file" accept="image/*" data-up="banner"><button class="btn ghost" data-clr="banner" style="margin-top:6px">ใช้แบนเนอร์ไล่สี</button>
 <h3>ลิงก์โซเชียล</h3><div class="row"><select id="sp">${Object.entries(PL).map(([k,x])=>`<option value="${k}" ${es&&es.p===k?'selected':''}>${x.n}</option>`).join('')}</select><input id="su" placeholder="ชื่อผู้ใช้ หรือวางลิงก์" value="${esc(es?es.u:'')}"></div><p style="margin:8px 0 0">${cx('socials')}<button class="btn" id="sa">${lab('socials','เพิ่มลิงก์')}</button></p><p class="note">วางลิงก์ แล้วระบบจะเลือกโลโก้ให้เองจากโดเมน</p>
 <h3>ข้อมูลเพิ่มเติม</h3><div class="row"><input id="ik" placeholder="หัวข้อ" value="${esc(ei?ei.k:'')}"><input id="iv" placeholder="รายละเอียด" value="${esc(ei?ei.v:'')}"></div><p style="margin:8px 0 0">${cx('info')}<button class="btn" id="ia">${lab('info','เพิ่มข้อมูล')}</button></p>
@@ -300,6 +342,7 @@ if(t.dataset.add){openItem(t.dataset.add,-1);return}
 if(t.dataset.st){S.st=t.dataset.st;save();render()}
 if(t.dataset.clrt){S[t.dataset.clrt]='';save();render()}
 if(t.dataset.th){S.c=[...THEMES[+t.dataset.th]];save();render()}
+if(t.dataset.xm!==undefined){const xv=+t.dataset.xm;if(xv>=1&&xv<=10){S.xmas=xv;S.c=[...XM_PAL[xv-1]];S.dmode='dark';S.mode=''}else S.xmas=0;save();render()}
 if(t.dataset.clr){S[t.dataset.clr]='';save();render()}
 if(t.dataset.cat){const c=t.dataset.cat;S.cats=S.cats.includes(c)?S.cats.filter(x=>x!==c):[...S.cats,c];save();render()}
 switch(t.id){
@@ -358,7 +401,7 @@ if(!noPanel)renderPanel();
 function renderPanel(){const v=isVer(),ST={glass:'กระจกใส',solid:'ทึบเรียบ',neon:'นีออน',soft:'นุ่มโค้งมน',minimal:'มินิมอล'};
 $('#panel').innerHTML=`<div class="row" style="align-items:center"><h2 style="margin:0">ตั้งค่า</h2><button class="btn ghost" id="pc" style="flex:none">ปิด</button></div><div class="status" style="margin-top:12px">${MP&&MP.own?'🟢 บันทึกขึ้นหน้าสาธารณะของคุณอัตโนมัติ — คนดูเห็นทันที':ADMIN?DB?'🟢 เรียลไทม์ — แก้แล้วขึ้นหน้าเว็บทันที':'⚪ ออฟไลน์ — บันทึกในเครื่องนี้เท่านั้น':'✎ โหมดผู้เข้าชม — แก้ไขและบันทึกเฉพาะในเครื่องคุณ ไม่กระทบหน้าสาธารณะ'}</div>
 <h3>ธีมสีไล่เฉด</h3><div class="presets">${THEMES.map((t,i)=>`<button class="pre ${t.join()==S.c.join()?'on':''}" data-th="${i}" style="background:linear-gradient(120deg,${t.join()})" aria-label="ธีม ${i+1}"></button>`).join('')}</div><div class="row" style="margin-top:10px">${S.c.map((c,i)=>`<input type="color" data-cc="${i}" value="${c}" aria-label="สี ${i+1}">`).join('')}</div>
-<h3>สไตล์ UI</h3><div class="chips" style="margin-top:0">${Object.entries(ST).map(([k,n])=>`<button class="cat ${S.st===k?'on':''}" data-st="${k}">${n}</button>`).join('')}</div>
+${xmasUI()}<h3>สไตล์ UI</h3><div class="chips" style="margin-top:0">${Object.entries(ST).map(([k,n])=>`<button class="cat ${S.st===k?'on':''}" data-st="${k}">${n}</button>`).join('')}</div>
 <p class="note" style="margin-top:14px">การยืนยันตัวตนอยู่ที่เมนู “👤 สมาชิก”</p>
 <h3>หมวดหมู่ศิลปิน ${v?'':'🔒'}</h3><p class="note">${v?'เลือกได้หลายหมวด':'ปลดล็อกได้เมื่อได้รับการยืนยันแล้วเท่านั้น'}</p><div class="chips" style="margin-top:0">${CATS.map(c=>`<button class="cat ${S.cats.includes(c)?'on':''}" data-cat="${c}" ${v?'':'disabled'}>${c}</button>`).join('')}</div>
 `}
@@ -384,6 +427,7 @@ document.addEventListener('click',e=>{const w=e.target.closest('.work');if(w&&!e
 $('#em').addEventListener('click',e=>{if(e.target.id==='em'){EI=null;$('#em').classList.remove('open')}});
 let ME=null,REQ={},VER={},MEMB={},MODE='',MC=[],MYM=null,MP={st:'loading'};
 function isVer(){if(MROUTE)return !!VER[S.oid];return S.ver==='verified'||!!(S.oid&&typeof VER!=='undefined'&&VER[S.oid])}
+async function goMain(){let un='';try{un=(MYM&&MYM.usernameLower)||'';if(!un&&DB&&FBU)un=(await DB.doc('members/'+FBU.uid).get()).data().usernameLower||''}catch(e){}if(/^[a-z0-9_]{3,20}$/.test(un)){location.href='/'+un+'/main';return true}return false}
 function admEmail(){try{if(FBU&&FBU.email&&FBU.emailVerified!==false)return String(FBU.email).toLowerCase();if(!FB&&GU&&GU.email)return String(GU.email).toLowerCase()}catch(e){}return''}
 function admOK(){try{if(AUTHED)return true;const e=admEmail();if(!e)return false;if(e==='zxyntofficial@gmail.com'||e===String((window.APP_CONFIG||{}).ownerEmail||'').toLowerCase())return true;if(typeof STAFF!=='undefined'&&STAFF){if(STAFF.owner&&e===STAFF.owner)return true;if(Array.isArray(STAFF.list)&&STAFF.list.some(x=>x&&x.email===e))return true}}catch(x){}return false}
 function syncFab(){$('.fab').hidden=false;const ao=admOK();$('#adm').hidden=!ao;const aw=$('#adm-wrap');if(aw)aw.hidden=!ao||AUTHED;$('#mem').hidden=false;$('#ed').textContent=editing?'👁 ดูตัวอย่าง':(ADMIN?'✎ กลับไปแก้ไข':'✎ แก้ไขหน้านี้');let lv=false;try{lv=!ADMIN&&!AUTHED&&!!localStorage.getItem('artist_vis')}catch(e){}$('#vreset').hidden=!lv}
@@ -486,6 +530,7 @@ r.name=str(o.name,60)||DEF.name;r.handle=str(o.handle,30);r.bio=str(o.bio,500);r
 r.c=Array.isArray(o.c)&&o.c.length===3&&o.c.every(hex)?o.c.slice():[...THEMES[0]];
 r.st=['glass','solid','neon','soft','minimal'].includes(o.st)?o.st:'glass';
 if(['dark','light'].includes(o.dmode))r.dmode=o.dmode;
+r.xmas=Number.isInteger(o.xmas)&&o.xmas>=1&&o.xmas<=10?o.xmas:0;
 if(o.gfx&&typeof o.gfx==='object')r.gfx={anim:o.gfx.anim!==false,glow:num(o.gfx.glow,0,.6,.28),bh:num(o.gfx.bh,120,320,210),angle:num(o.gfx.angle,0,360,120)};
 r.socials=arr(o.socials).slice(0,20).filter(s=>s&&typeof s.u==='string'&&s.u).map(s=>({p:PL[s.p]?s.p:'web',u:s.u.slice(0,200)}));
 r.info=arr(o.info).slice(0,20).map(x=>({k:str(x&&x.k,40),v:str(x&&x.v,200)}));
@@ -493,7 +538,7 @@ r.works=arr(o.works).slice(0,30).map(w=>{w=w||{};const L={};if(w.links&&typeof w
 r.videos=arr(o.videos).slice(0,10).filter(v=>v&&typeof v.u==='string'&&v.u.length<300&&ytSrc(v.u)).map(v=>({t:str(v.t,80),u:v.u}));
 r.cats=arr(o.cats).filter(c=>CATS.includes(c)).slice(0,10);
 return r}
-function memberJson(){return JSON.stringify({name:S.name,handle:S.handle,bio:S.bio,avatar:S.avatar,banner:S.banner,c:S.c,st:S.st,gfx:S.gfx,dmode:S.dmode,socials:S.socials,info:S.info,works:S.works,videos:S.videos,cats:S.cats})}
+function memberJson(){return JSON.stringify({name:S.name,handle:S.handle,bio:S.bio,avatar:S.avatar,banner:S.banner,c:S.c,st:S.st,gfx:S.gfx,dmode:S.dmode,xmas:S.xmas,socials:S.socials,info:S.info,works:S.works,videos:S.videos,cats:S.cats})}
 function pushMember(){if(!(MP&&MP.own&&DB&&ME))return;const j=memberJson();if(j.length>800000)return toast('ข้อมูลใหญ่เกินไป (รูปภาพเยอะ) ลองลดรูปหรือลบบางชิ้น');
 const name=String(S.name||MP.d.displayName).slice(0,60),bio=String(S.bio||'').slice(0,500),cats=VER[ME]?S.cats.filter(c=>CATS.includes(c)).slice(0,10):[];
 DB.doc('publicProfiles/'+MROUTE).update({displayName:name,bio,cats,json:j,updatedAt:Date.now()}).then(()=>{toast('✓ บันทึกขึ้นหน้าสาธารณะแล้ว');DB.doc('members/'+ME).set({name,bio,cats},{merge:true}).catch(()=>{})},e=>{console.error(e);toast('ซิงก์ไม่สำเร็จ ['+((e&&e.code)||'error')+']')})}
@@ -523,8 +568,8 @@ s.textContent='· กำลังตรวจสอบ…';UT=setTimeout(async()
 
 /* ===== BACKOFFICE ===== */
 var CRED={salt:'zxyn-artist-profile-v1',it:150000,h:'dbc99bfb41813fffa1a56342760f5d5e00166a9a2741c8758daf9ffcc2618b14'};
-var TRK=['dmode','css','pcss','fx','blocks','gfx','name','handle','bio','avatar','banner','c','st','socials','info','videos','works','cats','ver'];
-var KL={dmode:'โหมดเริ่มต้น',css:'CSS กำหนดเอง',pcss:'พื้นหลังทั้งหน้า',fx:'เอฟเฟกต์เคลื่อนไหว',blocks:'ส่วนเนื้อหาเพิ่มเติม',gfx:'กราฟิก',name:'ชื่อ',handle:'แฮนเดิล',bio:'แนะนำตัว',avatar:'รูปโปรไฟล์',banner:'แบนเนอร์',c:'สีธีม',st:'สไตล์ UI',socials:'ลิงก์โซเชียล',info:'ข้อมูล',videos:'วิดีโอ',works:'ผลงาน',cats:'หมวดหมู่',ver:'การยืนยัน'};
+var TRK=['dmode','css','pcss','fx','blocks','gfx','name','handle','bio','avatar','banner','c','st','socials','info','videos','works','cats','ver','xmas'];
+var KL={dmode:'โหมดเริ่มต้น',css:'CSS กำหนดเอง',pcss:'พื้นหลังทั้งหน้า',fx:'เอฟเฟกต์เคลื่อนไหว',blocks:'ส่วนเนื้อหาเพิ่มเติม',gfx:'กราฟิก',name:'ชื่อ',handle:'แฮนเดิล',bio:'แนะนำตัว',avatar:'รูปโปรไฟล์',banner:'แบนเนอร์',c:'สีธีม',st:'สไตล์ UI',socials:'ลิงก์โซเชียล',info:'ข้อมูล',videos:'วิดีโอ',works:'ผลงาน',cats:'หมวดหมู่',ver:'การยืนยัน',xmas:'ธีมคริสต์มาส'};
 var INBOX={},TLOADED=false,SYNCING={},COLF=null,adminSubbed=false,TICKETS={},TF='all',TQ='',TSEL=null,CTAB='home',CHAT=[],HIST=[],HP=0,BASE=null,HT=null,PT=null,SUP=false,AIABORT=null,AIBUSY=false,FAILS=0,LOCK=0,LASTTK=0;
 try{const j=JSON.parse(localStorage.getItem('artist_hist')||'null');if(j&&Array.isArray(j.h)){HIST=j.h;HP=Math.min(+j.p||0,HIST.length)}}catch(e){}
 const fmt=t=>t?new Date(t).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}):'-';
@@ -729,13 +774,13 @@ return`<h2 class="t">✅ คำขอยืนยันตัวตน</h2><p cl
 function pHist(){return`<h2 class="t">↩ ประวัติ & ย้อนกลับ</h2><p class="sub">ทุกการแก้ไข (ทั้งสั่งงาน AI และแก้ด้วยมือ) ถูกบันทึกไว้ ย้อนกลับหรือทำซ้ำได้</p><div class="mb" style="margin:0 0 14px"><button class="btn" data-c="undo" ${HP?'':'disabled'}>↩ ย้อนกลับล่าสุด</button><button class="btn ghost" data-c="redo" ${HP<HIST.length?'':'disabled'}>↪ ทำซ้ำ</button></div>${HIST.map((h,i)=>({h,i})).reverse().map(({h,i})=>`<div class="hi ${i>=HP?'und':''}"><span class="dot"></span><div><b>${esc(h.label)}</b><small>${fmt(h.at)} · ${h.type==='ai'?'AI':'มือ'} · ${esc(h.ks.map(k=>KL[k]).join(', '))}${i>=HP?' · ย้อนกลับแล้ว':''}</small><div class="mb">${i<HP?`<button class="btn ghost" data-c="undoTo:${i}">↩ ย้อนกลับถึงจุดนี้</button>`:`<button class="btn ghost" data-c="redoTo:${i}">↪ ทำซ้ำถึงจุดนี้</button>`}</div></div></div>`).join('')||'<p class="empty">ยังไม่มีประวัติ</p>'}`}
 function pSec(){return`<h2 class="t">🔐 ความปลอดภัย</h2><p class="sub">สถานะการเข้าสู่ระบบ</p><div class="card" style="margin-top:0"><p class="note">บัญชีที่ใช้อยู่: ${esc(ME_EMAIL)}<br>ตำแหน่ง: ${roleLabels()}<br>การยืนยัน: อีเมล + รหัสผ่าน (บัญชีเจ้าของเดิมเพิ่ม YouTube Channel ID) เก็บเป็นค่าแฮช ไม่เก็บรหัสตรงๆ<br>ล็อก 60 วินาทีเมื่อกรอกผิดเกิน 5 ครั้ง<br>เซสชันหมดเมื่อปิดแท็บ</p><div class="mb"><button class="btn" data-c="logout">ออกจากระบบ</button></div></div>${pwCard()}${isOwner()?pStaff():''}<div class="card"><p class="note">หมายเหตุ: หน้านี้ป้องกันการเข้าถึงที่ฝั่งหน้าเว็บ ส่วนการเขียนข้อมูลลงฐานข้อมูลกลางถูกควบคุมโดยสิทธิ์ของเจ้าของ/ผู้ร่วมแก้ไขบน Claude อีกชั้นหนึ่ง</p></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.id;
-if(id==='lg-go')doLogin();else if(id==='adm-login')showLogin();else if(id==='lg-back'){if(WANT)location.hash='home';else $('#login').hidden=true}else if(id==='tk-open')openTicket();else if(id==='tk-send')sendTicket();
+if(id==='lg-go')doLogin();else if(id==='adm-login')showLogin();else if(id==='lg-back'){goMain().then(ok=>{if(ok)return;if(WANT)location.hash='home';else $('#login').hidden=true})}else if(id==='tk-open')openTicket();else if(id==='tk-send')sendTicket();
 const d=b.dataset.c;if(!d)return;const[a,x]=d.split(/:(.*)/s);
 if(['aisend','aistop','apply','cancel','undo','redo','undoTo','redoTo','look','gfxreset','copy','sug','sadd','spw','srole','srn','sdel','srst','sxfer','crdx'].includes(a)&&!isOwner())return;
 if(['tf','tsel','tback','tst','tnote','tdel'].includes(a)&&!can('ticket'))return;
 if(['von','voff'].includes(a)&&!can('approve'))return;
 if(a==='pwchg'&&!AUTHED)return;
-switch(a){case'nav':CTAB=x;TSEL=null;CRDS=null;ARM='';conRender();break;case'close':closeConsole();toast('กำลังดูหน้าเว็บ — กด “กลับหลังบ้าน” ด้านบนได้เสมอ');break;case'console':openConsole();break;case'logout':logout();break;
+switch(a){case'nav':CTAB=x;TSEL=null;CRDS=null;ARM='';conRender();break;case'close':goMain().then(ok=>{if(ok)return;closeConsole();toast('กำลังดูหน้าเว็บ — กด “กลับหลังบ้าน” ด้านบนได้เสมอ')});break;case'console':openConsole();break;case'logout':logout();break;
 case'look':closeConsole();renderPanel();$('#panel').classList.add('open');break;
 case'sug':{const t=b.textContent,i=$('#gq')||$('#aq');i.value=t;i.focus();break}
 case'gfxreset':S.gfx={anim:true,glow:.28,bh:210,angle:120};save();applyTheme();conRender();break;
