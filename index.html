@@ -221,7 +221,7 @@ var MROUTE=(/^[a-z0-9_]{3,20}$/.test(MPATH[0])&&MPATH[0]!=='index'&&(MPATH.lengt
 var FANR=!MROUTE&&location.hash==='#fan';/* #fan = หน้าบัญชีคนทั่วไป (ผู้ติดตาม) */
 var LAND=!MROUTE&&!FANR&&location.hash!=='#admin';/* หน้าแรก = สมัคร/เข้าสู่ระบบเท่านั้น (หลังบ้านเข้าที่ /#admin) */
 var MMAIN=!!MROUTE&&MPATH.length===2;/* /username/main = หน้าจัดการ เข้าได้เฉพาะเจ้าของบัญชี */
-var RES=['admin','api','index','login','logout','members','member','site','verified','requests','inbox','tickets','usernames','publicprofiles','www','app','static','assets','root','support','help','zxynt'];/* ต้องตรงกับ reserved() ใน firestore.rules — เฉพาะเจ้าของเว็บที่จองชื่อเหล่านี้ได้ */
+var RES=['admin','god','gm'];/* สงวนเฉพาะ 3 ชื่อนี้ให้เจ้าของเว็บ (ownerEmail) — ถ้า firestore.rules มี reserved() ต้องแก้ให้ตรงกันด้วย */
 if(FANR)document.head.insertAdjacentHTML('beforeend','<style>.fab,.panel,#reg{display:none!important}</style>');
 if(MROUTE)document.head.insertAdjacentHTML('beforeend','<style>'+(MMAIN?'#vreset':'#ed,#set,#vreset,#thm,#mem')+'{display:none!important}</style>');
 /* ===== ตัวแทนระบบ: Firebase (อีเมล/รหัสผ่าน + ฐานข้อมูล + อัปโหลด) และ Claude ผ่าน proxy ===== */
