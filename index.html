@@ -169,7 +169,7 @@ body.land #em #mc{display:none}
 </head>
 <body>
 <style id="ucss"></style><style id="pcss"></style><div class="wrap" id="app"></div>
-<div class="fab" hidden><button class="btn ghost" id="thm" aria-label="สลับโหมดมืด/สว่าง">◐</button><button class="btn ghost" id="mem" hidden>👤 สมาชิก</button><button class="btn ghost adm" id="adm">🛡 หลังบ้าน</button><button class="btn ghost" id="vreset" hidden>↺ คืนค่าเดิม</button><button class="btn ghost" id="set">⚙ ตั้งค่า</button><button class="btn" id="ed">✎ แก้ไขหน้านี้</button></div>
+<div class="fab" hidden><button class="btn" id="msu" hidden>✨ สมัครใช้งาน</button><button class="btn ghost" id="thm" aria-label="สลับโหมดมืด/สว่าง">◐</button><button class="btn ghost" id="mem" hidden>👤 สมาชิก</button><button class="btn ghost adm" id="adm">🛡 หลังบ้าน</button><button class="btn ghost" id="vreset" hidden>↺ คืนค่าเดิม</button><button class="btn ghost" id="set">⚙ ตั้งค่า</button><button class="btn" id="ed">✎ แก้ไขหน้านี้</button></div>
 <aside class="panel" id="panel" aria-label="แผงปรับแต่ง"></aside>
 <div class="modal" id="reg"><div class="card"><h2>สมัครเป็นศิลปิน</h2>
 <label>ชื่อศิลปิน</label><input id="rn"><label>อีเมล</label><input id="re" type="email">
@@ -430,7 +430,7 @@ function isVer(){if(MROUTE)return !!VER[S.oid];return S.ver==='verified'||!!(S.o
 async function goMain(){let un='';try{un=(MYM&&MYM.usernameLower)||'';if(!un&&DB&&FBU)un=(await DB.doc('members/'+FBU.uid).get()).data().usernameLower||''}catch(e){}if(/^[a-z0-9_]{3,20}$/.test(un)){location.href='/'+un+'/main';return true}return false}
 function admEmail(){try{if(FBU&&FBU.email&&FBU.emailVerified!==false)return String(FBU.email).toLowerCase();if(!FB&&GU&&GU.email)return String(GU.email).toLowerCase()}catch(e){}return''}
 function admOK(){try{if(AUTHED)return true;const e=admEmail();if(!e)return false;if(e==='zxyntofficial@gmail.com'||e===String((window.APP_CONFIG||{}).ownerEmail||'').toLowerCase())return true;if(typeof STAFF!=='undefined'&&STAFF){if(STAFF.owner&&e===STAFF.owner)return true;if(Array.isArray(STAFF.list)&&STAFF.list.some(x=>x&&x.email===e))return true}}catch(x){}return false}
-function syncFab(){$('.fab').hidden=false;const ao=admOK();$('#adm').hidden=!ao;const aw=$('#adm-wrap');if(aw)aw.hidden=!ao||AUTHED;$('#mem').hidden=false;$('#ed').textContent=editing?'👁 ดูตัวอย่าง':(ADMIN?'✎ กลับไปแก้ไข':'✎ แก้ไขหน้านี้');let lv=false;try{lv=!ADMIN&&!AUTHED&&!!localStorage.getItem('artist_vis')}catch(e){}$('#vreset').hidden=!lv}
+function syncFab(){$('.fab').hidden=false;const ao=admOK();$('#adm').hidden=!ao;const aw=$('#adm-wrap');if(aw)aw.hidden=!ao||AUTHED;$('#mem').hidden=false;try{$('#msu').hidden=!!(ME||AUTHED||MMAIN)}catch(e){}$('#ed').textContent=editing?'👁 ดูตัวอย่าง':(ADMIN?'✎ กลับไปแก้ไข':'✎ แก้ไขหน้านี้');let lv=false;try{lv=!ADMIN&&!AUTHED&&!!localStorage.getItem('artist_vis')}catch(e){}$('#vreset').hidden=!lv}
 function renderDir(){const w=$('#dirwrap');if(!w)return;const ids=Object.keys(MEMB).filter(id=>MEMB[id]&&MEMB[id].name);
 w.innerHTML=ids.length?`<div class="card"><h2>ชุมชนศิลปิน</h2><div class="info">${ids.map(id=>{const m=MEMB[id],vf=!!VER[id],cs=vf&&Array.isArray(m.cats)?m.cats.filter(c=>CATS.includes(c)):[];return `<div class="inf"><b style="display:flex;align-items:center;gap:6px">${esc(m.name)}${vf?BADGE:''}${m.main?'<span class="chip" style="font-size:11px;padding:2px 10px;letter-spacing:.5px">MAIN</span>':''}</b>${m.u?`<a href="/${esc(m.u)}" style="color:var(--c2);font-size:12px;text-decoration:none">@${esc(m.u)}</a>`:''}<small>${esc(m.bio||'')}</small>${cs.length?`<div class="chips" style="margin-top:6px">${cs.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}</div>`}).join('')}</div></div>`:''}
 const GCID=(window.APP_CONFIG||{}).googleClientId||'';/* ใส่ Google OAuth Client ID ที่นี่ เช่น 1234-abc.apps.googleusercontent.com */
@@ -502,7 +502,7 @@ DB.collection('publicProfiles').where('isPublic','==',true).onSnapshot(s=>{const
 if(ME&&FBU&&FBU.uid===ME)DB.doc('members/'+ME).onSnapshot(s=>{MYM=s.exists?s.data():null},()=>{});
 COLF=col;if(AUTHED)subAdmin();else if(ME)DB.doc('requests/'+ME).onSnapshot(s=>{if(AUTHED)return;REQ=s.exists?{[ME]:s.data()}:{}},()=>{})}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const i=t.id,d=t.dataset;
-if(i==='mem')openMember();else if(d.am)openMember(d.am);else if(i==='glo')gOut();else if(i==='adm'){if(AUTHED)openConsole('home');else if(MROUTE||LAND)location.href='/#admin';else showLogin()}else if(i==='mreq')memReq();else if(i==='msave')memSave();
+if(i==='msu'){location.href='/#signup';return}if(i==='mem')openMember();else if(d.am)openMember(d.am);else if(i==='glo')gOut();else if(i==='adm'){if(AUTHED)openConsole('home');else if(MROUTE||LAND)location.href='/#admin';else showLogin()}else if(i==='mreq')memReq();else if(i==='msave')memSave();
 else if(d.mc){MC=MC.includes(d.mc)?MC.filter(x=>x!==d.mc):[...MC,d.mc];t.classList.toggle('on')}
 else if(d.ap)admAct(d.ap,'approve');else if(d.rj)admAct(d.rj,'reject');else if(d.rv)admAct(d.rv,'revoke')});
 syncFab();addEventListener('hashchange',()=>location.reload());
