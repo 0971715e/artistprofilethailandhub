@@ -8,7 +8,7 @@
 <script>
 /* เบราว์เซอร์ในแอป (LINE/Facebook/Instagram/TikTok ฯลฯ): Google บล็อกการเข้าสู่ระบบ
    - Android: เด้งไป Chrome อัตโนมัติ (ทำครั้งเดียว กันวนลูป)
-   - iOS: เด้งเข้า Chrome โดยตรง ถ้าไม่ได้ลอง Safari ต่อ (LINE ใช้ openExternalBrowser) ถ้าไม่สำเร็จจริงๆ ค่อยแสดงปุ่มให้กดเอง
+   - iOS: เด้งเข้า Safari โดยตรง (LINE ใช้ openExternalBrowser) ถ้าไม่สำเร็จค่อยแสดงปุ่มให้เลือกเอง
    - ระบบอื่น: คงเดิม */
 (function(){
 var ua=navigator.userAgent||'',u=location.href;
@@ -41,13 +41,11 @@ document.getElementById('iab-x').onclick=function(){try{sessionStorage.setItem('
 function ready(f){if(document.body)f();else document.addEventListener('DOMContentLoaded',f)}
 var tried=false;try{tried=!!sessionStorage.getItem('iab_ios_try');sessionStorage.setItem('iab_ios_try','1')}catch(e){}
 if(tried){ready(show);return}
-/* เด้งเข้าเบราว์เซอร์โดยตรง: LINE -> เบราว์เซอร์เริ่มต้น, อื่นๆ -> Chrome ก่อน ไม่ได้ลอง Safari ไม่ได้อีกค่อยแสดงตัวเลือก */
+/* เด้งเข้า Safari โดยตรง: LINE -> เบราว์เซอร์เริ่มต้น, อื่นๆ -> x-safari-https ไม่สำเร็จค่อยแสดงตัวเลือก */
 if(isLine){location.replace(lineUrl());setTimeout(function(){if(!document.hidden)ready(show)},2500);return}
 var left=false;function gone(){left=true}
 document.addEventListener('visibilitychange',function(){if(document.hidden)gone()});window.addEventListener('pagehide',gone);
-location.href=chrome;
-setTimeout(function(){if(left||document.hidden)return;location.href=safari;
-setTimeout(function(){if(left||document.hidden)return;ready(show)},1500)},1500);
+ready(function(){location.href=safari;setTimeout(function(){if(left||document.hidden)return;show()},1800)});
 }
 try{
 var isIOS=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);
