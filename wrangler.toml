@@ -5,7 +5,7 @@ compatibility_date = "2024-11-01"
 [vars]
 FIREBASE_PROJECT = "artistprofilethailandhub-d68c3"
 OWNER_EMAIL = "zxyntofficial@gmail.com"
-# ใส่โดเมนเว็บจริงของคุณ เช่น "https://yourdomain.com" (แนะนำ)
+https://artistprofilethailandhub.vercel.app
 ALLOWED_ORIGIN = ""
 
 # ใส่คีย์ด้วยคำสั่ง:  npx wrangler secret put ANTHROPIC_API_KEY
