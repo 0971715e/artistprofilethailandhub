@@ -433,7 +433,7 @@ function render(noPanel){
 if(LAND)return renderLanding();if(FANR)return renderFan();
 if(MROUTE&&MP.st!=='ok'){applyTheme();return renderMemberPage()}
 applyTheme();document.body.classList.toggle('editing',editing);
-const v=isVer(),ce=(k,ph)=>`data-ce="${k}" data-ph="${ph}" ${editing?'contenteditable="${CEM}" spellcheck="false"':''}`;
+const v=isVer(),ce=(k,ph)=>`data-ce="${k}" data-ph="${ph}" ${editing?'contenteditable="'+CEM+'" spellcheck="false"':''}`;
 const X=(k,i)=>`<button class="x e" data-edit="${k}:${i}" aria-label="แก้ไข">✎</button><button class="x" data-del="${k}:${i}" aria-label="ลบ">×</button>`;
 const add=(k,t)=>`<button class="add" data-add="${k}">＋ ${t}</button>`;
 const show=a=>(a.length||editing)?'':'hidden';
@@ -444,7 +444,7 @@ $('#app').innerHTML=`${editing?'<p class="tip">โหมดแก้ไข: แ�
 <div class="card" ${S.bio||editing||(v&&S.cats.length)?'':'hidden'}><p class="bio" ${ce('bio','เล่าเรื่องของคุณที่นี่…')}>${esc(S.bio)}</p>${S.cats.length&&v?`<div class="chips">${S.cats.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}</div>
 <div class="card" ${show(S.socials)}><h2>ติดตามฉัน</h2><div class="socials">${S.socials.map((s,i)=>{const x=PL[s.p]||PL.web;const h=/^https?:/.test(s.u)?s.u:x.u+s.u.replace(/^@/,'');return `<a class="soc" href="${esc(h)}" target="_blank" rel="noopener">${logo(s.p)}<span class="socn">${esc(s.p==='web'&&s.l?s.l:x.n)}</span>${X('socials',i)}</a>`}).join('')}</div>${add('socials','เพิ่มลิงก์โซเชียล')}</div>
 <div class="card" ${show(S.info)}><h2>ข้อมูล</h2><div class="info">${S.info.map((x,i)=>`<div class="inf"><small>${esc(x.k)}</small>${esc(x.v)}${X('info',i)}</div>`).join('')}</div>${add('info','เพิ่มข้อมูล')}</div>
-${(S.blocks||[]).map((b,i)=>`<div class="card"><h2>${esc(b.title)}</h2><p class="bio">${esc(b.body)}</p><button class="x" data-del="blocks:${i}" aria-label="ลบ">×</button></div>`).join('')}
+${(S.blocks||[]).map((b,i)=>`<div class="card"><h2 ${ce('blocks:'+i+':title','หัวข้อ')}>${esc(b.title)}</h2><p class="bio" ${ce('blocks:'+i+':body','เนื้อหา')}>${esc(b.body)}</p><button class="x" data-del="blocks:${i}" aria-label="ลบ">×</button></div>`).join('')}
 <div class="card" ${show(S.works)}><h2>ผลงาน</h2><div class="gal">${S.works.map((w,i)=>`<div class="work" style="${w.img?`background-image:url('${w.img}')`:''}"><span>${esc(w.t)}${Object.keys(w.links||{}).length?' ♪':''}</span>${X('works',i)}</div>`).join('')}</div>${add('works','เพิ่มผลงาน')}</div><div id="dirwrap"></div><div class="card"><h2>ติดต่อแอดมินดูแลระบบเว็บไซต์</h2><p class="note">พบปัญหา มีคำถาม หรือต้องการความช่วยเหลือเรื่องระบบเว็บไซต์ ส่งข้อความถึงแอดมินได้ที่นี่</p><button class="btn" id="tk-open">🎫 ติดต่อแอดมิน</button></div>${AUTHED||MROUTE?'':'<p id="adm-wrap"'+(admOK()?'':' hidden')+' style="text-align:center;margin:24px 0 0"><button class="btn ghost" id="adm-login" style="font-size:12px;padding:7px 14px">🛡 ผู้ดูแลระบบ</button></p>'}`;if(typeof renderDir==='function')renderDir();
 if(!noPanel)renderPanel();
 }
@@ -468,8 +468,8 @@ else if(k==='info'){if(!val('ik'))return toast('กรอกหัวข้อ�
 else if(k==='videos'){const u=val('vu');if(!ytSrc(u))return toast('ลิงก์ YouTube ไม่ถูกต้อง');it={t:val('vt')||'วิดีโอ',u}}
 else{const f=$('#wf').files[0],t=val('wt')||'ผลงานใหม่',links={};document.querySelectorAll('[data-sl]').forEach(n=>{const u=n.value.trim();if(u)links[n.dataset.sl]=/^https?:/.test(u)?u:'https://'+u});const fin=img=>done({t,img,links});if(f)return readImg(f,700,fin);return fin(i>=0?S.works[i].img:'')}
 done(it)}
-document.addEventListener('input',e=>{const c=e.target.dataset&&e.target.dataset.ce;if(c){let x=e.target.innerText.trimEnd();if(c!=='bio')x=x.split('\n').join(' ');S[c]=x;save()}});
-document.addEventListener('keydown',e=>{const c=e.target.dataset&&e.target.dataset.ce;if(e.key==='Enter'&&c&&c!=='bio')e.preventDefault()});
+document.addEventListener('input',e=>{const c=e.target.dataset&&e.target.dataset.ce;if(c){let x=e.target.innerText.trimEnd();if(c.indexOf('blocks:')===0){const q=c.split(':'),b=(S.blocks||[])[+q[1]];if(!b)return;if(q[2]==='title')x=x.split('\n').join(' ');b[q[2]]=x;save();return}if(c!=='bio')x=x.split('\n').join(' ');S[c]=x;save()}});
+document.addEventListener('keydown',e=>{const c=e.target.dataset&&e.target.dataset.ce;if(e.key==='Enter'&&c&&c!=='bio'&&!/:body$/.test(c))e.preventDefault()});
 const STR={spotify:{n:'Spotify',c:'#1db954',t:'♫'},apple:{n:'Apple Music',c:'#fa243c',t:'♪'},ytmusic:{n:'YouTube Music',c:'#ff0000',t:'▶'},youtube:{n:'YouTube',c:'#ff0000',t:'▶'},soundcloud:{n:'SoundCloud',c:'#ff5500',t:'☁'},joox:{n:'JOOX',c:'#00c853',t:'J'},deezer:{n:'Deezer',c:'#a238ff',t:'D'},tidal:{n:'TIDAL',c:'#000',t:'T'},amazon:{n:'Amazon Music',c:'#00a8e1',t:'a'},line:{n:'LINE MUSIC',c:'#06c755',t:'L'}};
 function openWork(i){const w=S.works[i];if(!w)return;const L=Object.entries(w.links||{}).filter(([k,u])=>STR[k]&&u);
 $('#emb').innerHTML=`<div class="dimg" style="${w.img?`background-image:url('${w.img}');background-size:cover;background-position:center`:'background:linear-gradient(135deg,var(--c1),var(--c3))'}"></div><h2 style="margin-top:14px">${esc(w.t)}</h2>${L.length?`<div class="stm">${L.map(([k,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener"><span class="logo" style="background:${STR[k].c}">${STR[k].t}</span>ฟังบน ${STR[k].n}</a>`).join('')}</div>`:'<p class="note">ผลงานนี้ยังไม่มีลิงก์สตรีมมิ่ง</p>'}<p style="margin:14px 0 0"><button class="btn ghost" id="mc" style="width:100%">ปิด</button></p>`;$('#em').classList.add('open')}
