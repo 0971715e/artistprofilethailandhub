@@ -88,6 +88,32 @@ h2{font-size:16px;margin:0 0 12px;font-weight:500}
 .sv-img{position:absolute;top:0;right:0;bottom:0;left:0;background-repeat:no-repeat;background-position:center;background-size:contain}
 .sv-cap{position:absolute;left:0;right:0;bottom:0;margin:0;padding:56px 18px calc(env(safe-area-inset-bottom,0px) + 24px);color:#fff;text-align:center;font-size:15px;line-height:1.5;background:linear-gradient(transparent,rgba(0,0,0,.72));z-index:2;word-break:break-word;pointer-events:none}
 .sv-cap:empty{display:none}
+.stl{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;margin-bottom:4px}
+.stt{position:relative;flex:none;width:84px;aspect-ratio:9/16;border-radius:14px;background:#111 center/cover no-repeat;cursor:pointer;overflow:hidden;border:1px solid var(--line)}
+.stt em{position:absolute;left:0;right:0;bottom:0;padding:14px 4px 5px;font-style:normal;font-size:10px;text-align:center;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+.stb{position:absolute;top:6px;left:6px;font-size:11px;color:#fff;background:rgba(0,0,0,.5);border-radius:99px;padding:2px 7px;z-index:3}
+.stt .stx{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:14px;line-height:1;cursor:pointer;padding:0}
+.stp{position:relative;height:340px;aspect-ratio:9/16;max-width:100%;margin:0 auto 12px;border-radius:16px;background:#000 center/contain no-repeat;display:flex;overflow:hidden;border:1px solid var(--line)}
+.stpk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.stpk div{aspect-ratio:1;border-radius:12px;background:#222 center/cover no-repeat;cursor:pointer;border:2px solid transparent}
+.stpk div.on{border-color:var(--c2)}
+.stsong{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;margin-top:8px;text-align:left;font:400 14px 'Prompt',sans-serif}
+.stsong.on{border-color:var(--c2);background:linear-gradient(120deg,rgba(124,58,237,.25),rgba(236,72,153,.25))}
+.stsong small{display:block;opacity:.7;font-size:11px}
+.stk-c{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--c1),var(--c2)) center/cover no-repeat;flex:none;display:inline-block}
+.sv-stk{position:absolute;left:50%;transform:translateX(-50%);max-width:86%;z-index:2;cursor:pointer;color:#fff;text-shadow:none}
+.sv-stk.p0{top:16%}.sv-stk.p1{top:46%}.sv-stk.p2{bottom:22%}
+.sv-stk.k0{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:16px;background:rgba(255,255,255,.92);color:#111;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.sv-stk.k0 div{display:flex;flex-direction:column;line-height:1.25;min-width:0}.sv-stk.k0 b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sv-stk.k0 small{font-size:11px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv-stk.k1{padding:9px 16px;border-radius:99px;background:rgba(255,255,255,.92);color:#111;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.sv-stk.k2{font-size:20px;font-weight:700;text-align:center;text-shadow:0 2px 12px rgba(0,0,0,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv-vid{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.sv-yt{position:absolute;top:50%;left:0;width:100%;aspect-ratio:16/9;transform:translateY(-50%);border:0;pointer-events:none;background:#000}
+.sv-au{position:absolute;width:2px;height:2px;opacity:.01;border:0;pointer-events:none;left:0;top:0}
+.sv-sheet{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 18px);background:#17121f;color:#fff;border-radius:22px 22px 0 0;--fg:#fff;--line:rgba(255,255,255,.2);--card:rgba(255,255,255,.08);animation:svin .2s ease-out}
+.sv-sheet .svsx{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;cursor:pointer}
+.sv-sh-t{display:flex;align-items:center;gap:12px}.sv-sh-t div{display:flex;flex-direction:column;line-height:1.3}.sv-sh-t small{opacity:.7}
+
 
 .up{position:absolute;right:12px;top:12px;z-index:3;margin:0;background:rgba(0,0,0,.5);color:#fff;border-color:#fff}.up2{right:auto;left:12px}.up3{top:auto;right:-6px;bottom:-4px;padding:3px 9px}.up4{right:auto;left:-6px}
 .editing [data-ce]{outline:1px dashed var(--c2);outline-offset:4px;border-radius:6px;cursor:text;min-width:40px;display:inline-block}.editing p[data-ce]{display:block}
@@ -294,41 +320,116 @@ const CATS=['ศิลปิน','ภาพวาด','ภาพถ่าย','�
 const CATFIX=c=>c==='ดนตรี'?'ศิลปิน':c;var WCAT='';
 
 /* ===== Stories (IG-style) ===== */
-const ST_TTL=864e5,ST_MAX=6,ST_DUR=5000;var SV=null,SVP='';
+const ST_TTL=864e5,ST_MAX=6,ST_DUR=5000;var SV=null,CMP=null,STPV=null;
 function LS(){const n=Date.now();return(Array.isArray(S.stories)?S.stories:[]).filter(s=>s&&s.img&&s.ts&&n-s.ts<ST_TTL&&s.ts-n<6e4)}
 function stSeen(){try{return JSON.parse(localStorage.getItem('st_seen')||'{}')||{}}catch(e){return{}}}
 function stMark(id){try{const o=stSeen(),n=Date.now();Object.keys(o).forEach(k=>{if(n-o[k]>2*ST_TTL)delete o[k]});o[id]=n;localStorage.setItem('st_seen',JSON.stringify(o))}catch(e){}}
 function stAll(){const a=LS(),o=stSeen();return a.length>0&&a.every(s=>o[s.id])}
 function stCls(){return LS().length?'sring'+(stAll()?' seen':''):''}
 function stAttr(){return LS().length?'data-sv="1" role="button" aria-label="ดูสตอรี่"':''}
-function stAddUI(){const n=LS().length;return `<label class="add">＋ เพิ่มสตอรี่<input type="file" accept="image/*" data-sadd hidden></label>${n?`<span class="note" style="display:block;margin:6px 0 0">สตอรี่ที่แสดงอยู่ ${n}/${ST_MAX} · หายเองใน 24 ชม. · แตะรูปโปรไฟล์เพื่อดู/ลบ</span>`:''}`}
 function stAgo(ts){const m=Math.floor((Date.now()-ts)/6e4);if(m<1)return'เมื่อสักครู่';if(m<60)return m+' นาทีที่แล้ว';return Math.floor(m/60)+' ชั่วโมงที่แล้ว'}
-function stOpen(){const a=LS();if(!a.length||SV)return;const o=stSeen();let i=a.findIndex(s=>!o[s.id]);if(i<0)i=0;SV={a,i,el:0,last:0,paused:false,raf:0,own:!!editing};stBuild();stShow(i);document.body.style.overflow='hidden'}
-function stBuild(){const d=document.createElement('div');d.id='sv';d.innerHTML=`<div class="sv-bg"></div><div class="sv-box"><div class="sv-bars">${SV.a.map(()=>'<i><b></b></i>').join('')}</div><div class="sv-top"><span class="sv-av" style="${S.avatar?`background-image:url('${S.avatar}')`:''}">${S.avatar?'':esc([...(S.name||'A')][0]||'A')}</span><div class="sv-nm"><b>${esc(S.name||'')}</b><small id="svtm"></small></div>${SV.own?'<button id="svdel" aria-label="ลบสตอรี่">🗑</button>':''}<button id="svx" aria-label="ปิด">✕</button></div><div class="sv-img"></div><p class="sv-cap"></p></div>`;document.body.appendChild(d);
+function stFmt(s){s=Math.max(0,s|0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function stYt(l){try{return ytId((l&&(l.youtube||l.ytmusic))||'')||''}catch(e){return''}}
+function stEmbed(id,s,d,mute){return'https://www.youtube.com/embed/'+id+'?autoplay=1&controls=0&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&start='+(s|0)+'&end='+((s|0)+d)+(mute?'&mute=1':'')}
+function stPlat(m){const k=Object.keys(m.links||{}).find(k=>STR[k]);return k?STR[k].n:''}
+function stStk(m,p){const k=m.k||0,tt=esc(m.t||''),a=esc(m.a||'');return k===0?`<div class="sv-stk k0 p${p}" data-stk="1"><span class="stk-c" style="${m.img?`background-image:url('${m.img}')`:''}"></span><div><b>${tt}</b><small>${a?a+' · ':''}${esc(stPlat(m))}</small></div></div>`:k===1?`<div class="sv-stk k1 p${p}" data-stk="1">🎵 ${tt}${a?' — '+a:''}</div>`:`<div class="sv-stk k2 p${p}" data-stk="1">🎵 ${tt}</div>`}
+function stDurOf(s){return(s.vid?s.vdur||10:s.yv?s.yd||15:s.mus?s.mus.d||10:ST_DUR/1000)*1000}
+/* ---- การ์ดในหน้าจัดการ ---- */
+function stCard(){const a=LS(),n=Date.now();return `<div class="card" id="stcard"><h2>สตอรี่</h2><p class="note" style="margin:0 0 10px">แชร์รูป คลิป และเพลงที่ลงสตรีมมิ่งแล้ว · แต่ละสตอรี่แสดง 24 ชั่วโมง (${a.length}/${ST_MAX})</p>${a.length?`<div class="stl">${a.map((s,i)=>{const h=Math.max(1,Math.ceil((ST_TTL-(n-s.ts))/36e5));return `<div class="stt" data-stopen="${i}" style="background-image:url('${s.img}')"><span class="stb">${s.vid||s.yv?'▶ ':''}${s.mus?'🎵':''}${s.vid||s.yv||s.mus?'':'🖼'}</span><em>เหลือ ${h} ชม.</em><button class="stx" data-stdel="${s.id}" aria-label="ลบสตอรี่">×</button></div>`}).join('')}</div>`:''}<button class="add" data-stnew ${a.length>=ST_MAX?'disabled':''}>＋ สร้างสตอรี่</button></div>`}
+/* ---- ตัวดูสตอรี่ ---- */
+function stOpen(idx){const a=LS();if(!a.length||SV)return;const o=stSeen();let i=Number.isInteger(idx)?idx:a.findIndex(s=>!o[s.id]);if(i<0||i>=a.length)i=0;SV={a,i,el:0,last:0,D:ST_DUR,paused:false,sheet:false,mut:false,raf:0,vel:null,own:!!editing};stBuild();stShow(i);document.body.style.overflow='hidden'}
+function stBuild(){const d=document.createElement('div');d.id='sv';d.innerHTML=`<div class="sv-bg"></div><div class="sv-box"><div class="sv-bars">${SV.a.map(()=>'<i><b></b></i>').join('')}</div><div class="sv-top"><span class="sv-av" style="${S.avatar?`background-image:url('${S.avatar}')`:''}">${S.avatar?'':esc([...(S.name||'A')][0]||'A')}</span><div class="sv-nm"><b>${esc(S.name||'')}</b><small id="svtm"></small></div><button id="svmu" aria-label="เสียง" hidden>🔊</button>${SV.own?'<button id="svdel" aria-label="ลบสตอรี่">🗑</button>':''}<button id="svx" aria-label="ปิด">✕</button></div><div class="sv-img"></div><div class="sv-media"></div><div class="sv-ov"></div><p class="sv-cap"></p></div>`;document.body.appendChild(d);
 let sx=0,sy=0,st=0,mv=false;const box=d.querySelector('.sv-box');
-box.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;sx=e.clientX;sy=e.clientY;st=Date.now();mv=false;if(SV)SV.paused=true});
+box.addEventListener('pointerdown',e=>{if(e.target.closest('button,.sv-stk,.sv-sheet,a'))return;sx=e.clientX;sy=e.clientY;st=Date.now();mv=false;stHold(true)});
 box.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>12)mv=true});
-const up=e=>{if(!SV||!st)return;SV.paused=false;const dy=e.clientY-sy,dt=Date.now()-st;st=0;if(dy>90&&Math.abs(dy)>Math.abs(e.clientX-sx)){stClose();return}if(!mv&&dt<300){const r=box.getBoundingClientRect();(e.clientX-r.left)<r.width*.33?stPrev():stNext()}};
-box.addEventListener('pointerup',up);box.addEventListener('pointercancel',()=>{st=0;if(SV)SV.paused=false});
+const up=e=>{if(!SV||!st)return;stHold(SV.sheet);const dy=e.clientY-sy,dt=Date.now()-st;st=0;if(dy>90&&Math.abs(dy)>Math.abs(e.clientX-sx)){stClose();return}if(!mv&&dt<300){const r=box.getBoundingClientRect();(e.clientX-r.left)<r.width*.33?stPrev():stNext()}};
+box.addEventListener('pointerup',up);box.addEventListener('pointercancel',()=>{st=0;if(SV)stHold(SV.sheet)});
 box.addEventListener('contextmenu',e=>e.preventDefault())}
-function stShow(i){if(!SV)return;cancelAnimationFrame(SV.raf);const s=SV.a[i];if(!s)return stClose();SV.i=i;SV.el=0;SV.last=0;const d=document.getElementById('sv');if(!d)return;
+function stCmd(f,fn){try{f.contentWindow.postMessage(JSON.stringify({event:'command',func:fn,args:[]}),'*')}catch(e){}}
+function stHold(b){if(!SV)return;SV.paused=!!b;const d=document.getElementById('sv');if(!d)return;if(SV.vel){b?SV.vel.pause():SV.vel.play().catch(()=>{})}d.querySelectorAll('iframe').forEach(f=>stCmd(f,b?'pauseVideo':'playVideo'))}
+function stShow(i){if(!SV)return;cancelAnimationFrame(SV.raf);const s=SV.a[i];if(!s)return stClose();SV.i=i;SV.el=0;SV.last=0;SV.vel=null;SV.sheet=false;SV.paused=false;SV.D=stDurOf(s);const d=document.getElementById('sv');if(!d)return;
 d.querySelectorAll('.sv-bars b').forEach((b,k)=>{b.style.width=k<i?'100%':'0'});
-const u=`url('${s.img}')`;d.querySelector('.sv-img').style.backgroundImage=u;d.querySelector('.sv-bg').style.backgroundImage=u;d.querySelector('.sv-cap').textContent=s.t||'';d.querySelector('#svtm').textContent=stAgo(s.ts);stMark(s.id);SV.raf=requestAnimationFrame(stTick)}
-function stTick(ts){if(!SV)return;if(!SV.last)SV.last=ts;const dt=Math.min(100,ts-SV.last);SV.last=ts;if(!SV.paused)SV.el+=dt;const p=Math.min(1,SV.el/ST_DUR),d=document.getElementById('sv'),b=d&&d.querySelectorAll('.sv-bars b')[SV.i];if(b)b.style.width=(p*100)+'%';if(p>=1)return stNext();SV.raf=requestAnimationFrame(stTick)}
+const u=`url('${s.img}')`;d.querySelector('.sv-img').style.backgroundImage=u;d.querySelector('.sv-bg').style.backgroundImage=u;d.querySelector('.sv-cap').textContent=s.t||'';d.querySelector('#svtm').textContent=stAgo(s.ts);
+const sh=d.querySelector('.sv-sheet');if(sh)sh.remove();
+const med=d.querySelector('.sv-media');med.innerHTML='';const ov=d.querySelector('.sv-ov');ov.innerHTML=s.mus?stStk(s.mus,s.mus.p==null?1:s.mus.p):'';
+let snd=false;
+if(s.vid){const v=document.createElement('video');v.className='sv-vid';v.src=s.vid;v.playsInline=true;v.setAttribute('playsinline','');v.muted=!!s.mus||SV.mut;med.appendChild(v);SV.vel=v;snd=!s.mus;v.play().catch(()=>{v.muted=true;SV.mut=true;v.play().catch(()=>{});const b=d.querySelector('#svmu');if(b)b.textContent='🔇'})}
+if(s.yv){const f=document.createElement('iframe');f.className='sv-yt';f.allow='autoplay; encrypted-media';f.setAttribute('allowfullscreen','');f.src=stEmbed(s.yv,s.ys||0,s.yd||15,!!s.mus||SV.mut);med.appendChild(f);snd=!s.mus}
+const yid=s.mus?stYt(s.mus.links):'';
+if(yid){const f=document.createElement('iframe');f.className='sv-au';f.allow='autoplay; encrypted-media';f.src=stEmbed(yid,s.mus.s||0,s.mus.d||10,SV.mut);med.appendChild(f);snd=true}
+const mu=d.querySelector('#svmu');if(mu){mu.hidden=!snd;mu.textContent=SV.mut?'🔇':'🔊'}
+stMark(s.id);SV.raf=requestAnimationFrame(stTick)}
+function stTick(ts){if(!SV)return;if(!SV.last)SV.last=ts;const dt=Math.min(100,ts-SV.last);SV.last=ts;
+if(SV.vel&&SV.vel.readyState>=2){SV.el=SV.vel.currentTime*1000;if(SV.vel.ended)return stNext()}else if(!SV.paused)SV.el+=dt;
+const p=Math.min(1,SV.el/SV.D),d=document.getElementById('sv'),b=d&&d.querySelectorAll('.sv-bars b')[SV.i];if(b)b.style.width=(p*100)+'%';if(p>=1)return stNext();SV.raf=requestAnimationFrame(stTick)}
 function stNext(){if(!SV)return;SV.i<SV.a.length-1?stShow(SV.i+1):stClose()}
 function stPrev(){if(!SV)return;if(SV.el>1200||SV.i===0)stShow(SV.i);else stShow(SV.i-1)}
 function stClose(){if(!SV)return;cancelAnimationFrame(SV.raf);SV=null;const d=document.getElementById('sv');if(d)d.remove();document.body.style.overflow='';const all=stAll();document.querySelectorAll('.av.sring').forEach(e=>e.classList.toggle('seen',all))}
-function stDel(){if(!SV||!SV.own)return;const s=SV.a[SV.i];if(!s)return;SV.paused=true;if(!confirm('ลบสตอรี่นี้?')){SV.paused=false;return}S.stories=LS().filter(x=>x.id!==s.id);save();render();SV.a=SV.a.filter(x=>x.id!==s.id);if(!SV.a.length)return stClose();const d=document.getElementById('sv');if(d){d.querySelector('.sv-bars').innerHTML=SV.a.map(()=>'<i><b></b></i>').join('')}SV.paused=false;stShow(Math.min(SV.i,SV.a.length-1));toast('ลบสตอรี่แล้ว')}
-function stCompose(img){SVP=img;$('#emb').innerHTML=`<h2>เพิ่มสตอรี่</h2><div style="height:320px;border-radius:14px;background:#000 center/contain no-repeat url('${img}')"></div><label>คำบรรยาย (ไม่บังคับ)</label><input id="stc" maxlength="120" placeholder="เขียนอะไรสักหน่อย…"><p class="note" style="margin:8px 0 0">สตอรี่จะแสดง 24 ชั่วโมงแล้วหายไปเอง</p><div class="row" style="margin-top:14px"><button class="btn ghost" id="stcx">ยกเลิก</button><button class="btn" id="stok">แชร์สตอรี่</button></div>`;$('#em').classList.add('open')}
-document.addEventListener('change',e=>{const i=e.target,f=i&&i.dataset&&i.dataset.sadd!==undefined&&i.files&&i.files[0];if(!f)return;if(LS().length>=ST_MAX){i.value='';return toast('สตอรี่เต็ม '+ST_MAX+' รายการ — ลบอันเก่าก่อน')}readImg(f,900,img=>{i.value='';stCompose(img)})});
+function stMute(){if(!SV)return;SV.mut=!SV.mut;const d=document.getElementById('sv');if(SV.vel&&!(SV.a[SV.i]||{}).mus)SV.vel.muted=SV.mut;d.querySelectorAll('iframe').forEach(f=>stCmd(f,SV.mut?'mute':'unMute'));const b=d.querySelector('#svmu');if(b)b.textContent=SV.mut?'🔇':'🔊'}
+function stSheet(){const s=SV&&SV.a[SV.i];if(!s||!s.mus)return;const m=s.mus,Ls=Object.entries(m.links||{}).filter(([k,u])=>STR[k]&&u);SV.sheet=true;stHold(true);const box=document.querySelector('#sv .sv-box'),old=box.querySelector('.sv-sheet');if(old)old.remove();const h=document.createElement('div');h.className='sv-sheet';h.innerHTML=`<button class="svsx" id="svsx" aria-label="ปิด">✕</button><div class="sv-sh-t"><span class="stk-c" style="${m.img?`background-image:url('${m.img}')`:''}"></span><div><b>${esc(m.t)}</b><small>${esc(m.a||'')}</small></div></div><div class="stm">${Ls.map(([k,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener"><span class="logo" style="background:${STR[k].c}">${STR[k].t}</span>ฟังบน ${STR[k].n}</a>`).join('')}</div>`;box.appendChild(h)}
+function stSheetX(){if(!SV)return;SV.sheet=false;const h=document.querySelector('#sv .sv-sheet');if(h)h.remove();stHold(false)}
+function stRemove(id){S.stories=LS().filter(x=>x.id!==id);save();render()}
+function stDel(){if(!SV||!SV.own)return;const s=SV.a[SV.i];if(!s)return;stHold(true);if(!confirm('ลบสตอรี่นี้?')){stHold(false);return}stRemove(s.id);SV.a=SV.a.filter(x=>x.id!==s.id);if(!SV.a.length)return stClose();const d=document.getElementById('sv');if(d)d.querySelector('.sv-bars').innerHTML=SV.a.map(()=>'<i><b></b></i>').join('');stShow(Math.min(SV.i,SV.a.length-1));toast('ลบสตอรี่แล้ว')}
+/* ---- สร้างสตอรี่ ---- */
+function stSongs(){return S.works.map((w,i)=>({w,i})).filter(({w})=>Object.entries(w.links||{}).some(([k,u])=>STR[k]&&u))}
+function stShrink(u,max,cb){const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.8))};im.onerror=()=>cb('');im.src=u}
+function stStop(){if(STPV){STPV.remove();STPV=null}}
+function stCompose(){stStop();CMP={img:'',vfile:null,vdur:0,yv:'',ys:0,yd:15,t:'',mus:null,pn:'',busy:false};stRe();$('#em').classList.add('open')}
+function stRe(){const e=$('#emb'),m=$('#em'),a=e.scrollTop,b=m.scrollTop;e.innerHTML=stUI();e.scrollTop=a;m.scrollTop=b}
+function stUI(){const c=CMP,m=c.mus,songs=stSongs();
+const chip=(on,a,txt)=>`<button class="cat ${on?'on':''}" ${a}>${txt}</button>`;
+let h=`<h2>สร้างสตอรี่</h2><div class="stp" id="stp" style="${c.img?`background-image:url('${c.img}')`:''}">${c.img?'':'<span class="note" style="margin:auto;padding:0 18px;text-align:center">เลือกรูปหรือคลิปด้านล่างเพื่อเริ่มสร้าง</span>'}${c.vfile?`<span class="stb">🎞 คลิป ${c.vdur} วิ</span>`:c.yv?`<span class="stb">▶ ${c.yd} วิ</span>`:''}${m?stStk(m,m.p==null?1:m.p):''}</div>`;
+h+=`<div class="chips" style="margin:0 0 6px"><label class="cat" style="cursor:pointer">📷 รูป/คลิปจากคลัง<input type="file" accept="image/*,video/*" data-sfile hidden></label>${chip(c.pn==='works','data-sp="works"','🖼 จากผลงานของฉัน')}${chip(c.pn==='yt','data-sp="yt"','▶ จากวิดีโอของฉัน')}</div>`;
+if(c.pn==='works'){const ws=S.works.map((w,i)=>({w,i})).filter(({w})=>w.img);h+=ws.length?`<div class="stpk">${ws.map(({w,i})=>`<div data-sw="${i}" style="background-image:url('${w.img}')" title="${esc(w.t)}"></div>`).join('')}</div>`:'<p class="note">ยังไม่มีรูปในผลงาน</p>'}
+if(c.pn==='yt'){const vs=S.videos.map((v,i)=>({v,i,id:ytId(v.u||'')})).filter(x=>x.id);h+=vs.length?`<div class="stpk">${vs.map(({v,id,i})=>`<div data-sy="${i}" class="${c.yv===id?'on':''}" style="background-image:url('https://i.ytimg.com/vi/${id}/mqdefault.jpg')" title="${esc(v.t)}"></div>`).join('')}</div>`:'<p class="note">ยังไม่มีวิดีโอ YouTube ในโปรไฟล์ (เพิ่มได้ที่ส่วนวิดีโอ)</p>'}
+if(c.yv){h+=`<label>เริ่มคลิปที่ <b id="csSl">${stFmt(c.ys)}</b></label><input type="range" id="csS" min="0" max="600" step="1" value="${c.ys}"><div class="chips" style="margin:8px 0 0">${[5,10,15,30].map(d=>chip(c.yd===d,`data-cd="${d}"`,d+' วินาที')).join('')}</div>`}
+h+=`<label>คำบรรยาย (ไม่บังคับ)</label><input id="stc" maxlength="120" value="${esc(c.t)}" placeholder="เขียนอะไรสักหน่อย…">`;
+h+=`<h3 style="margin:16px 0 4px">🎵 เพลง</h3><p class="note" style="margin:0">เลือกได้เฉพาะเพลงที่ลงสตรีมมิ่งแล้ว (มีลิงก์แพลตฟอร์มในผลงาน)</p>`;
+if(!songs.length)h+=`<p class="note" style="margin-top:8px">ยังไม่มีเพลงที่ลงสตรีมมิ่ง — เพิ่มลิงก์ Spotify / Apple Music / YouTube Music ฯลฯ ในผลงานก่อน แล้วกลับมาเลือกเพลงได้</p>`;
+else{h+=songs.map(({w,i})=>`<button class="stsong ${m&&m.wi===i?'on':''}" data-sm="${i}"><span class="stk-c" style="${w.img?`background-image:url('${w.img}')`:''}"></span><span style="flex:1;min-width:0"><b>${esc(w.t)}</b><small>${Object.keys(w.links).filter(k=>STR[k]&&w.links[k]).map(k=>STR[k].n).join(' · ')}</small></span><span>${m&&m.wi===i?'✓':''}</span></button>`).join('');
+if(m){const yt=stYt(m.links);h+=`<label>เริ่มเพลงที่ <b id="msSl">${stFmt(m.s)}</b></label><input type="range" id="msS" min="0" max="420" step="1" value="${m.s}"><label>ความยาวในสตอรี่</label><div class="chips" style="margin:0">${[5,10,15].map(d=>chip(m.d===d,`data-md="${d}"`,d+' วินาที')).join('')}</div><label>สไตล์สติกเกอร์</label><div class="chips" style="margin:0">${['การ์ด','แคปซูล','ตัวอักษร'].map((n,k)=>chip((m.k||0)===k,`data-mk="${k}"`,n)).join('')}</div><label>ตำแหน่ง</label><div class="chips" style="margin:0">${['บน','กลาง','ล่าง'].map((n,k)=>chip((m.p==null?1:m.p)===k,`data-mp="${k}"`,n)).join('')}</div><p class="note" style="margin:8px 0 0">${yt?'เพลงนี้มีลิงก์ YouTube — จะเล่นเสียงช่วงที่เลือกในสตอรี่อัตโนมัติ':'ผู้ชมแตะสติกเกอร์เพื่อไปฟังบนแพลตฟอร์มสตรีมมิ่ง (เล่นเสียงอัตโนมัติได้เฉพาะเพลงที่มีลิงก์ YouTube)'}${c.vfile||c.yv?' · คลิปที่ใส่เพลงจะปิดเสียงเดิมของคลิป':''}</p><div class="row" style="margin-top:8px">${yt?`<button class="btn ghost" id="stlis">${STPV?'⏸ หยุด':'▶ ลองฟังช่วงนี้'}</button>`:''}<button class="btn ghost" id="stmx">เอาเพลงออก</button></div>`}}
+h+=`<div class="row" style="margin-top:16px"><button class="btn ghost" id="stcx">ยกเลิก</button><button class="btn" id="stok" ${c.busy?'disabled':''}>${c.busy?'กำลังแชร์…':'แชร์สตอรี่'}</button></div>`;return h}
+function stFile(f){if(!f||!CMP)return;if(/^image\//.test(f.type))return readImg(f,720,img=>{CMP.img=img;CMP.vfile=null;CMP.yv='';CMP.pn='';stRe()});if(/^video\//.test(f.type))return stVideo(f);toast('รองรับเฉพาะรูปและคลิปวิดีโอ')}
+function stVideo(f){if(f.size>40*1048576)return toast('คลิปใหญ่เกิน 40MB');const u=URL.createObjectURL(f),v=document.createElement('video');let done=false;v.preload='metadata';v.muted=true;v.playsInline=true;v.onerror=()=>{URL.revokeObjectURL(u);toast('เปิดคลิปนี้ไม่ได้')};v.onloadedmetadata=()=>{const d=v.duration;if(!isFinite(d)||d<1){URL.revokeObjectURL(u);return toast('อ่านความยาวคลิปไม่ได้')}if(d>30){URL.revokeObjectURL(u);return toast('คลิปยาวเกิน 30 วินาที')}v.currentTime=Math.min(.5,d/2)};v.onseeked=()=>{if(done||!CMP)return;done=true;const k=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);CMP.img=c.toDataURL('image/jpeg',.8);CMP.vfile=f;CMP.vdur=Math.max(1,Math.min(30,Math.ceil(v.duration)));CMP.yv='';CMP.pn='';URL.revokeObjectURL(u);stRe()};v.src=u}
+const CLD={cloud:'vb0cwwfm',preset:'stories_video'};
+async function stUpVid(f){const fd=new FormData();fd.append('file',f);fd.append('upload_preset',CLD.preset);const r=await fetch('https://api.cloudinary.com/v1_1/'+CLD.cloud+'/video/upload',{method:'POST',body:fd});if(!r.ok)throw new Error('upload '+r.status);const j=await r.json();if(!j||typeof j.secure_url!=='string')throw new Error('no-url');return j.secure_url.replace('/upload/','/upload/f_mp4,vc_h264,q_auto/').replace(/\.[A-Za-z0-9]+$/,'.mp4')}
+function stPickSong(i){const w=S.works[i];if(!w||!CMP)return;if(CMP.mus&&CMP.mus.wi===i){CMP.mus=null;stStop();return stRe()}const L={};Object.entries(w.links||{}).forEach(([k,u])=>{if(STR[k]&&u)L[k]=u});stStop();CMP.mus={wi:i,t:w.t,a:S.name||'',img:'',links:L,s:0,d:10,k:0,p:1};const m=CMP.mus;if(/^https:/.test(w.img||''))m.img=w.img;else if(w.img)stShrink(w.img,96,x=>{if(CMP&&CMP.mus===m){m.img=x;stRe()}});stRe()}
+function stListen(){if(STPV){stStop();return stRe()}const m=CMP&&CMP.mus,id=m&&stYt(m.links);if(!id)return;const f=document.createElement('iframe');f.className='sv-au';f.allow='autoplay; encrypted-media';f.src=stEmbed(id,m.s,m.d,false);document.body.appendChild(f);STPV=f;setTimeout(()=>{if(STPV===f){stStop();if(CMP&&$('#stlis'))stRe()}},m.d*1000);stRe()}
+async function stShare(){const c=CMP;if(!c||c.busy)return;if(!c.img)return toast('เลือกรูปหรือคลิปก่อน');if(LS().length>=ST_MAX)return toast('สตอรี่เต็ม '+ST_MAX+' รายการ — ลบอันเก่าก่อน');stStop();c.busy=true;stRe();let vid='';
+if(c.vfile){toast('กำลังอัปโหลดคลิป…');try{vid=await stUpVid(c.vfile)}catch(e){c.busy=false;stRe();return toast('อัปโหลดคลิปไม่สำเร็จ — ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่')}}
+const n=Date.now(),s={id:n.toString(36)+Math.random().toString(36).slice(2,6),img:c.img,t:(c.t||'').trim().slice(0,120),ts:n};if(vid){s.vid=vid;s.vdur=c.vdur}if(c.yv){s.yv=c.yv;s.ys=c.ys;s.yd=c.yd}if(c.mus){const m=c.mus;s.mus={t:m.t,a:m.a,img:m.img,links:m.links,s:m.s,d:m.d,k:m.k,p:m.p}}
+const list=LS().concat([s]);if(JSON.stringify(list).length>450000){c.busy=false;stRe();return toast('ขนาดสตอรี่รวมใหญ่เกินไป — ลบอันเก่าก่อน')}
+S.stories=list;CMP=null;$('#em').classList.remove('open');save();render();toast('แชร์สตอรี่แล้ว')}
+function stCancel(){stStop();CMP=null;$('#em').classList.remove('open')}
+document.addEventListener('change',e=>{const i=e.target;if(i&&i.dataset&&i.dataset.sfile!==undefined){const f=i.files&&i.files[0];i.value='';stFile(f)}});
+document.addEventListener('input',e=>{const i=e.target;if(!CMP||!i||!i.id)return;if(i.id==='stc')CMP.t=i.value;else if(i.id==='msS'&&CMP.mus){CMP.mus.s=+i.value;const l=$('#msSl');if(l)l.textContent=stFmt(+i.value)}else if(i.id==='csS'){CMP.ys=+i.value;const l=$('#csSl');if(l)l.textContent=stFmt(+i.value)}});
 document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
-if(t.id==='stok'&&SVP){const cap=(($('#stc')||{}).value||'').trim().slice(0,120),n=Date.now();if(LS().length>=ST_MAX){toast('สตอรี่เต็มแล้ว');return}S.stories=LS().concat([{id:n.toString(36)+Math.random().toString(36).slice(2,6),img:SVP,t:cap,ts:n}]);SVP='';$('#em').classList.remove('open');save();render();toast('แชร์สตอรี่แล้ว');return}
-if(t.id==='stcx'){SVP='';$('#em').classList.remove('open');return}
 if(t.closest('#svx')){stClose();return}
 if(t.closest('#svdel')){stDel();return}
+if(t.closest('#svmu')){stMute();return}
+if(t.closest('#svsx')){stSheetX();return}
+if(t.closest('.sv-stk')&&SV){stSheet();return}
+if(t.closest('[data-stnew]')){if(LS().length>=ST_MAX)toast('สตอรี่เต็ม '+ST_MAX+' รายการ — ลบอันเก่าก่อน');else stCompose();return}
+const dl=t.closest('[data-stdel]');if(dl){e.stopPropagation();if(confirm('ลบสตอรี่นี้?')){stRemove(dl.dataset.stdel);toast('ลบสตอรี่แล้ว')}return}
+const op=t.closest('[data-stopen]');if(op){stOpen(+op.dataset.stopen);return}
+if(CMP&&t.closest('#emb')){
+let x;
+if(t.id==='stok'){stShare();return}
+if(t.id==='stcx'){stCancel();return}
+if(t.id==='stmx'){CMP.mus=null;stStop();stRe();return}
+if(t.id==='stlis'){stListen();return}
+if(x=t.closest('[data-sp]')){CMP.pn=CMP.pn===x.dataset.sp?'':x.dataset.sp;stRe();return}
+if(x=t.closest('[data-sw]')){const w=S.works[+x.dataset.sw];if(w&&w.img){const set=u=>{if(u&&CMP){CMP.img=u;CMP.vfile=null;CMP.yv='';CMP.pn='';stRe()}};/^https:/.test(w.img)?set(w.img):stShrink(w.img,720,set)}return}
+if(x=t.closest('[data-sy]')){const v=S.videos[+x.dataset.sy],id=v&&ytId(v.u||'');if(id){CMP.yv=id;CMP.ys=0;CMP.vfile=null;CMP.img='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';CMP.pn='';stRe()}return}
+if(x=t.closest('[data-cd]')){CMP.yd=+x.dataset.cd;stRe();return}
+if(x=t.closest('[data-sm]')){stPickSong(+x.dataset.sm);return}
+if(x=t.closest('[data-md]')){if(CMP.mus){CMP.mus.d=+x.dataset.md;stStop();stRe()}return}
+if(x=t.closest('[data-mk]')){if(CMP.mus){CMP.mus.k=+x.dataset.mk;stRe()}return}
+if(x=t.closest('[data-mp]')){if(CMP.mus){CMP.mus.p=+x.dataset.mp;stRe()}return}
+if(t.closest('.sv-stk')&&CMP.mus){CMP.mus.k=((CMP.mus.k||0)+1)%3;stRe();return}}
 const av=t.closest('.av[data-sv]');if(av&&!t.closest('label,button,input'))stOpen()});
 document.addEventListener('keydown',e=>{if(!SV)return;if(e.key==='Escape')stClose();else if(e.key==='ArrowRight')stNext();else if(e.key==='ArrowLeft')stPrev()});
-document.addEventListener('visibilitychange',()=>{if(SV)SV.paused=document.hidden;if(SV)SV.last=0});
+document.addEventListener('visibilitychange',()=>{if(SV){stHold(document.hidden||SV.sheet);SV.last=0}});
 function WK(){return S.works.map((w,i)=>[w,i]).filter(([w])=>!WCAT||w.cat===WCAT)}
 function wcb(w){return w.cat?`<small style="display:block;font-size:10px;opacity:.85">${esc(w.cat)}</small>`:''}
 function wchips(){const c=[...new Set(S.works.map(w=>w.cat).filter(Boolean))];if(!c.length)return'';if(WCAT&&!c.includes(WCAT))WCAT='';return `<div class="chips" style="margin:0 0 10px">${['',...c].map(x=>`<button class="cat ${WCAT===x?'on':''}" data-wcat="${esc(x)}">${x?esc(x):'ทั้งหมด'}</button>`).join('')}</div>`}
@@ -509,8 +610,8 @@ const show=a=>(a.length||editing)?'':'hidden';
 $('#app').innerHTML=`${editing?'<p class="tip">โหมดแก้ไข: แตะข้อความเพื่อพิมพ์ · ✎ แก้ไขรายการ · × ลบรายการ</p>':''}
 <div class="banner ${S.banner?'img':''}" style="${S.banner?`background-image:url('${S.banner}')`:''}"><label class="add up">🖼 เปลี่ยนแบนเนอร์<input type="file" accept="image/*" data-up="banner" hidden></label>${S.banner?'<button class="add up up2" data-clr="banner">ลบรูปแบนเนอร์</button>':''}</div>
 <div class="head"><div class="av ${stCls()}" ${stAttr()} style="${S.avatar?`background-image:url('${S.avatar}')`:''}">${S.avatar?'':esc([...S.name][0]||'A')}<label class="add up up3">✎<input type="file" accept="image/*" data-up="avatar" hidden></label>${S.avatar?'<button class="add up up3 up4" data-clr="avatar" aria-label="ลบรูป">×</button>':''}</div>
-<div><h1 class="nm" style="${/^#[0-9a-fA-F]{6}$/.test(S.nc||'')?'color:'+S.nc:''}"><span ${ce('name','ชื่อศิลปิน')}>${esc(S.name)}</span>${v?BADGE:''}</h1><p class="hd" ${S.handle||editing?'':'hidden'}>@<span ${ce('handle','แฮนเดิล')}>${esc(S.handle)}</span></p>${editing?stAddUI():''}${MROUTE&&!MMAIN&&MP&&MP.st==='ok'?`<div id="folwrap" style="margin-top:8px">${folBtn(S.oid)}</div>`:''}${MROUTE&&S.oid?`<p id="fcwrap" class="note" style="margin:6px 0 0;font-weight:600">${fcLine(S.oid)}</p>`:''}</div></div>
-<div class="card" ${S.bio||editing||(v&&S.cats.length)?'':'hidden'}><p class="bio" ${ce('bio','เล่าเรื่องของคุณที่นี่…')}>${esc(S.bio)}</p>${S.cats.length&&v?`<div class="chips">${S.cats.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}</div>
+<div><h1 class="nm" style="${/^#[0-9a-fA-F]{6}$/.test(S.nc||'')?'color:'+S.nc:''}"><span ${ce('name','ชื่อศิลปิน')}>${esc(S.name)}</span>${v?BADGE:''}</h1><p class="hd" ${S.handle||editing?'':'hidden'}>@<span ${ce('handle','แฮนเดิล')}>${esc(S.handle)}</span></p>${MROUTE&&!MMAIN&&MP&&MP.st==='ok'?`<div id="folwrap" style="margin-top:8px">${folBtn(S.oid)}</div>`:''}${MROUTE&&S.oid?`<p id="fcwrap" class="note" style="margin:6px 0 0;font-weight:600">${fcLine(S.oid)}</p>`:''}</div></div>
+<div class="card" ${S.bio||editing||(v&&S.cats.length)?'':'hidden'}><p class="bio" ${ce('bio','เล่าเรื่องของคุณที่นี่…')}>${esc(S.bio)}</p>${S.cats.length&&v?`<div class="chips">${S.cats.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}</div>${editing?stCard():''}
 <div class="card" ${show(S.socials)}><h2>ติดตามฉัน</h2><div class="socials">${S.socials.map((s,i)=>{const x=PL[s.p]||PL.web;const h=/^https?:/.test(s.u)?s.u:x.u+s.u.replace(/^@/,'');return `<a class="soc" href="${esc(h)}" target="_blank" rel="noopener">${logo(s.p)}<span class="socn">${esc(s.p==='web'&&s.l?s.l:x.n)}</span>${X('socials',i)}</a>`}).join('')}</div>${add('socials','เพิ่มลิงก์โซเชียล')}</div>
 <div class="card" ${show(S.info)}><h2>ข้อมูล</h2><div class="info">${S.info.map((x,i)=>`<div class="inf"><small>${esc(x.k)}</small>${esc(x.v)}${X('info',i)}</div>`).join('')}</div>${add('info','เพิ่มข้อมูล')}</div>
 ${(S.blocks||[]).map((b,i)=>`<div class="card"><h2 ${ce('blocks:'+i+':title','หัวข้อ')}>${esc(b.title)}</h2><p class="bio" ${ce('blocks:'+i+':body','เนื้อหา')}>${esc(b.body)}</p><button class="x" data-del="blocks:${i}" aria-label="ลบ">×</button></div>`).join('')}
@@ -847,7 +948,7 @@ r.socials=arr(o.socials).slice(0,20).filter(s=>s&&typeof s.u==='string'&&s.u).ma
 r.info=arr(o.info).slice(0,20).map(x=>({k:str(x&&x.k,40),v:str(x&&x.v,200)}));
 r.works=arr(o.works).slice(0,30).map(w=>{w=w||{};const L={};if(w.links&&typeof w.links==='object')for(const k in w.links){const u=w.links[k];if(STR[k]&&typeof u==='string'&&/^https?:\/\/[^\s'"<>]+$/.test(u))L[k]=u}const wc=CATFIX(w.cat);return{t:str(w.t,80),img:img(w.img),links:L,cat:CATS.includes(wc)?wc:''}});
 r.videos=arr(o.videos).slice(0,10).filter(v=>v&&typeof v.u==='string'&&v.u.length<300&&ytSrc(v.u)).map(v=>({t:str(v.t,80),u:v.u}));
-r.stories=arr(o.stories).slice(0,ST_MAX*2).map(s=>{s=s||{};return{id:str(s.id,24),img:img(s.img),t:str(s.t,120),ts:+s.ts||0}}).filter(s=>s.id&&s.img&&s.ts&&Date.now()-s.ts<ST_TTL).slice(-ST_MAX);
+r.stories=arr(o.stories).slice(0,ST_MAX*2).map(s=>{s=s||{};let m=s.mus&&typeof s.mus==='object'?s.mus:null;if(m){const Lk={};if(m.links&&typeof m.links==='object')for(const k in m.links){const u=m.links[k];if(STR[k]&&typeof u==='string'&&/^https?:\/\/[^\s'"<>]+$/.test(u))Lk[k]=u}m=Object.keys(Lk).length?{t:str(m.t,80),a:str(m.a,60),img:img(m.img),links:Lk,s:Math.max(0,Math.min(7200,(+m.s)|0)),d:[5,10,15].includes(+m.d)?+m.d:10,k:[0,1,2].includes(+m.k)?+m.k:0,p:[0,1,2].includes(+m.p)?+m.p:1}:null}const vid=typeof s.vid==='string'&&/^https:\/\/(res\.cloudinary\.com\/vb0cwwfm\/video\/upload|firebasestorage\.googleapis\.com|[a-z0-9.-]+\.firebasestorage\.app|storage\.googleapis\.com)\/[^\s'"<>]+$/.test(s.vid)?s.vid:'';const o2={id:str(s.id,24),img:img(s.img),t:str(s.t,120),ts:+s.ts||0,mus:m};if(vid){o2.vid=vid;o2.vdur=Math.max(1,Math.min(30,(+s.vdur)||10))}if(typeof s.yv==='string'&&/^[A-Za-z0-9_-]{11}$/.test(s.yv)){o2.yv=s.yv;o2.ys=Math.max(0,Math.min(7200,(+s.ys)|0));o2.yd=[5,10,15,30].includes(+s.yd)?+s.yd:15}if(!m)delete o2.mus;return o2}).filter(s=>s.id&&s.img&&s.ts&&Date.now()-s.ts<ST_TTL).slice(-ST_MAX);
 r.cats=arr(o.cats).map(CATFIX).filter(c=>CATS.includes(c)).slice(0,10);
 return r}
 function memberJson(){return JSON.stringify({name:S.name,handle:S.handle,bio:S.bio,avatar:S.avatar,banner:S.banner,c:S.c,st:S.st,gfx:S.gfx,dmode:S.dmode,nc:S.nc,xmas:S.xmas,socials:S.socials,info:S.info,works:S.works,videos:S.videos,cats:S.cats,stories:LS()})}
