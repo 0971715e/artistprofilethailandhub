@@ -819,7 +819,8 @@ function findStaff(e){e=String(e||'').trim().toLowerCase();return STAFF.list.fin
 function roleLabels(){return ROLE==='owner'?RL.owner:(MYROLES.map(r=>RL[r]).join(' + ')||'ยังไม่มีตำแหน่ง')}
 function tabOk(t){return t==='home'||t==='sec'||(['ai','gfx','share','hist'].includes(t)&&isOwner())||(t==='tick'&&can('ticket'))||(t==='ver'&&can('approve'))||(t==='del'&&can('approve'))}
 function calcRole(){const e=ME_EMAIL;if(e&&e===STAFF.owner)return{r:'owner',roles:RK.slice()};const s=findStaff(e);if(!s)return null;const rs=(s.roles||[]).filter(r=>RK.includes(r));return rs.length?{r:'staff',roles:rs}:null}
-function saveStaff(){try{localStorage.setItem('artist_staff',JSON.stringify(STAFF))}catch(e){}if(DB){SLW=Date.now();DB.doc('site/staff').set({json:JSON.stringify(STAFF)}).catch(()=>toast('ซิงก์ทีมงานไม่สำเร็จ ต้องเข้าสู่ระบบด้วยอีเมลเจ้าของเว็บ'))}applyRole()}
+function syncAcl(){try{if(!DB||ROLE!=='owner')return;const f=r=>STAFF.list.filter(s=>s.h&&(s.roles||[]).includes(r)).map(s=>s.email);DB.doc('site/acl').set({approve:f('approve'),ticket:f('ticket')}).catch(()=>{})}catch(e){}}
+function saveStaff(){try{localStorage.setItem('artist_staff',JSON.stringify(STAFF))}catch(e){}if(DB){SLW=Date.now();DB.doc('site/staff').set({json:JSON.stringify(STAFF)}).catch(()=>toast('ซิงก์ทีมงานไม่สำเร็จ ต้องเข้าสู่ระบบด้วยอีเมลเจ้าของเว็บ'));syncAcl()}applyRole()}
 function rnd(n){const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=new Uint8Array(n);crypto.getRandomValues(b);return[...b].map(x=>a[x%a.length]).join('')}
 async function dstaff(e,p,salt){const enc=new TextEncoder(),k=await crypto.subtle.importKey('raw',enc.encode(String(e).trim().toLowerCase()+'|'+String(p).trim()),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('staff:'+salt),iterations:150000,hash:'SHA-256'},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function applyRole(){if(!AUTHED)return;const c=calcRole(),s=findStaff(ME_EMAIL);if(!c||(ME_EMAIL!==OWNER0&&(!s||!SESS||s.h!==SESS.h))){logout();toast('เซสชันถูกยกเลิก (ถูกถอนสิทธิ์หรือมีการเปลี่ยนรหัสผ่าน)');return}
@@ -855,7 +856,7 @@ $('#lg-go').disabled=true;err.textContent='กำลังตรวจสอบ�
 try{if(e===OWNER0){h=await derive(e,p,y);ok=h===CRED.h}else{const s=findStaff(e);h=await dstaff(e,p,s?s.salt:'-');ok=!!(s&&s.h&&h===s.h)}}catch(x){}
 $('#lg-go').disabled=false;
 if(ok){FAILS=0;$('#lg-p').value='';if(!unlock({e,h}))err.textContent='บัญชีนี้ไม่มีสิทธิ์เข้าหลังบ้านแล้ว'}else{FAILS++;if(FAILS>=5){LOCK=Date.now()+60000;FAILS=0;err.textContent='ผิดเกิน 5 ครั้ง ล็อก 60 วินาที'}else err.textContent='ข้อมูลไม่ถูกต้อง (เหลือ '+(5-FAILS)+' ครั้ง)'}}
-function unlock(id){ME_EMAIL=id.e;const c=calcRole();if(!c){ME_EMAIL='';return false}try{sessionStorage.setItem('adm_sess',JSON.stringify(id))}catch(e){}SESS=id;AUTHED=true;ROLE=c.r;MYROLES=c.roles;ADMIN=ROLE==='owner'||EDITOR;editing=ADMIN;$('#login').hidden=true;syncFab();BASE=snap();subAdmin();render();syncInbox();openConsole('home');return true}
+function unlock(id){ME_EMAIL=id.e;const c=calcRole();if(!c){ME_EMAIL='';return false}try{sessionStorage.setItem('adm_sess',JSON.stringify(id))}catch(e){}SESS=id;AUTHED=true;ROLE=c.r;MYROLES=c.roles;ADMIN=ROLE==='owner'||EDITOR;editing=ADMIN;$('#login').hidden=true;syncFab();BASE=snap();subAdmin();render();syncInbox();syncAcl();openConsole('home');return true}
 function logout(){try{sessionStorage.removeItem('adm_sess')}catch(e){}AUTHED=false;ROLE=null;MYROLES=[];ME_EMAIL='';SESS=null;ADMIN=EDITOR;editing=EDITOR;closeConsole();$('#panel').classList.remove('open');syncFab();render();toast('ออกจากระบบแล้ว')}
 
 /* ---------- history ---------- */
