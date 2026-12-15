@@ -1,5 +1,6 @@
 // Vercel Serverless Function: /api/music
 //   GET /api/music?q=ชื่อเพลง      -> ค้นหาเพลง (Spotify ถ้าตั้งค่าคีย์ไว้ ไม่งั้นใช้ iTunes)
+//   GET /api/music?top=1           -> เพลงมาแรงในไทย (Apple Music)
 //   GET /api/music?yt=ชื่อเพลง ศิลปิน -> หา YouTube video id สำหรับเล่นเสียง
 // Environment Variables (ไม่บังคับทั้งหมด):
 //   SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET  -> ค้นหาจาก Spotify
@@ -41,26 +42,66 @@ async function searchSpotify(q) {
       f: ar.slice(1).join(', '),
       img: (im[1] || im[0] || {}).url || '',
       len: Math.round((x.duration_ms || 0) / 1000),
+      pv: '',
       links: { spotify: (x.external_urls || {}).spotify || '' }
     };
   }).filter(x => x.links.spotify);
 }
 
-async function searchItunes(q) {
-  const r = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=8&country=TH&term=' + encodeURIComponent(q));
-  if (!r.ok) throw new Error('itunes ' + r.status);
-  const j = await r.json();
-  return (j.results || []).map(x => {
-    const ar = String(x.artistName || '').split(/\s*(?:,|&|feat\.?|ft\.?|x)\s+/i).filter(Boolean);
+function mapItunes(rs) {
+  return (rs || []).map(x => {
+    const ar = String(x.artistName || '').split(/\s*(?:,|&|feat\.?|ft\.?)\s+/i).filter(Boolean);
     return {
       t: x.trackName,
       a: ar[0] || '',
       f: ar.slice(1).join(', '),
       img: String(x.artworkUrl100 || '').replace('100x100', '300x300'),
       len: Math.round((x.trackTimeMillis || 0) / 1000),
-      links: { apple: x.trackViewUrl || '' }
+      pv: x.previewUrl || '',
+      links: { apple: x.trackViewUrl || '' },
+      _id: String(x.trackId || '')
     };
   }).filter(x => x.t && x.links.apple);
+}
+
+async function searchItunes(q) {
+  const r = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=20&country=TH&term=' + encodeURIComponent(q));
+  if (!r.ok) throw new Error('itunes ' + r.status);
+  const j = await r.json();
+  return mapItunes(j.results).map(({ _id, ...x }) => x);
+}
+
+const norm = s => String(s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^\p{L}\p{N}]/gu, '');
+
+// หาไฟล์ตัวอย่างเสียง 30 วิ จาก iTunes ให้เพลงที่มาจาก Spotify
+async function pvFor(t, a) {
+  try {
+    const r = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=3&country=TH&term=' + encodeURIComponent(t + ' ' + a));
+    if (!r.ok) return '';
+    const j = await r.json();
+    const n = norm(t);
+    const hit = (j.results || []).find(x => x.previewUrl && (norm(x.trackName) === n || norm(x.trackName).includes(n) || n.includes(norm(x.trackName))));
+    return hit ? hit.previewUrl : '';
+  } catch (e) { return ''; }
+}
+
+async function top() {
+  try {
+    const r = await fetch('https://rss.applemarketingtools.com/api/v2/th/music/most-played/25/songs.json');
+    if (r.ok) {
+      const j = await r.json();
+      const ids = ((j.feed && j.feed.results) || []).map(x => String(x.id)).filter(Boolean);
+      if (ids.length) {
+        const l = await fetch('https://itunes.apple.com/lookup?country=TH&id=' + ids.join(','));
+        if (l.ok) {
+          const k = await l.json();
+          const m = mapItunes(k.results).sort((x, y) => ids.indexOf(x._id) - ids.indexOf(y._id)).map(({ _id, ...x }) => x);
+          if (m.length) return m;
+        }
+      }
+    }
+  } catch (e) { /* ใช้ค้นหาแทน */ }
+  return searchItunes('เพลงฮิต');
 }
 
 async function ytFind(q) {
@@ -88,10 +129,12 @@ module.exports = async (req, res) => {
   const q = String((req.query && req.query.q) || '').trim().slice(0, 100);
   const y = String((req.query && req.query.yt) || '').trim().slice(0, 120);
   try {
+    if (req.query && req.query.top) return res.status(200).json({ items: await top() });
     if (y) return res.status(200).json({ id: await ytFind(y) });
     if (!q) return res.status(400).json({ error: 'missing q' });
     let items = null;
     try { items = await searchSpotify(q); } catch (e) { items = null; }
+    if (items) await Promise.all(items.map(async x => { x.pv = await pvFor(x.t, x.a); }));
     if (!items) items = await searchItunes(q);
     return res.status(200).json({ items });
   } catch (e) {

@@ -70,6 +70,27 @@ h2{font-size:16px;margin:0 0 12px;font-weight:500}
 .editing .x{display:block}.x.e{right:34px}
 .add{display:none;align-items:center;gap:6px;margin-top:12px;padding:8px 14px;border-radius:99px;border:1px dashed var(--c2);background:transparent;color:var(--fg);font:400 13px 'Prompt',sans-serif;cursor:pointer}.editing .add{display:inline-flex}
 .add.stnew{display:inline-flex}
+#msh{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.msh-box{position:relative;width:100%;max-width:560px;height:92vh;height:92dvh;background:var(--bg);color:var(--fg);border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;animation:svin .22s ease-out}
+.msh-grip{padding:10px 0 4px;display:flex;justify-content:center;cursor:pointer}.msh-grip i{width:40px;height:4px;border-radius:4px;background:var(--mut);opacity:.6}
+.msh-sr{display:flex;align-items:center;gap:8px;margin:6px 14px;padding:0 6px 0 12px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.msh-sr input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--fg);font:400 15px 'Prompt',sans-serif;padding:12px 0}
+.msh-sr button{background:none;border:0;color:var(--mut);font-size:16px;cursor:pointer;padding:6px 8px}
+.msh-tabs{display:flex;gap:8px;padding:6px 14px;overflow-x:auto}
+.msh-t{border:0;border-radius:99px;padding:8px 14px;background:var(--card);color:var(--fg);font:500 13px 'Prompt',sans-serif;cursor:pointer;white-space:nowrap}.msh-t.on{background:linear-gradient(120deg,var(--c1),var(--c2));color:#fff}
+.msh-body{flex:1;overflow-y:auto;padding:4px 0 96px;-webkit-overflow-scrolling:touch}
+.msh-row{display:flex;align-items:center;gap:12px;width:100%;padding:8px 14px;background:none;border:0;color:var(--fg);text-align:left;cursor:pointer;font:400 14px 'Prompt',sans-serif;box-sizing:border-box}
+.msh-row.on{background:var(--card)}
+.msh-cv{width:52px;height:52px;border-radius:8px}
+.msh-ic{width:52px;height:52px;border-radius:8px;background:var(--card);display:grid;place-items:center;font-size:22px;flex:none}
+.msh-tx{flex:1;min-width:0}.msh-tx b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.msh-tx small{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msh-bm{background:none;border:0;color:var(--fg);cursor:pointer;padding:6px;flex:none;display:flex}
+.msh-paste{display:flex;gap:8px;padding:4px 14px 8px}.msh-paste input{flex:1;min-width:0}
+.msh-bar{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:16px;background:#12294f;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.msh-bar .stk-c{width:40px;height:40px}.msh-bar .msh-tx small{color:rgba(255,255,255,.7)}
+.msh-bar button{flex:none;width:38px;height:38px;border-radius:50%;border:0;cursor:pointer;font-size:16px;background:transparent;color:#fff}.msh-bar #mshok{background:#fff;color:#111}
+.msh-eq{display:inline-flex;gap:2px;align-items:flex-end;height:12px;margin-right:6px}.msh-eq i{width:3px;background:var(--c2);animation:mseq .8s ease-in-out infinite}.msh-eq i:nth-child(2){animation-delay:.2s}.msh-eq i:nth-child(3){animation-delay:.4s}
+@keyframes mseq{0%,100%{height:3px}50%{height:12px}}
 .stseg{position:relative;height:8px;border-radius:99px;background:rgba(127,127,127,.25);margin:8px 0 4px;overflow:hidden}.stseg i{position:absolute;top:0;bottom:0;border-radius:99px;background:var(--c2,#7f8cff)}
 .av.sring{box-shadow:0 0 0 4px var(--bg)}
 .av.sring::before{content:'';position:absolute;top:-11px;right:-11px;bottom:-11px;left:-11px;border-radius:50%;background:conic-gradient(from 210deg,#f59e0b,#ec4899,#7c3aed,#f59e0b);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));pointer-events:none}
@@ -387,15 +408,12 @@ if(c.pn==='works'){const ws=S.works.map((w,i)=>({w,i})).filter(({w})=>w.img);h+=
 if(c.pn==='yt'){const vs=S.videos.map((v,i)=>({v,i,id:ytId(v.u||'')})).filter(x=>x.id);h+=vs.length?`<div class="stpk">${vs.map(({v,id,i})=>`<div data-sy="${i}" class="${c.yv===id?'on':''}" style="background-image:url('https://i.ytimg.com/vi/${id}/mqdefault.jpg')" title="${esc(v.t)}"></div>`).join('')}</div>`:'<p class="note">ยังไม่มีวิดีโอ YouTube ในโปรไฟล์ (เพิ่มได้ที่ส่วนวิดีโอ)</p>'}
 if(c.yv){h+=`<label>เริ่มคลิปที่ <b id="csSl">${stFmt(c.ys)}</b></label><input type="range" id="csS" min="0" max="600" step="1" value="${c.ys}"><label>ความยาวในสตอรี่ <b id="cdSl">${c.yd} วินาที</b> (สูงสุด 60)</label><input type="range" id="cdS" min="5" max="60" step="1" value="${c.yd}">`}
 h+=`<label>คำบรรยาย (ไม่บังคับ)</label><input id="stc" maxlength="120" value="${esc(c.t)}" placeholder="เขียนอะไรสักหน่อย…">`;
-h+=`<h3 style="margin:16px 0 4px">🎵 เพลง</h3><p class="note" style="margin:0">ค้นหาเพลง วางลิงก์ Spotify / YouTube หรือเลือกจากผลงานของคุณ — เลือกช่วงที่จะเล่นเสียงในสตอรี่ได้</p>`;
-h+=`<div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="msq" placeholder="🔍 ค้นหาชื่อเพลงหรือศิลปิน" autocomplete="off" style="flex:1;min-width:0" value="${esc(c.q||'')}"><button class="btn ghost" id="msgo" style="flex:none">${c.sb?'กำลังค้นหา…':'ค้นหา'}</button></div>`;
-if(c.sr)h+=c.sr.length?c.sr.map((x,k)=>`<button class="stsong" data-sr="${k}"><span class="stk-c" style="${x.img?`background-image:url('${x.img}')`:''}"></span><span style="flex:1;min-width:0"><b>${esc(x.t)}</b><small>${esc(stArt(x))}</small></span></button>`).join(''):'<p class="note">ไม่พบเพลง ลองคำค้นอื่นหรือวางลิงก์แทน</p>';
-if(songs.length)h+=`<label>จากผลงานของฉัน</label>`+songs.map(({w,i})=>`<button class="stsong ${m&&m.wi===i?'on':''}" data-sm="${i}"><span class="stk-c" style="${w.img?`background-image:url('${w.img}')`:''}"></span><span style="flex:1;min-width:0"><b>${esc(w.t)}</b><small>${Object.keys(w.links).filter(k=>STR[k]&&w.links[k]).map(k=>STR[k].n).join(' · ')}</small></span><span>${m&&m.wi===i?'✓':''}</span></button>`).join('');
-h+=`<label>วางลิงก์ Spotify หรือ YouTube</label><div class="row" style="margin-top:4px;flex-wrap:nowrap"><input id="spl" placeholder="open.spotify.com/track/… หรือ youtu.be/…" inputmode="url" autocomplete="off" style="flex:1;min-width:0"><button class="btn ghost" id="spadd" style="flex:none">เพิ่ม</button></div>`;
+h+=`<h3 style="margin:16px 0 4px">🎵 เพลง</h3><p class="note" style="margin:0">เลือกเพลงให้เล่นเสียงในสตอรี่ — เลือกช่วงและความยาวได้</p><button class="btn ghost" id="msopen" style="width:100%;margin-top:8px">${m?'🔄 เปลี่ยนเพลง':'🎵 เลือกเพลง'}</button>`;
 if(m){const yt=stYt(m.links),tot=m.len||420,mx=m.len?Math.max(0,m.len-m.d):600,ps=Math.min(100,m.s/tot*100),pw=Math.max(1,Math.min(100-ps,m.d/tot*100));
 h+=`<div class="stsong on" style="cursor:default;margin-top:12px"><span class="stk-c" style="${m.img?`background-image:url('${m.img}')`:''}"></span><span style="flex:1;min-width:0"><b>${esc(m.t)}</b><small>${esc(stArt(m))}</small></span><span>✓</span></div>`;
 h+=`<label>ชื่อเพลง</label><input id="mxt" maxlength="80" value="${esc(m.t)}"><label>ศิลปิน</label><input id="mxa" maxlength="60" value="${esc(m.a||'')}"><label>feat. (ไม่บังคับ)</label><input id="mxf" maxlength="80" placeholder="ศิลปินที่ร่วมงาน เช่น A, B" value="${esc(m.f||'')}">`;
-h+=yt?`<p class="note" style="margin:8px 0 0">🔊 มีเสียงเพลง — เล่นช่วงที่เลือกในสตอรี่อัตโนมัติ</p>`:`<p class="note" style="margin:8px 0 0">${m.fy?'⏳ กำลังหาเสียงเพลง…':'🔇 ยังไม่มีเสียงเพลง — วางลิงก์ YouTube ของเพลงนี้ที่ช่องด้านบน แล้วกด “เพิ่ม”'}</p>`;
+h+=yt?`<p class="note" style="margin:8px 0 0">🔊 มีเสียงเพลง — เล่นช่วงที่เลือกในสตอรี่อัตโนมัติ</p>`:`<p class="note" style="margin:8px 0 0">${m.fy?'⏳ กำลังหาเสียงเพลง…':'🔇 ยังไม่มีเสียงเพลง — วางลิงก์ YouTube ของเพลงนี้ด้านล่าง แล้วกด “เพิ่ม”'}</p>`;
+if(!yt&&!m.fy)h+=`<div class="row" style="margin-top:6px;flex-wrap:nowrap"><input id="spl" placeholder="วางลิงก์ YouTube ของเพลงนี้" inputmode="url" autocomplete="off" style="flex:1;min-width:0"><button class="btn ghost" id="spadd" style="flex:none">เพิ่ม</button></div>`;
 h+=`<label>เริ่มเพลงที่ <b id="msSl">${stFmt(m.s)}</b>${m.len?' / '+stFmt(m.len):''}</label><div class="stseg"><i id="stsegi" style="left:${ps.toFixed(1)}%;width:${pw.toFixed(1)}%"></i></div><input type="range" id="msS" min="0" max="${mx}" step="1" value="${Math.min(m.s,mx)}">`;
 h+=vlen?`<p class="note" style="margin:8px 0 0">ความยาวเพลงตามคลิป: <b>${vlen} วินาที</b> (สูงสุด 60)</p>`:`<label>ความยาวในสตอรี่ <b id="mdSl">${m.d} วินาที</b> (10–60)</label><input type="range" id="msD" min="10" max="60" step="1" value="${Math.max(10,Math.min(60,m.d))}">`;
 h+=`<label>สไตล์สติกเกอร์</label><div class="chips" style="margin:0">${['การ์ด','แคปซูล','ตัวอักษร'].map((n,k)=>chip((m.k||0)===k,`data-mk="${k}"`,n)).join('')}</div><label>ตำแหน่ง</label><div class="chips" style="margin:0">${['บน','กลาง','ล่าง'].map((n,k)=>chip((m.p==null?1:m.p)===k,`data-mp="${k}"`,n)).join('')}</div><p class="note" style="margin:8px 0 0">ผู้ชมแตะสติกเกอร์เพื่อฟังต่อบนแพลตฟอร์มสตรีมมิ่ง${c.vfile||c.yv?' · คลิปที่ใส่เพลงจะปิดเสียงเดิมของคลิป':''}</p><div class="row" style="margin-top:8px">${yt?`<button class="btn ghost" id="stlis">${STPV?'⏸ หยุด':'▶ ลองฟังช่วงนี้'}</button>`:''}<button class="btn ghost" id="stmx">เอาเพลงออก</button></div>`}
@@ -419,18 +437,62 @@ function stTh(u){return/^https:\/\/res\.cloudinary\.com\/vb0cwwfm\/image\/upload
 function stBig(f,max,q){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>b?ok(b):no(new Error('blob')),'image/jpeg',q)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};im.src=u})}
 /* ---- เพลงจาก Spotify (วางลิงก์) ---- */
 function stSpId(u){u=String(u||'').trim();const m=u.match(/spotify:track:([A-Za-z0-9]{22})/)||u.match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/([A-Za-z0-9]{22})/);return m?m[1]:''}
-function stClean(x){x=x&&typeof x==='object'?x:{};const s=(v,n)=>typeof v==='string'?v.slice(0,n):'',u=v=>typeof v==='string'&&/^https:\/\/[^\s'"()<>\\]+$/.test(v)?v:'';const L={};if(x.links&&typeof x.links==='object')['spotify','apple','youtube','ytmusic'].forEach(k=>{if(u(x.links[k]))L[k]=x.links[k]});const t=s(x.t,80);if(!t||!Object.keys(L).length)return null;return{t,a:s(x.a,60),f:s(x.f,80),img:u(x.img),len:Math.max(0,Math.min(7200,(+x.len)|0)),links:L}}
+function stClean(x){x=x&&typeof x==='object'?x:{};const s=(v,n)=>typeof v==='string'?v.slice(0,n):'',u=v=>typeof v==='string'&&/^https:\/\/[^\s'"()<>\\]+$/.test(v)?v:'';const L={};if(x.links&&typeof x.links==='object')['spotify','apple','youtube','ytmusic'].forEach(k=>{if(u(x.links[k]))L[k]=x.links[k]});const t=s(x.t,80);if(!t||!Object.keys(L).length)return null;return{t,a:s(x.a,60),f:s(x.f,80),img:u(x.img),len:Math.max(0,Math.min(7200,(+x.len)|0)),pv:u(x.pv),links:L}}
 async function stSearch(){if(!CMP)return;const q=(($('#msq')||{}).value||'').trim();CMP.q=q;if(!q)return toast('พิมพ์ชื่อเพลงหรือศิลปินก่อน');CMP.sb=1;stRe();try{const r=await fetch('/api/music?q='+encodeURIComponent(q));if(!r.ok)throw 0;const j=await r.json();if(CMP)CMP.sr=(Array.isArray(j.items)?j.items:[]).slice(0,8).map(stClean).filter(Boolean)}catch(e){if(CMP)CMP.sr=null;toast('ค้นหาไม่ได้ตอนนี้ — วางลิงก์เพลงแทนได้')}if(CMP){CMP.sb=0;stRe()}}
 function stPickResult(k){const x=CMP&&CMP.sr&&CMP.sr[k];if(!x)return;stStop();CMP.mus={wi:-1,ext:1,t:x.t,a:x.a,f:x.f,img:x.img,len:x.len,links:x.links,s:0,d:15,k:0,p:1};CMP.sr=null;stRe();stFindYt()}
 async function stFindYt(){const m=CMP&&CMP.mus;if(!m||stYt(m.links))return;m.fy=1;stRe();try{const r=await fetch('/api/music?yt='+encodeURIComponent((m.t+' '+m.a).trim()));const j=r.ok?await r.json():null;if(j&&/^[A-Za-z0-9_-]{11}$/.test(j.id||''))m.links.youtube='https://www.youtube.com/watch?v='+j.id}catch(e){}m.fy=0;if(CMP&&CMP.mus===m){stRe();if(!stYt(m.links))toast('หาเสียงอัตโนมัติไม่ได้ — วางลิงก์ YouTube ของเพลงเอง')}}
-async function stSpAdd(){if(!CMP)return;const inp=$('#spl'),v=(inp&&inp.value||'').trim(),sid=stSpId(v),yid=stYt({youtube:v});if(!sid&&!yid)return toast('ลิงก์ไม่ถูกต้อง — วางลิงก์เพลงจาก Spotify หรือ YouTube');
+async function stSpAdd(v0,fresh){if(!CMP)return;const inp=$('#spl'),v=(v0!=null?String(v0):(inp&&inp.value||'')).trim(),sid=stSpId(v),yid=stYt({youtube:v});if(!sid&&!yid)return toast('ลิงก์ไม่ถูกต้อง — วางลิงก์เพลงจาก Spotify หรือ YouTube');
 const o=async u=>{try{const r=await fetch(u);return r.ok?await r.json():null}catch(e){return null}};const okImg=u=>/^https:\/\/[^\s'"()<>\\]+$/.test(u||'')?u:'';
-if(yid&&!sid&&CMP.mus){CMP.mus.links.youtube='https://www.youtube.com/watch?v='+yid;stRe();return toast('เพิ่มเสียงเพลงแล้ว')}
+if(yid&&!sid&&CMP.mus&&!fresh){CMP.mus.links.youtube='https://www.youtube.com/watch?v='+yid;stRe();return toast('เพิ่มเสียงเพลงแล้ว')}
 toast('กำลังดึงข้อมูลเพลง…');stStop();let tt='',im='',a='',links={};
 if(sid){const url='https://open.spotify.com/track/'+sid;links.spotify=url;const j=await o('https://open.spotify.com/oembed?url='+encodeURIComponent(url));if(j){tt=String(j.title||'').slice(0,80);im=okImg(j.thumbnail_url);a=String(j.author_name||'').slice(0,60)}}
 else{const url='https://www.youtube.com/watch?v='+yid;links.youtube=url;const j=await o('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(url));if(j){tt=String(j.title||'').slice(0,80);im=okImg(j.thumbnail_url);a=String(j.author_name||'').replace(/ - Topic$/,'').slice(0,60)}}
-if(!CMP)return;if(!tt)toast('ดึงชื่อเพลงอัตโนมัติไม่ได้ — พิมพ์ชื่อเพลงเองได้');CMP.mus={wi:-1,ext:1,t:tt||'เพลง',a,f:'',img:im,links,s:0,d:15,k:0,p:1};stRe();if(sid)stFindYt()}
+if(!CMP)return;if(!tt)toast('ดึงชื่อเพลงอัตโนมัติไม่ได้ — พิมพ์ชื่อเพลงเองได้');CMP.mus={wi:-1,ext:1,t:tt||'เพลง',a,f:'',img:im,links,s:0,d:15,k:0,p:1};stRe();if(sid)stFindYt();return true}
 function stSeg(){const m=CMP&&CMP.mus,i=$('#stsegi');if(!m||!i)return;const tot=m.len||420,ps=Math.min(100,m.s/tot*100);i.style.left=ps.toFixed(1)+'%';i.style.width=Math.max(1,Math.min(100-ps,m.d/tot*100)).toFixed(1)+'%'}
+/* ===== ตัวเลือกเพลงแบบ IG ===== */
+var MS=null;
+function msLs(k){try{const a=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(a)?a.map(stClean).filter(Boolean):[]}catch(e){return[]}}
+function msSv(k,a){try{localStorage.setItem(k,JSON.stringify(a.slice(0,50)))}catch(e){}}
+function msKey(x){return((x&&x.t||'')+'|'+(x&&x.a||'')).toLowerCase()}
+function msWorks(){return stSongs().map(({w,i})=>({t:w.t,a:S.name||'',f:'',img:/^https:\/\/[^\s'"()<>\\]+$/.test(w.img||'')?w.img:'',len:0,pv:'',wi:i,links:Object.fromEntries(Object.entries(w.links||{}).filter(([k,u])=>STR[k]&&u))}))}
+function msItems(){if(MS.q)return MS.res||[];if(MS.tab==='saved')return msLs('st_bm');if(MS.tab==='hot')return MS.hot||[];const a=msWorks().concat(msLs('st_rec')),seen={},o=[];a.forEach(x=>{const k=msKey(x);if(!seen[k]){seen[k]=1;o.push(x)}});return o.length?o:(MS.hot||[])}
+function msOpen(){if(MS||!CMP)return;MS={tab:'you',q:'',res:null,hot:null,busy:0,cur:null,paste:0,au:null,fr:null,playing:0,seq:0,items:[],tm:0};const d=document.createElement('div');d.id='msh';d.innerHTML='<div class="msh-box"><div class="msh-grip" id="mshg"><i></i></div><div class="msh-sr"><span>🔍</span><input id="mshq" placeholder="ค้นหา…" autocomplete="off" enterkeyhint="search"><button id="mshx" aria-label="ปิด">✕</button></div><div class="msh-tabs" id="msht"></div><div class="msh-body" id="mshl"></div><div id="mshb"></div></div>';document.body.appendChild(d);msRender();msHot()}
+function msClose(){if(!MS)return;clearTimeout(MS.tm);msStopAu();MS=null;const d=document.getElementById('msh');if(d)d.remove()}
+function msStopAu(){if(!MS)return;if(MS.au){try{MS.au.pause();MS.au.src=''}catch(e){}MS.au=null}if(MS.fr){MS.fr.remove();MS.fr=null}MS.playing=0}
+function msRender(){if(!MS)return;const T=[['you','สำหรับคุณ'],['hot','มาแรง'],['saved','ที่บันทึกไว้']];const tb=document.getElementById('msht');tb.style.display=MS.q?'none':'';tb.innerHTML=T.map(([k,n])=>`<button class="msh-t ${MS.tab===k?'on':''}" data-mt="${k}">${n}</button>`).join('');
+const it=MS.items=msItems(),bm=msLs('st_bm').map(msKey);let h='';
+if(!MS.q&&MS.tab==='you'){h+=`<button class="msh-row" id="mshsp"><span class="msh-ic">🟢</span><span class="msh-tx"><b>แชร์จาก Spotify / YouTube</b><small>วางลิงก์เพลงที่คุณฟังอยู่</small></span><span>→</span></button>`;if(MS.paste)h+=`<div class="msh-paste"><input id="mshp" placeholder="วางลิงก์ open.spotify.com/track/… หรือ youtu.be/…" inputmode="url" autocomplete="off"><button class="btn ghost" id="mshpg" style="flex:none">เพิ่ม</button></div>`}
+if(MS.busy)h+='<p class="note" style="padding:12px 14px">กำลังโหลด…</p>';
+else if(!it.length)h+=`<p class="note" style="padding:12px 14px">${MS.q?'ไม่พบเพลง ลองคำค้นอื่น':MS.tab==='saved'?'ยังไม่มีเพลงที่บันทึกไว้ — กดไอคอนบุ๊กมาร์กข้างเพลงเพื่อบันทึก':'ไม่มีรายการ'}</p>`;
+h+=it.map((x,k)=>{const on=MS.cur&&msKey(MS.cur)===msKey(x),sv=bm.includes(msKey(x));return `<div class="msh-row ${on?'on':''}" data-mi="${k}" role="button"><span class="stk-c msh-cv" style="${x.img?`background-image:url('${x.img}')`:''}"></span><span class="msh-tx"><b>${on&&MS.playing?'<span class="msh-eq"><i></i><i></i><i></i></span>':''}${esc(x.t)}</b><small>${esc(stArt(x))}${x.len?' • '+stFmt(x.len):''}</small></span><button class="msh-bm" data-mb="${k}" aria-label="บันทึก"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M6 3h12v18l-6-4.500L6 21z" fill="${sv?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button></div>`}).join('');
+const L=document.getElementById('mshl'),st=L.scrollTop;L.innerHTML=h;L.scrollTop=st;
+const c=MS.cur;document.getElementById('mshb').innerHTML=c?`<div class="msh-bar"><span class="stk-c" style="${c.img?`background-image:url('${c.img}')`:''}"></span><span class="msh-tx"><b>${esc(c.t)}</b><small>${esc(stArt(c))}</small></span><button id="mshpp" aria-label="เล่น/หยุด">${MS.playing?'⏸':'▶'}</button><button id="mshok" aria-label="ใช้เพลงนี้">→</button></div>`:''}
+async function msHot(){if(!MS||MS.hot)return;MS.busy=MS.tab==='hot'||(MS.tab==='you'&&!msWorks().length&&!msLs('st_rec').length)?1:0;msRender();try{const r=await fetch('/api/music?top=1');if(!r.ok)throw 0;const j=await r.json();if(MS)MS.hot=(Array.isArray(j.items)?j.items:[]).slice(0,30).map(stClean).filter(Boolean)}catch(e){if(MS){MS.hot=[];toast('โหลดเพลงมาแรงไม่ได้ตอนนี้')}}if(MS){MS.busy=0;msRender()}}
+async function msSearch(){if(!MS)return;const q=MS.q,n=++MS.seq;MS.busy=1;msRender();try{const r=await fetch('/api/music?q='+encodeURIComponent(q));if(!r.ok)throw 0;const j=await r.json();if(!MS||n!==MS.seq)return;MS.res=(Array.isArray(j.items)?j.items:[]).slice(0,20).map(stClean).filter(Boolean)}catch(e){if(!MS||n!==MS.seq)return;MS.res=[];toast('ค้นหาไม่ได้ตอนนี้ — วางลิงก์เพลงแทนได้')}MS.busy=0;msRender()}
+async function msPlay(x){if(!MS)return;msStopAu();MS.cur=x;MS.playing=1;const n=++MS.seq;msRender();
+if(x.pv){const a=new Audio(x.pv);MS.au=a;a.onended=()=>{if(MS&&MS.au===a){MS.playing=0;msRender()}};a.play().catch(()=>{if(MS&&MS.au===a){MS.playing=0;msRender();toast('เล่นเสียงไม่ได้ — ลองกดอีกครั้ง')}});return}
+let id=stYt(x.links);if(!id){try{const r=await fetch('/api/music?yt='+encodeURIComponent((x.t+' '+x.a).trim()));const j=r.ok?await r.json():null;if(j&&/^[A-Za-z0-9_-]{11}$/.test(j.id||''))id=j.id}catch(e){}}
+if(!MS||n!==MS.seq)return;if(!id){MS.playing=0;msRender();return toast('ไม่มีตัวอย่างเสียงของเพลงนี้ — เลือกเพลงแล้วใช้ “ลองฟังช่วงนี้” ได้')}
+const f=document.createElement('iframe');f.className='sv-au';f.allow='autoplay; encrypted-media';f.src=stEmbed(id,0,30,false);document.body.appendChild(f);MS.fr=f}
+function msToggle(){if(!MS||!MS.cur)return;if(MS.playing){if(MS.au)MS.au.pause();if(MS.fr)stCmd(MS.fr,'pauseVideo');MS.playing=0}else{if(MS.au)MS.au.play().catch(()=>{});else if(MS.fr)stCmd(MS.fr,'playVideo');else return msPlay(MS.cur);MS.playing=1}msRender()}
+function msBm(k){const x=MS&&MS.items[k];if(!x||x.wi!=null)return x&&x.wi!=null?toast('เพลงจากผลงานอยู่ใน “สำหรับคุณ” อยู่แล้ว'):0;let a=msLs('st_bm');const key=msKey(x);if(a.some(y=>msKey(y)===key)){a=a.filter(y=>msKey(y)!==key);toast('เอาออกจากที่บันทึกไว้แล้ว')}else{a.unshift(x);toast('บันทึกเพลงแล้ว')}msSv('st_bm',a);msRender()}
+function msPick(){const x=MS&&MS.cur;if(!x||!CMP)return;const w=x.wi;msClose();stStop();
+if(w!=null){if(!(CMP.mus&&CMP.mus.wi===w))stPickSong(w);else stRe();return}
+const r=msLs('st_rec').filter(y=>msKey(y)!==msKey(x));r.unshift(x);msSv('st_rec',r);
+CMP.mus={wi:-1,ext:1,t:x.t,a:x.a,f:x.f,img:x.img,len:x.len,links:Object.assign({},x.links),s:0,d:15,k:0,p:1};stRe();stFindYt()}
+async function msPaste(){const v=(($('#mshp')||{}).value||'').trim();if(!v)return;if(await stSpAdd(v,true))msClose()}
+document.addEventListener('click',e=>{if(!MS)return;const t=e.target;if(!t||!t.closest)return;
+if(t.closest('#mshx')||t.closest('#mshg')){msClose();return}
+if(t.id==='msh'){msClose();return}
+let x;if(x=t.closest('[data-mt]')){MS.tab=x.dataset.mt;msRender();if(MS.tab==='hot'||MS.tab==='you')msHot();return}
+if(t.closest('#mshsp')){MS.paste=!MS.paste;msRender();const i=$('#mshp');if(i)i.focus();return}
+if(t.closest('#mshpg')){msPaste();return}
+if(t.closest('#mshpp')){msToggle();return}
+if(t.closest('#mshok')){msPick();return}
+if(x=t.closest('[data-mb]')){e.stopPropagation();msBm(+x.dataset.mb);return}
+if(x=t.closest('[data-mi]')){const it=MS.items[+x.dataset.mi];if(!it)return;if(MS.cur&&msKey(MS.cur)===msKey(it))msToggle();else msPlay(it)}},true);
+document.addEventListener('input',e=>{if(!MS||!e.target||e.target.id!=='mshq')return;clearTimeout(MS.tm);const v=e.target.value.trim();MS.tm=setTimeout(()=>{if(!MS)return;MS.q=v;MS.res=null;if(!v){msRender();return}msSearch()},450)});
+document.addEventListener('keydown',e=>{if(!MS||!e.target)return;if(e.key==='Escape'){msClose();return}if(e.key==='Enter'&&e.target.id==='mshp'){e.preventDefault();msPaste()}if(e.key==='Enter'&&e.target.id==='mshq'){e.preventDefault();clearTimeout(MS.tm);MS.q=e.target.value.trim();MS.res=null;MS.q?msSearch():msRender()}});
 function stPickSong(i){const w=S.works[i];if(!w||!CMP)return;if(CMP.mus&&CMP.mus.wi===i){CMP.mus=null;stStop();return stRe()}const L={};Object.entries(w.links||{}).forEach(([k,u])=>{if(STR[k]&&u)L[k]=u});stStop();CMP.mus={wi:i,t:w.t,a:S.name||'',f:'',img:'',links:L,s:0,d:15,k:0,p:1};const m=CMP.mus;if(/^https:/.test(w.img||''))m.img=w.img;else if(w.img)stShrink(w.img,96,x=>{if(CMP&&CMP.mus===m){m.img=x;stRe()}});stRe()}
 function stListen(){if(STPV){stStop();return stRe()}const m=CMP&&CMP.mus,id=m&&stYt(m.links);if(!id)return;const f=document.createElement('iframe');f.className='sv-au';f.allow='autoplay; encrypted-media';f.src=stEmbed(id,m.s,m.d,false);document.body.appendChild(f);STPV=f;setTimeout(()=>{if(STPV===f){stStop();if(CMP&&$('#stlis'))stRe()}},m.d*1000);stRe()}
 async function stShare(){const c=CMP;if(!c||c.busy)return;if(!c.img)return toast('เลือกรูปหรือคลิปก่อน');if(LS().length>=ST_MAX)return toast('สตอรี่เต็ม '+ST_MAX+' รายการ — ลบอันเก่าก่อน');stStop();c.busy=true;stRe();let vid='',img='';
@@ -455,6 +517,7 @@ if(CMP&&t.closest('#emb')){
 let x;
 if(t.id==='stok'){stShare();return}
 if(t.id==='spadd'){stSpAdd();return}
+if(t.id==='msopen'){msOpen();return}
 if(t.id==='msgo'){stSearch();return}
 if(x=t.closest('[data-sr]')){stPickResult(+x.dataset.sr);return}
 if(t.id==='stcx'){stCancel();return}
