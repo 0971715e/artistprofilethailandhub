@@ -1,32 +1,16 @@
-export const metadata = {
-  title: 'Artist Profile Thailand Hub',
-  description: 'ศูนย์รวมโปรไฟล์ศิลปินไทย ค้นหาและติดตามศิลปินที่คุณชื่นชอบ',
-  manifest: '/manifest.json',
-  icons: {
-    icon: '/favicon.png',
-    apple: '/icons/apple-touch-icon.png',
-  },
-};
+<head>
+  <meta charset="UTF-8">
+  <title>ARTISTPROFILETHAILANDHUB</title>
 
-export const viewport = {
-  themeColor: '#8a1fd6',
-};
-
-export default function RootLayout({ children }) {
-  return (
-    <html lang="th">
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `if ('serviceWorker' in navigator) {
-              window.addEventListener('load', function () {
-                navigator.serviceWorker.register('/sw.js');
-              });
-            }`,
-          }}
-        />
-      </head>
-      <body>{children}</body>
-    </html>
-  );
-}
+  <!-- วางตรงนี้ -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#8a1fd6">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () =>
+        navigator.serviceWorker.register('/sw.js'));
+    }
+  </script>
+</head>
