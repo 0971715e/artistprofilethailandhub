@@ -123,6 +123,16 @@ h2{font-size:16px;margin:0 0 12px;font-weight:500}
 .sv-cap{position:absolute;left:0;right:0;bottom:0;margin:0;padding:56px 18px calc(env(safe-area-inset-bottom,0px) + 24px);color:#fff;text-align:center;font-size:15px;line-height:1.5;background:linear-gradient(transparent,rgba(0,0,0,.72));z-index:2;word-break:break-word;pointer-events:none}
 .sv-cap:empty{display:none}
 .stl{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;margin-bottom:4px}
+.mgh{position:relative}.mgb{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.mgh h2{padding-right:48px}
+.mnl{display:flex;flex-direction:column;gap:8px;margin-top:12px}.mni{width:100%;text-align:left;display:flex;align-items:center;gap:10px}.mni small{opacity:.7;margin-left:auto;font-size:12px}
+.mnout{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.mnh{display:flex;align-items:center;gap:8px}.mnh h2{flex:1;margin:0}.mnh button{flex:none}
+.arcg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;max-height:55vh;overflow-y:auto}.arcg .stt{width:auto}
+.sv-mnbg{position:absolute;top:0;right:0;bottom:0;left:0;z-index:4}
+.sv-mn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 58px);right:10px;z-index:5;min-width:230px;max-width:calc(100% - 20px);background:rgba(28,28,34,.97);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:6px;box-shadow:0 12px 36px rgba(0,0,0,.5);color:#fff}
+.sv-mn button{display:block;width:100%;height:auto!important;border-radius:10px!important;background:none!important;text-align:left;padding:10px 12px;font-size:14px!important;line-height:1.35}
+.sv-mn button:active{background:rgba(255,255,255,.1)!important}.sv-mn button small{display:block;opacity:.65;font-size:11px;margin-top:2px}.sv-mn .dg{color:#ff6b6b}
 .stt{position:relative;flex:none;width:84px;aspect-ratio:9/16;border-radius:14px;background:#111 center/cover no-repeat;cursor:pointer;overflow:hidden;border:1px solid var(--line)}
 .stt em{position:absolute;left:0;right:0;bottom:0;padding:14px 4px 5px;font-style:normal;font-size:10px;text-align:center;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.7))}
 .stb{position:absolute;top:6px;left:6px;font-size:11px;color:#fff;background:rgba(0,0,0,.5);border-radius:99px;padding:2px 7px;z-index:3}
@@ -358,13 +368,22 @@ const CATFIX=c=>c==='ดนตรี'?'ศิลปิน':c;var WCAT='';
 
 /* ===== Stories (IG-style) ===== */
 const ST_TTL=864e5,ST_MAX=6,ST_DUR=5000;var SV=null,CMP=null,STPV=null;
-function LS(){const n=Date.now();return(Array.isArray(S.stories)?S.stories:[]).filter(s=>s&&s.img&&s.ts&&n-s.ts<ST_TTL&&s.ts-n<6e4)}
+var ARC=[],ARCON=false,ARCT=0;
+function arcKey(){return'st_arc_'+(ME||'')}
+function arcClean(a){return a.slice().sort((x,y)=>y.ts-x.ts).slice(0,100)}
+function arcParse(j){try{return cleanMember({stories:typeof j==='string'?JSON.parse(j):j},true).stories}catch(e){return[]}}
+function arcSave(){if(!ARCON)return;clearTimeout(ARCT);ARCT=setTimeout(()=>{const j=JSON.stringify(ARC);try{localStorage.setItem(arcKey(),j)}catch(e){}if(DB&&ME)DB.doc('members/'+ME).set({arc:j},{merge:true}).catch(()=>{})},500)}
+function arcAdd(list){let ch=false;list.forEach(s=>{if(s&&s.id&&!ARC.some(x=>x.id===s.id)){ARC.push(JSON.parse(JSON.stringify(s)));ch=true}});if(ch){ARC=arcClean(ARC);arcSave()}return ch}
+function arcSweep(){if(!ARCON||!Array.isArray(S.stories))return 0;const n=Date.now(),ex=S.stories.filter(s=>s&&s.id&&s.ts&&n-s.ts>=ST_TTL);if(!ex.length)return 0;S.stories=S.stories.filter(s=>!(s&&s.id&&s.ts&&n-s.ts>=ST_TTL));arcAdd(ex);return ex.length}
+function arcInit(raw){ARC=[];ARCON=false;let a=[];try{a=a.concat(arcParse(MYM&&MYM.arc||'[]'))}catch(e){}try{a=a.concat(arcParse(localStorage.getItem(arcKey())||'[]'))}catch(e){}const n=Date.now();a=a.concat(arcParse(raw||[]).filter(s=>n-s.ts>=ST_TTL));const m=new Map();a.forEach(s=>{if(s&&s.id&&!m.has(s.id))m.set(s.id,s)});ARC=arcClean([...m.values()]);ARCON=true;arcSweep();arcSave()}
+setInterval(()=>{if(arcSweep()>0)try{render(true)}catch(e){}},6e4);
+function LS(){arcSweep();const n=Date.now();return(Array.isArray(S.stories)?S.stories:[]).filter(s=>s&&s.img&&s.ts&&n-s.ts<ST_TTL&&s.ts-n<6e4)}
 function stSeen(){try{return JSON.parse(localStorage.getItem('st_seen')||'{}')||{}}catch(e){return{}}}
 function stMark(id){try{const o=stSeen(),n=Date.now();Object.keys(o).forEach(k=>{if(n-o[k]>2*ST_TTL)delete o[k]});o[id]=n;localStorage.setItem('st_seen',JSON.stringify(o))}catch(e){}}
 function stAll(){const a=LS(),o=stSeen();return a.length>0&&a.every(s=>o[s.id])}
 function stCls(){return LS().length?'sring'+(stAll()?' seen':''):''}
 function stAttr(){return LS().length?'data-sv="1" role="button" aria-label="ดูสตอรี่"':''}
-function stAgo(ts){const m=Math.floor((Date.now()-ts)/6e4);if(m<1)return'เมื่อสักครู่';if(m<60)return m+' นาทีที่แล้ว';return Math.floor(m/60)+' ชั่วโมงที่แล้ว'}
+function stAgo(ts){const m=Math.floor((Date.now()-ts)/6e4);if(m<1)return'เมื่อสักครู่';if(m<60)return m+' นาทีที่แล้ว';if(m<1440)return Math.floor(m/60)+' ชั่วโมงที่แล้ว';return Math.floor(m/1440)+' วันที่แล้ว'}
 function stFmt(s){s=Math.max(0,s|0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function stYt(l){try{return ytId((l&&(l.youtube||l.ytmusic))||'')||''}catch(e){return''}}
 function stEmbed(id,s,d,mute){return'https://www.youtube.com/embed/'+id+'?autoplay=1&controls=0&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&start='+(s|0)+'&end='+((s|0)+d)+(mute?'&mute=1':'')}
@@ -372,13 +391,17 @@ function stPlat(m){const k=Object.keys(m.links||{}).find(k=>STR[k]);return k?STR
 function stArt(m){return[m.a||'',m.f?'feat. '+m.f:''].filter(Boolean).join(' ')}
 function stStk(m,p){const k=m.k||0,tt=esc(m.t||''),a=esc(stArt(m));return k===0?`<div class="sv-stk k0 p${p}" data-stk="1"><span class="stk-c" style="${m.img?`background-image:url('${m.img}')`:''}"></span><div><b>${tt}</b><small>${a?a+' · ':''}${esc(stPlat(m))}</small></div></div>`:k===1?`<div class="sv-stk k1 p${p}" data-stk="1">🎵 ${tt}${a?' — '+a:''}</div>`:`<div class="sv-stk k2 p${p}" data-stk="1">🎵 ${tt}${a?' — '+a:''}</div>`}
 function stDurOf(s){return(s.vid?s.vdur||10:s.yv?s.yd||15:s.mus?s.mus.d||10:ST_DUR/1000)*1000}
+/* ---- เมนูสามขีด + คลังสตอรี่ ---- */
+function openMore(){MODE='more';$('#emb').innerHTML=`<div class="mnh"><h2>เมนู (เพิ่มเติม)</h2><button class="btn ghost" id="mc" aria-label="ปิด">✕</button></div><div class="mnl"><button class="btn ghost mni" data-mnu="arc">🗂 คลังสตอรี่<small>${ARC.length} รายการ</small></button></div><div class="mnl mnout"><button class="btn ghost mni" id="glo">⎋ ออกจากระบบ</button></div>`;$('#em').classList.add('open')}
+function arcDate(ts){try{return new Date(ts).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})}catch(e){return''}}
+function openArc(){MODE='arc';$('#emb').innerHTML=`<div class="mnh"><button class="btn ghost" data-mnu="more" aria-label="กลับ">←</button><h2>🗂 คลังสตอรี่</h2><button class="btn ghost" id="mc" aria-label="ปิด">✕</button></div><p class="note" style="margin:8px 0 0">สตอรี่ที่ครบ 24 ชั่วโมงจะถูกบันทึกเข้าคลังอัตโนมัติ · คลังนี้เห็นได้เฉพาะคุณ (${ARC.length} รายการ)</p>${ARC.length?`<div class="arcg">${ARC.map((s,i)=>`<div class="stt" data-aopen="${i}" style="background-image:url('${stTh(s.img)}')"><span class="stb">${s.vid||s.yv?'▶ ':''}${s.mus?'🎵':''}${s.vid||s.yv||s.mus?'':'🖼'}</span><em>${arcDate(s.ts)}</em><button class="stx" data-adel="${esc(s.id)}" aria-label="ลบออกจากคลัง">×</button></div>`).join('')}</div>`:'<p class="note" style="text-align:center;margin:24px 0">ยังไม่มีสตอรี่ในคลัง</p>'}`;$('#em').classList.add('open')}
 /* ---- การ์ดในหน้าจัดการ ---- */
 function stCard(){const a=LS(),n=Date.now();return `<div class="card" id="stcard"><h2>สตอรี่</h2><p class="note" style="margin:0 0 10px">แชร์รูป คลิป และเพลงที่ลงสตรีมมิ่งแล้ว · แต่ละสตอรี่แสดง 24 ชั่วโมง (${a.length}/${ST_MAX})</p>${a.length?`<div class="stl">${a.map((s,i)=>{const h=Math.max(1,Math.ceil((ST_TTL-(n-s.ts))/36e5));return `<div class="stt" data-stopen="${i}" style="background-image:url('${stTh(s.img)}')"><span class="stb">${s.vid||s.yv?'▶ ':''}${s.mus?'🎵':''}${s.vid||s.yv||s.mus?'':'🖼'}</span><em>เหลือ ${h} ชม.</em><button class="stx" data-stdel="${s.id}" aria-label="ลบสตอรี่">×</button></div>`}).join('')}</div>`:''}<button class="add stnew" data-stnew ${a.length>=ST_MAX?'disabled':''}>＋ สร้างสตอรี่</button></div>`}
 /* ---- ตัวดูสตอรี่ ---- */
 function stOpen(idx,ext){const a=ext?ext.a:LS();if(!a.length||SV)return;const o=stSeen();let i=Number.isInteger(idx)?idx:a.findIndex(s=>!o[s.id]);if(i<0||i>=a.length)i=0;SV={a,i,el:0,last:0,D:ST_DUR,paused:false,sheet:false,mut:false,raf:0,vel:null,own:ext?false:!!(editing||(MROUTE&&MP&&MP.own)),ext:ext||null};stBuild();stShow(i);document.body.style.overflow='hidden'}
-function stBuild(){const d=document.createElement('div');d.id='sv';const X=SV.ext||{name:S.name,avatar:S.avatar};d.innerHTML=`<div class="sv-bg"></div><div class="sv-box"><div class="sv-bars">${SV.a.map(()=>'<i><b></b></i>').join('')}</div><div class="sv-top"><span class="sv-av" style="${X.avatar?`background-image:url('${X.avatar}')`:''}">${X.avatar?'':esc([...(X.name||'A')][0]||'A')}</span><div class="sv-nm"><b>${esc(X.name||'')}</b><small id="svtm"></small></div><button id="svmu" aria-label="เสียง" hidden>🔊</button>${SV.own?'<button id="svdel" aria-label="ลบสตอรี่">🗑</button>':''}<button id="svx" aria-label="ปิด">✕</button></div><div class="sv-img"></div><div class="sv-media"></div><div class="sv-ov"></div><p class="sv-cap"></p></div>`;document.body.appendChild(d);
+function stBuild(){const d=document.createElement('div');d.id='sv';const X=SV.ext||{name:S.name,avatar:S.avatar};d.innerHTML=`<div class="sv-bg"></div><div class="sv-box"><div class="sv-bars">${SV.a.map(()=>'<i><b></b></i>').join('')}</div><div class="sv-top"><span class="sv-av" style="${X.avatar?`background-image:url('${X.avatar}')`:''}">${X.avatar?'':esc([...(X.name||'A')][0]||'A')}</span><div class="sv-nm"><b>${esc(X.name||'')}</b><small id="svtm"></small></div><button id="svmu" aria-label="เสียง" hidden>🔊</button>${SV.own?'<button id="svmore" aria-label="เมนูสตอรี่">⋯</button>':''}<button id="svx" aria-label="ปิด">✕</button></div><div class="sv-img"></div><div class="sv-media"></div><div class="sv-ov"></div><p class="sv-cap"></p></div>`;document.body.appendChild(d);
 let sx=0,sy=0,st=0,mv=false;const box=d.querySelector('.sv-box');
-box.addEventListener('pointerdown',e=>{if(e.target.closest('button,.sv-stk,.sv-sheet,a'))return;sx=e.clientX;sy=e.clientY;st=Date.now();mv=false;stHold(true)});
+box.addEventListener('pointerdown',e=>{if(e.target.closest('button,.sv-stk,.sv-sheet,.sv-mn,.sv-mnbg,a'))return;sx=e.clientX;sy=e.clientY;st=Date.now();mv=false;stHold(true)});
 box.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>12)mv=true});
 const up=e=>{if(!SV||!st)return;stHold(SV.sheet);const dy=e.clientY-sy,dt=Date.now()-st;st=0;if(dy>90&&Math.abs(dy)>Math.abs(e.clientX-sx)){stClose();return}if(!mv&&dt<300){const r=box.getBoundingClientRect();(e.clientX-r.left)<r.width*.33?stPrev():stNext()}};
 box.addEventListener('pointerup',up);box.addEventListener('pointercancel',()=>{st=0;if(SV)stHold(SV.sheet)});
@@ -388,7 +411,7 @@ function stHold(b){if(!SV)return;SV.paused=!!b;const d=document.getElementById('
 function stShow(i){if(!SV)return;cancelAnimationFrame(SV.raf);const s=SV.a[i];if(!s)return stClose();SV.i=i;SV.el=0;SV.last=0;SV.vel=null;SV.sheet=false;SV.paused=false;SV.D=stDurOf(s);const d=document.getElementById('sv');if(!d)return;
 d.querySelectorAll('.sv-bars b').forEach((b,k)=>{b.style.width=k<i?'100%':'0'});
 const u=`url('${s.img}')`;d.querySelector('.sv-img').style.backgroundImage=u;d.querySelector('.sv-bg').style.backgroundImage=u;d.querySelector('.sv-cap').textContent=s.t||'';d.querySelector('#svtm').textContent=stAgo(s.ts);
-const sh=d.querySelector('.sv-sheet');if(sh)sh.remove();
+const sh=d.querySelector('.sv-sheet');if(sh)sh.remove();d.querySelectorAll('.sv-mn,.sv-mnbg').forEach(x=>x.remove());
 const med=d.querySelector('.sv-media');med.innerHTML='';const ov=d.querySelector('.sv-ov');ov.innerHTML=s.mus?stStk(s.mus,s.mus.p==null?1:s.mus.p):'';
 let snd=false;
 if(s.vid){const v=document.createElement('video');v.className='sv-vid';v.src=s.vid;v.playsInline=true;v.setAttribute('playsinline','');v.muted=!!s.mus||SV.mut;med.appendChild(v);SV.vel=v;snd=!s.mus;v.play().catch(()=>{v.muted=true;SV.mut=true;v.play().catch(()=>{});const b=d.querySelector('#svmu');if(b)b.textContent='🔇'})}
@@ -405,6 +428,9 @@ function stPrev(){if(!SV)return;if(SV.el>1200||SV.i===0)stShow(SV.i);else stShow
 function stClose(){if(!SV)return;cancelAnimationFrame(SV.raf);const ext=SV.ext;SV=null;const d=document.getElementById('sv');if(d)d.remove();document.body.style.overflow='';if(ext){dirRings();return}const all=stAll();document.querySelectorAll('.av.sring').forEach(e=>e.classList.toggle('seen',all))}
 function stMute(){if(!SV)return;SV.mut=!SV.mut;const d=document.getElementById('sv');if(SV.vel&&!(SV.a[SV.i]||{}).mus)SV.vel.muted=SV.mut;d.querySelectorAll('iframe').forEach(f=>stCmd(f,SV.mut?'mute':'unMute'));const b=d.querySelector('#svmu');if(b)b.textContent=SV.mut?'🔇':'🔊'}
 function stSheet(){const s=SV&&SV.a[SV.i];if(!s||!s.mus)return;const m=s.mus,sp=stSpId((m.links||{}).spotify),Ls=Object.entries(m.links||{}).filter(([k,u])=>STR[k]&&u);SV.sheet=true;stHold(true);const box=document.querySelector('#sv .sv-box'),old=box.querySelector('.sv-sheet');if(old)old.remove();const h=document.createElement('div');h.className='sv-sheet';h.innerHTML=`<button class="svsx" id="svsx" aria-label="ปิด">✕</button><div class="sv-sh-t"><span class="stk-c" style="${m.img?`background-image:url('${m.img}')`:''}"></span><div><b>${esc(m.t)}</b><small>${esc(stArt(m))}</small></div></div>${sp?`<iframe src="https://open.spotify.com/embed/track/${sp}" width="100%" height="80" allow="encrypted-media" loading="lazy" style="border:0;border-radius:12px;margin-top:12px"></iframe>`:''}<div class="stm">${Ls.map(([k,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener"><span class="logo" style="background:${STR[k].c}">${STR[k].t}</span>ฟังบน ${STR[k].n}</a>`).join('')}</div>`;box.appendChild(h)}
+function stMenuX(){const d=document.getElementById('sv');if(d)d.querySelectorAll('.sv-mn,.sv-mnbg').forEach(x=>x.remove());if(SV)stHold(SV.sheet)}
+function stMenu(){if(!SV||!SV.own)return;const d=document.getElementById('sv');if(!d)return;if(d.querySelector('.sv-mn'))return stMenuX();const s=SV.a[SV.i];if(!s)return;const has=ARC.some(x=>x.id===s.id);stHold(true);const box=d.querySelector('.sv-box');box.insertAdjacentHTML('beforeend',`<div class="sv-mnbg"></div><div class="sv-mn"><button id="svarc" ${has?'disabled':''}>${has?'✓ บันทึกในคลังสตอรี่แล้ว':'💾 บันทึกเข้าคลังสตอรี่'}<small>สตอรี่ครบ 24 ชั่วโมงจะบันทึกอัตโนมัติ</small></button><button id="svdel2" class="dg">🗑 ลบสตอรี่<small>ลบก่อนครบ 24 ชั่วโมงจะไม่บันทึกเข้าคลัง</small></button></div>`)}
+function stArcSave(){const s=SV&&SV.a[SV.i];if(!s)return;stMenuX();if(!ARCON)return toast('บันทึกเข้าคลังไม่ได้ในตอนนี้');if(ARC.some(x=>x.id===s.id))return toast('สตอรี่นี้อยู่ในคลังแล้ว');arcAdd([s]);toast('บันทึกเข้าคลังสตอรี่แล้ว')}
 function stSheetX(){if(!SV)return;SV.sheet=false;const h=document.querySelector('#sv .sv-sheet');if(h)h.remove();stHold(false)}
 function stRemove(id){S.stories=LS().filter(x=>x.id!==id);save();render()}
 function stDel(){if(!SV||!SV.own)return;const s=SV.a[SV.i];if(!s)return;stHold(true);if(!confirm('ลบสตอรี่นี้?')){stHold(false);return}stRemove(s.id);SV.a=SV.a.filter(x=>x.id!==s.id);if(!SV.a.length)return stClose();const d=document.getElementById('sv');if(d)d.querySelector('.sv-bars').innerHTML=SV.a.map(()=>'<i><b></b></i>').join('');stShow(Math.min(SV.i,SV.a.length-1));toast('ลบสตอรี่แล้ว')}
@@ -530,7 +556,14 @@ document.addEventListener('change',e=>{const i=e.target;if(i&&i.id==='cdS'&&CMP)
 document.addEventListener('input',e=>{const i=e.target;if(!CMP||!i||!i.id)return;if(i.id==='stc')CMP.t=i.value;else if(i.id==='mxt'&&CMP.mus)CMP.mus.t=i.value.slice(0,80);else if(i.id==='mxf'&&CMP.mus)CMP.mus.f=i.value.slice(0,80);else if(i.id==='mxa'&&CMP.mus)CMP.mus.a=i.value.slice(0,60);else if(i.id==='msS'&&CMP.mus){CMP.mus.s=+i.value;const l=$('#msSl');if(l)l.textContent=stFmt(+i.value);stSeg()}else if(i.id==='msD'&&CMP.mus){const m=CMP.mus;m.d=+i.value;const l=$('#mdSl');if(l)l.textContent=m.d+' วินาที';if(m.len){const mx=Math.max(0,m.len-m.d),sl=$('#msS');if(sl){sl.max=mx;if(m.s>mx){m.s=mx;sl.value=mx;const q=$('#msSl');if(q)q.textContent=stFmt(mx)}}}stSeg()}else if(i.id==='cdS'){CMP.yd=+i.value;const l=$('#cdSl');if(l)l.textContent=CMP.yd+' วินาที'}else if(i.id==='csS'){CMP.ys=+i.value;const l=$('#csSl');if(l)l.textContent=stFmt(+i.value)}});
 document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
 if(t.closest('#svx')){stClose();return}
-if(t.closest('#svdel')){stDel();return}
+if(t.closest('#svmore')){stMenu();return}
+if(t.closest('#svarc')){stArcSave();return}
+if(t.closest('#svdel2')){stMenuX();stDel();return}
+if(t.closest('.sv-mnbg')){stMenuX();return}
+if(t.closest('[data-mnu]')){const k=t.closest('[data-mnu]').dataset.mnu;if(k==='arc')openArc();else if(k==='more')openMore();return}
+if(t.closest('#mgb')){openMore();return}
+const ao=t.closest('[data-aopen]');if(ao){stOpen(+ao.dataset.aopen,{a:ARC,name:S.name,avatar:S.avatar});return}
+const ad=t.closest('[data-adel]');if(ad){e.stopPropagation();if(confirm('ลบสตอรี่นี้ออกจากคลัง?')){ARC=ARC.filter(x=>x.id!==ad.dataset.adel);arcSave();openArc();toast('ลบออกจากคลังแล้ว')}return}
 if(t.closest('#svmu')){stMute();return}
 if(t.closest('#svsx')){stSheetX();return}
 if(t.closest('.sv-stk')&&SV){stSheet();return}
@@ -1096,7 +1129,7 @@ render(true)});
 
 /* ===== หน้าโปรไฟล์สมาชิกสาธารณะ ===== */
 /* กรองข้อมูลโปรไฟล์สมาชิก (ไม่เชื่อ json ที่ผู้ใช้เขียนเอง) — ไม่รับ css/fx/blocks/ver ฯลฯ */
-function cleanMember(o){o=o&&typeof o==='object'?o:{};
+function cleanMember(o,KO){o=o&&typeof o==='object'?o:{};
 const str=(s,n)=>typeof s==='string'?s.slice(0,n):'',arr=a=>Array.isArray(a)?a:[],hex=c=>typeof c==='string'&&/^#[0-9a-fA-F]{6}$/.test(c),
 img=u=>typeof u==='string'&&/^(data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+\/=]+|https:\/\/[^\s'"()<>\\]+)$/.test(u)?u:'',
 num=(v,lo,hi,d)=>typeof v==='number'&&isFinite(v)?Math.min(hi,Math.max(lo,v)):d;
@@ -1111,7 +1144,7 @@ r.socials=arr(o.socials).slice(0,20).filter(s=>s&&typeof s.u==='string'&&s.u).ma
 r.info=arr(o.info).slice(0,20).map(x=>({k:str(x&&x.k,40),v:str(x&&x.v,200)}));
 r.works=arr(o.works).slice(0,30).map(w=>{w=w||{};const L={};if(w.links&&typeof w.links==='object')for(const k in w.links){const u=w.links[k];if(STR[k]&&typeof u==='string'&&/^https?:\/\/[^\s'"<>]+$/.test(u))L[k]=u}const wc=CATFIX(w.cat);const o2={t:str(w.t,80),img:img(w.img),links:L,cat:CATS.includes(wc)?wc:''};if(w.x&&typeof w.x==='object'){const X={};Object.keys(w.x).slice(0,8).forEach(k=>{if(/^[a-z]{2,12}$/.test(k)&&typeof w.x[k]==='string'&&w.x[k].trim())X[k]=w.x[k].slice(0,120)});if(Object.keys(X).length)o2.x=X}if(typeof w.tx==='string'&&w.tx.trim())o2.tx=w.tx.slice(0,800);if(typeof w.yt==='string'&&w.yt.length<300&&ytSrc(w.yt))o2.yt=w.yt;if(typeof w.u==='string'&&/^https?:\/\/[^\s'"<>]+$/.test(w.u)&&w.u.length<500)o2.u=w.u;return o2});
 r.videos=arr(o.videos).slice(0,10).filter(v=>v&&typeof v.u==='string'&&v.u.length<300&&ytSrc(v.u)).map(v=>({t:str(v.t,80),u:v.u}));
-r.stories=arr(o.stories).slice(0,ST_MAX*2).map(s=>{s=s||{};let m=s.mus&&typeof s.mus==='object'?s.mus:null;if(m){const Lk={};if(m.links&&typeof m.links==='object')for(const k in m.links){const u=m.links[k];if(STR[k]&&typeof u==='string'&&/^https?:\/\/[^\s'"<>]+$/.test(u))Lk[k]=u}m=Object.keys(Lk).length?{t:str(m.t,80),a:str(m.a,60),img:img(m.img),links:Lk,s:Math.max(0,Math.min(7200,(+m.s)|0)),d:Math.max(1,Math.min(60,(+m.d)|0||10)),f:str(m.f,80),k:[0,1,2].includes(+m.k)?+m.k:0,p:[0,1,2].includes(+m.p)?+m.p:1}:null}const vid=typeof s.vid==='string'&&/^https:\/\/(res\.cloudinary\.com\/vb0cwwfm\/video\/upload|firebasestorage\.googleapis\.com|[a-z0-9.-]+\.firebasestorage\.app|storage\.googleapis\.com)\/[^\s'"<>]+$/.test(s.vid)?s.vid:'';const o2={id:str(s.id,24),img:img(s.img),t:str(s.t,120),ts:+s.ts||0,mus:m};if(vid){o2.vid=vid;o2.vdur=Math.max(1,Math.min(60,(+s.vdur)||10))}if(typeof s.yv==='string'&&/^[A-Za-z0-9_-]{11}$/.test(s.yv)){o2.yv=s.yv;o2.ys=Math.max(0,Math.min(7200,(+s.ys)|0));o2.yd=Math.max(1,Math.min(60,(+s.yd)|0||15))}if(!m)delete o2.mus;return o2}).filter(s=>s.id&&s.img&&s.ts&&Date.now()-s.ts<ST_TTL).slice(-ST_MAX);
+r.stories=arr(o.stories).slice(0,KO?300:ST_MAX*2).map(s=>{s=s||{};let m=s.mus&&typeof s.mus==='object'?s.mus:null;if(m){const Lk={};if(m.links&&typeof m.links==='object')for(const k in m.links){const u=m.links[k];if(STR[k]&&typeof u==='string'&&/^https?:\/\/[^\s'"<>]+$/.test(u))Lk[k]=u}m=Object.keys(Lk).length?{t:str(m.t,80),a:str(m.a,60),img:img(m.img),links:Lk,s:Math.max(0,Math.min(7200,(+m.s)|0)),d:Math.max(1,Math.min(60,(+m.d)|0||10)),f:str(m.f,80),k:[0,1,2].includes(+m.k)?+m.k:0,p:[0,1,2].includes(+m.p)?+m.p:1}:null}const vid=typeof s.vid==='string'&&/^https:\/\/(res\.cloudinary\.com\/vb0cwwfm\/video\/upload|firebasestorage\.googleapis\.com|[a-z0-9.-]+\.firebasestorage\.app|storage\.googleapis\.com)\/[^\s'"<>]+$/.test(s.vid)?s.vid:'';const o2={id:str(s.id,24),img:img(s.img),t:str(s.t,120),ts:+s.ts||0,mus:m};if(vid){o2.vid=vid;o2.vdur=Math.max(1,Math.min(60,(+s.vdur)||10))}if(typeof s.yv==='string'&&/^[A-Za-z0-9_-]{11}$/.test(s.yv)){o2.yv=s.yv;o2.ys=Math.max(0,Math.min(7200,(+s.ys)|0));o2.yd=Math.max(1,Math.min(60,(+s.yd)|0||15))}if(!m)delete o2.mus;return o2}).filter(s=>s.id&&s.img&&s.ts&&(KO||Date.now()-s.ts<ST_TTL)).slice(KO?-300:-ST_MAX);
 r.cats=arr(o.cats).map(CATFIX).filter(c=>CATS.includes(c)).slice(0,10);
 return r}
 function memberJson(){return JSON.stringify({name:S.name,handle:S.handle,bio:S.bio,avatar:S.avatar,banner:S.banner,c:S.c,st:S.st,gfx:S.gfx,dmode:S.dmode,nc:S.nc,xmas:S.xmas,socials:S.socials,info:S.info,works:S.works,videos:S.videos,cats:S.cats,stories:LS()})}
@@ -1129,8 +1162,8 @@ let j={};try{j=d.json?JSON.parse(d.json):{}}catch(e){j={}}
 if(!j||typeof j!=='object')j={};if(!j.name)j.name=d.displayName;if(j.bio===undefined)j.bio=d.bio;if(!j.cats)j.cats=d.cats;if(!j.handle)j.handle=d.username;
 S=cleanMember(j);S.oid=d.uid;MP={st:'ok',d,own:MMAIN};
 document.title=S.name+' (@'+d.username+')';
-if(MMAIN){const ms=await DB.doc('members/'+FBU.uid).get();MYM=ms.exists?ms.data():null;
-$('#app').insertAdjacentHTML('beforebegin',`<div class="wrap" style="padding-bottom:0"><div class="card" style="margin-top:0"><h2>✎ หน้าจัดการของคุณ</h2><p class="note">ลิงก์นี้ (${esc(location.host)}/${esc(d.username)}/main) เข้าได้เฉพาะบัญชีที่สมัครไว้<br>กดปุ่ม “✎ แก้ไขหน้านี้” มุมล่าง เพื่อแก้รูป ลิงก์ ผลงาน และ “⚙ ตั้งค่า” เพื่อเปลี่ยนสี/ธีม — บันทึกขึ้นหน้าสาธารณะอัตโนมัติ<br>ลิงก์สาธารณะสำหรับแชร์: <a href="/${esc(d.username)}" style="color:var(--c2)">${esc(location.host)}/${esc(d.username)}</a></p><div class="row" style="margin-top:10px"><button class="btn ghost" id="medit">👤 ข้อมูลสมาชิก / ชื่อ URL</button><button class="btn ghost" id="mfol">👥 กำลังติดตาม</button><button class="btn ghost" id="adel-open">🗑 ลบบัญชี</button><a class="btn ghost" href="/${esc(d.username)}" style="text-decoration:none">ดูหน้าสาธารณะ</a><button class="btn ghost" id="glo">ออกจากระบบ</button></div></div></div>`)}
+if(MMAIN){const ms=await DB.doc('members/'+FBU.uid).get();MYM=ms.exists?ms.data():null;arcInit(j.stories);S.stories=LS();
+$('#app').insertAdjacentHTML('beforebegin',`<div class="wrap" style="padding-bottom:0"><div class="card mgh" style="margin-top:0"><button class="mgb" id="mgb" aria-label="เมนู (เพิ่มเติม)" title="เมนู (เพิ่มเติม)">☰</button><h2>✎ หน้าจัดการของคุณ</h2><p class="note">ลิงก์นี้ (${esc(location.host)}/${esc(d.username)}/main) เข้าได้เฉพาะบัญชีที่สมัครไว้<br>กดปุ่ม “✎ แก้ไขหน้านี้” มุมล่าง เพื่อแก้รูป ลิงก์ ผลงาน และ “⚙ ตั้งค่า” เพื่อเปลี่ยนสี/ธีม — บันทึกขึ้นหน้าสาธารณะอัตโนมัติ<br>ลิงก์สาธารณะสำหรับแชร์: <a href="/${esc(d.username)}" style="color:var(--c2)">${esc(location.host)}/${esc(d.username)}</a></p><div class="row" style="margin-top:10px"><button class="btn ghost" id="medit">👤 ข้อมูลสมาชิก / ชื่อ URL</button><button class="btn ghost" id="mfol">👥 กำลังติดตาม</button><button class="btn ghost" id="adel-open">🗑 ลบบัญชี</button><a class="btn ghost" href="/${esc(d.username)}" style="text-decoration:none">ดูหน้าสาธารณะ</a></div></div></div>`)}
 syncFab();render(true)}catch(e){console.error(e);if(MMAIN)return bounce();MP={st:'nf'};render(true)}}
 function renderMemberPage(){const el=$('#app');
 if(MP.st==='loading'){el.innerHTML='<div class="card"><p class="bio">'+(MMAIN?'กำลังตรวจสอบสิทธิ์…':'กำลังโหลดโปรไฟล์…')+'</p></div>';return}
