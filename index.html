@@ -69,6 +69,26 @@ h2{font-size:16px;margin:0 0 12px;font-weight:500}
 .x{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;cursor:pointer;display:none;font-size:14px;line-height:1}
 .editing .x{display:block}.x.e{right:34px}
 .add{display:none;align-items:center;gap:6px;margin-top:12px;padding:8px 14px;border-radius:99px;border:1px dashed var(--c2);background:transparent;color:var(--fg);font:400 13px 'Prompt',sans-serif;cursor:pointer}.editing .add{display:inline-flex}
+.av.sring{box-shadow:0 0 0 4px var(--bg)}
+.av.sring::before{content:'';position:absolute;top:-11px;right:-11px;bottom:-11px;left:-11px;border-radius:50%;background:conic-gradient(from 210deg,#f59e0b,#ec4899,#7c3aed,#f59e0b);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));pointer-events:none}
+.av.sring.seen::before{background:rgba(160,160,180,.55)}
+.av[data-sv]{cursor:pointer}
+#sv{position:fixed;top:0;right:0;bottom:0;left:0;z-index:200;background:#000;display:flex;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:contain}
+.sv-bg{position:absolute;top:0;right:0;bottom:0;left:0;background-size:cover;background-position:center;filter:blur(28px) brightness(.45);transform:scale(1.15)}
+.sv-box{position:relative;height:100%;width:100%;max-width:480px;overflow:hidden;animation:svin .22s ease-out}
+@keyframes svin{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.sv-bars{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;right:8px;display:flex;gap:4px;z-index:3}
+.sv-bars i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.35);overflow:hidden}
+.sv-bars b{display:block;height:100%;width:0;background:#fff}
+.sv-top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 18px);left:10px;right:10px;display:flex;align-items:center;gap:10px;z-index:3;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.sv-av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--c1),var(--c2));background-size:cover;background-position:center;display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}
+.sv-nm{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25;font-size:14px}
+.sv-nm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sv-nm small{opacity:.8;font-size:11px}
+.sv-top button{background:rgba(0,0,0,.4);border:0;color:#fff;width:34px;height:34px;border-radius:50%;font-size:15px;cursor:pointer;flex:none}
+.sv-img{position:absolute;top:0;right:0;bottom:0;left:0;background-repeat:no-repeat;background-position:center;background-size:contain}
+.sv-cap{position:absolute;left:0;right:0;bottom:0;margin:0;padding:56px 18px calc(env(safe-area-inset-bottom,0px) + 24px);color:#fff;text-align:center;font-size:15px;line-height:1.5;background:linear-gradient(transparent,rgba(0,0,0,.72));z-index:2;word-break:break-word;pointer-events:none}
+.sv-cap:empty{display:none}
+
 .up{position:absolute;right:12px;top:12px;z-index:3;margin:0;background:rgba(0,0,0,.5);color:#fff;border-color:#fff}.up2{right:auto;left:12px}.up3{top:auto;right:-6px;bottom:-4px;padding:3px 9px}.up4{right:auto;left:-6px}
 .editing [data-ce]{outline:1px dashed var(--c2);outline-offset:4px;border-radius:6px;cursor:text;min-width:40px;display:inline-block}.editing p[data-ce]{display:block}
 .editing [data-ce]:empty::before{content:attr(data-ph);color:var(--mut)}
@@ -272,10 +292,47 @@ web:{n:'เว็บไซต์',c:'#6366f1',u:'https://',d:'',t:'🔗'}};
 const THEMES=[['#7c3aed','#ec4899','#f59e0b'],['#06b6d4','#3b82f6','#8b5cf6'],['#10b981','#06b6d4','#a3e635'],['#f43f5e','#fb923c','#fde047'],['#0ea5e9','#6366f1','#ec4899'],['#111827','#6d28d9','#db2777']];
 const CATS=['ศิลปิน','ภาพวาด','ภาพถ่าย','อิลลัสเตรชัน','ออกแบบ','ภาพยนตร์','การเต้น','งานเขียน','ศิลปะดิจิทัล','ประติมากรรม'];
 const CATFIX=c=>c==='ดนตรี'?'ศิลปิน':c;var WCAT='';
+
+/* ===== Stories (IG-style) ===== */
+const ST_TTL=864e5,ST_MAX=6,ST_DUR=5000;var SV=null,SVP='';
+function LS(){const n=Date.now();return(Array.isArray(S.stories)?S.stories:[]).filter(s=>s&&s.img&&s.ts&&n-s.ts<ST_TTL&&s.ts-n<6e4)}
+function stSeen(){try{return JSON.parse(localStorage.getItem('st_seen')||'{}')||{}}catch(e){return{}}}
+function stMark(id){try{const o=stSeen(),n=Date.now();Object.keys(o).forEach(k=>{if(n-o[k]>2*ST_TTL)delete o[k]});o[id]=n;localStorage.setItem('st_seen',JSON.stringify(o))}catch(e){}}
+function stAll(){const a=LS(),o=stSeen();return a.length>0&&a.every(s=>o[s.id])}
+function stCls(){return LS().length?'sring'+(stAll()?' seen':''):''}
+function stAttr(){return LS().length?'data-sv="1" role="button" aria-label="ดูสตอรี่"':''}
+function stAddUI(){const n=LS().length;return `<label class="add">＋ เพิ่มสตอรี่<input type="file" accept="image/*" data-sadd hidden></label>${n?`<span class="note" style="display:block;margin:6px 0 0">สตอรี่ที่แสดงอยู่ ${n}/${ST_MAX} · หายเองใน 24 ชม. · แตะรูปโปรไฟล์เพื่อดู/ลบ</span>`:''}`}
+function stAgo(ts){const m=Math.floor((Date.now()-ts)/6e4);if(m<1)return'เมื่อสักครู่';if(m<60)return m+' นาทีที่แล้ว';return Math.floor(m/60)+' ชั่วโมงที่แล้ว'}
+function stOpen(){const a=LS();if(!a.length||SV)return;const o=stSeen();let i=a.findIndex(s=>!o[s.id]);if(i<0)i=0;SV={a,i,el:0,last:0,paused:false,raf:0,own:!!editing};stBuild();stShow(i);document.body.style.overflow='hidden'}
+function stBuild(){const d=document.createElement('div');d.id='sv';d.innerHTML=`<div class="sv-bg"></div><div class="sv-box"><div class="sv-bars">${SV.a.map(()=>'<i><b></b></i>').join('')}</div><div class="sv-top"><span class="sv-av" style="${S.avatar?`background-image:url('${S.avatar}')`:''}">${S.avatar?'':esc([...(S.name||'A')][0]||'A')}</span><div class="sv-nm"><b>${esc(S.name||'')}</b><small id="svtm"></small></div>${SV.own?'<button id="svdel" aria-label="ลบสตอรี่">🗑</button>':''}<button id="svx" aria-label="ปิด">✕</button></div><div class="sv-img"></div><p class="sv-cap"></p></div>`;document.body.appendChild(d);
+let sx=0,sy=0,st=0,mv=false;const box=d.querySelector('.sv-box');
+box.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;sx=e.clientX;sy=e.clientY;st=Date.now();mv=false;if(SV)SV.paused=true});
+box.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>12)mv=true});
+const up=e=>{if(!SV||!st)return;SV.paused=false;const dy=e.clientY-sy,dt=Date.now()-st;st=0;if(dy>90&&Math.abs(dy)>Math.abs(e.clientX-sx)){stClose();return}if(!mv&&dt<300){const r=box.getBoundingClientRect();(e.clientX-r.left)<r.width*.33?stPrev():stNext()}};
+box.addEventListener('pointerup',up);box.addEventListener('pointercancel',()=>{st=0;if(SV)SV.paused=false});
+box.addEventListener('contextmenu',e=>e.preventDefault())}
+function stShow(i){if(!SV)return;cancelAnimationFrame(SV.raf);const s=SV.a[i];if(!s)return stClose();SV.i=i;SV.el=0;SV.last=0;const d=document.getElementById('sv');if(!d)return;
+d.querySelectorAll('.sv-bars b').forEach((b,k)=>{b.style.width=k<i?'100%':'0'});
+const u=`url('${s.img}')`;d.querySelector('.sv-img').style.backgroundImage=u;d.querySelector('.sv-bg').style.backgroundImage=u;d.querySelector('.sv-cap').textContent=s.t||'';d.querySelector('#svtm').textContent=stAgo(s.ts);stMark(s.id);SV.raf=requestAnimationFrame(stTick)}
+function stTick(ts){if(!SV)return;if(!SV.last)SV.last=ts;const dt=Math.min(100,ts-SV.last);SV.last=ts;if(!SV.paused)SV.el+=dt;const p=Math.min(1,SV.el/ST_DUR),d=document.getElementById('sv'),b=d&&d.querySelectorAll('.sv-bars b')[SV.i];if(b)b.style.width=(p*100)+'%';if(p>=1)return stNext();SV.raf=requestAnimationFrame(stTick)}
+function stNext(){if(!SV)return;SV.i<SV.a.length-1?stShow(SV.i+1):stClose()}
+function stPrev(){if(!SV)return;if(SV.el>1200||SV.i===0)stShow(SV.i);else stShow(SV.i-1)}
+function stClose(){if(!SV)return;cancelAnimationFrame(SV.raf);SV=null;const d=document.getElementById('sv');if(d)d.remove();document.body.style.overflow='';const all=stAll();document.querySelectorAll('.av.sring').forEach(e=>e.classList.toggle('seen',all))}
+function stDel(){if(!SV||!SV.own)return;const s=SV.a[SV.i];if(!s)return;SV.paused=true;if(!confirm('ลบสตอรี่นี้?')){SV.paused=false;return}S.stories=LS().filter(x=>x.id!==s.id);save();render();SV.a=SV.a.filter(x=>x.id!==s.id);if(!SV.a.length)return stClose();const d=document.getElementById('sv');if(d){d.querySelector('.sv-bars').innerHTML=SV.a.map(()=>'<i><b></b></i>').join('')}SV.paused=false;stShow(Math.min(SV.i,SV.a.length-1));toast('ลบสตอรี่แล้ว')}
+function stCompose(img){SVP=img;$('#emb').innerHTML=`<h2>เพิ่มสตอรี่</h2><div style="height:320px;border-radius:14px;background:#000 center/contain no-repeat url('${img}')"></div><label>คำบรรยาย (ไม่บังคับ)</label><input id="stc" maxlength="120" placeholder="เขียนอะไรสักหน่อย…"><p class="note" style="margin:8px 0 0">สตอรี่จะแสดง 24 ชั่วโมงแล้วหายไปเอง</p><div class="row" style="margin-top:14px"><button class="btn ghost" id="stcx">ยกเลิก</button><button class="btn" id="stok">แชร์สตอรี่</button></div>`;$('#em').classList.add('open')}
+document.addEventListener('change',e=>{const i=e.target,f=i&&i.dataset&&i.dataset.sadd!==undefined&&i.files&&i.files[0];if(!f)return;if(LS().length>=ST_MAX){i.value='';return toast('สตอรี่เต็ม '+ST_MAX+' รายการ — ลบอันเก่าก่อน')}readImg(f,900,img=>{i.value='';stCompose(img)})});
+document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
+if(t.id==='stok'&&SVP){const cap=(($('#stc')||{}).value||'').trim().slice(0,120),n=Date.now();if(LS().length>=ST_MAX){toast('สตอรี่เต็มแล้ว');return}S.stories=LS().concat([{id:n.toString(36)+Math.random().toString(36).slice(2,6),img:SVP,t:cap,ts:n}]);SVP='';$('#em').classList.remove('open');save();render();toast('แชร์สตอรี่แล้ว');return}
+if(t.id==='stcx'){SVP='';$('#em').classList.remove('open');return}
+if(t.closest('#svx')){stClose();return}
+if(t.closest('#svdel')){stDel();return}
+const av=t.closest('.av[data-sv]');if(av&&!t.closest('label,button,input'))stOpen()});
+document.addEventListener('keydown',e=>{if(!SV)return;if(e.key==='Escape')stClose();else if(e.key==='ArrowRight')stNext();else if(e.key==='ArrowLeft')stPrev()});
+document.addEventListener('visibilitychange',()=>{if(SV)SV.paused=document.hidden;if(SV)SV.last=0});
 function WK(){return S.works.map((w,i)=>[w,i]).filter(([w])=>!WCAT||w.cat===WCAT)}
 function wcb(w){return w.cat?`<small style="display:block;font-size:10px;opacity:.85">${esc(w.cat)}</small>`:''}
 function wchips(){const c=[...new Set(S.works.map(w=>w.cat).filter(Boolean))];if(!c.length)return'';if(WCAT&&!c.includes(WCAT))WCAT='';return `<div class="chips" style="margin:0 0 10px">${['',...c].map(x=>`<button class="cat ${WCAT===x?'on':''}" data-wcat="${esc(x)}">${x?esc(x):'ทั้งหมด'}</button>`).join('')}</div>`}
-const DEF={name:'ชื่อศิลปินของคุณ',handle:'yourname',bio:'เล่าเรื่องราวและแนวทางงานศิลปะของคุณที่นี่\nกด “ปรับแต่ง” เพื่อแก้ไขทุกอย่าง',avatar:'',banner:'',c:THEMES[0],socials:[{p:'instagram',u:'yourname'}],info:[{k:'ที่อยู่',v:'กรุงเทพฯ'},{k:'รับงาน',v:'ติดต่อทางอีเมล'}],works:[],acct:null,ver:'none',cats:[],mode:'',videos:[],st:'glass',nc:''};
+const DEF={name:'ชื่อศิลปินของคุณ',handle:'yourname',bio:'เล่าเรื่องราวและแนวทางงานศิลปะของคุณที่นี่\nกด “ปรับแต่ง” เพื่อแก้ไขทุกอย่าง',avatar:'',banner:'',c:THEMES[0],socials:[{p:'instagram',u:'yourname'}],info:[{k:'ที่อยู่',v:'กรุงเทพฯ'},{k:'รับงาน',v:'ติดต่อทางอีเมล'}],works:[],stories:[],acct:null,ver:'none',cats:[],mode:'',videos:[],st:'glass',nc:''};
 let S;try{S={...DEF,...JSON.parse((MROUTE||LAND||FANR?'{}':localStorage.getItem('artist'))||'{}')}}catch(e){S={...DEF}}
 let editing=false,EI=null;
 let DB=null,AS=null,T,LW=0,WANT=location.hash==='#admin',ADMIN=false,AUTHED=false,EDITOR=false;
@@ -361,7 +418,7 @@ applyTheme();document.body.classList.toggle('editing',editing);
 const v=S.ver==='verified';
 $('#app').innerHTML=`
 <div class="banner ${S.banner?'img':''}" style="${S.banner?`background-image:url('${S.banner}')`:''}"></div>
-<div class="head"><div class="av" style="${S.avatar?`background-image:url('${S.avatar}')`:''}">${S.avatar?'':esc([...S.name][0]||'A')}</div>
+<div class="head"><div class="av ${stCls()}" ${stAttr()} style="${S.avatar?`background-image:url('${S.avatar}')`:''}">${S.avatar?'':esc([...S.name][0]||'A')}</div>
 <div><h1 class="nm">${esc(S.name)}${v?BADGE:''}</h1><p class="hd">${S.handle?'@'+esc(S.handle):''}</p></div></div>
 <div class="card" ${S.bio||(v&&S.cats.length)?'':'hidden'}><p class="bio">${esc(S.bio)}</p>${S.cats.length&&v?`<div class="chips">${S.cats.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}</div>
 <div class="card" ${S.socials.length||editing?'':'hidden'}><h2>ติดตามฉัน</h2><div class="socials">${S.socials.map((s,i)=>{const x=PL[s.p]||PL.web;const h=/^https?:/.test(s.u)?s.u:x.u+s.u.replace(/^@/,'');return `<a class="soc" href="${esc(h)}" target="_blank" rel="noopener">${logo(s.p)}<span class="socn">${esc(s.p==='web'&&s.l?s.l:x.n)}</span><button class="x" style="display:${editing?'block':'none'};top:-6px;right:22px" data-edit="socials:${i}" aria-label="แก้ไข">✎</button><button class="x" style="display:${editing?'block':'none'};top:-6px;right:-4px" data-del="socials:${i}" aria-label="ลบ">×</button></a>`}).join('')||'<span class="empty">ยังไม่มีลิงก์ — เพิ่มในแผงปรับแต่ง</span>'}</div></div>
@@ -451,8 +508,8 @@ const add=(k,t)=>`<button class="add" data-add="${k}">＋ ${t}</button>`;
 const show=a=>(a.length||editing)?'':'hidden';
 $('#app').innerHTML=`${editing?'<p class="tip">โหมดแก้ไข: แตะข้อความเพื่อพิมพ์ · ✎ แก้ไขรายการ · × ลบรายการ</p>':''}
 <div class="banner ${S.banner?'img':''}" style="${S.banner?`background-image:url('${S.banner}')`:''}"><label class="add up">🖼 เปลี่ยนแบนเนอร์<input type="file" accept="image/*" data-up="banner" hidden></label>${S.banner?'<button class="add up up2" data-clr="banner">ลบรูปแบนเนอร์</button>':''}</div>
-<div class="head"><div class="av" style="${S.avatar?`background-image:url('${S.avatar}')`:''}">${S.avatar?'':esc([...S.name][0]||'A')}<label class="add up up3">✎<input type="file" accept="image/*" data-up="avatar" hidden></label>${S.avatar?'<button class="add up up3 up4" data-clr="avatar" aria-label="ลบรูป">×</button>':''}</div>
-<div><h1 class="nm" style="${/^#[0-9a-fA-F]{6}$/.test(S.nc||'')?'color:'+S.nc:''}"><span ${ce('name','ชื่อศิลปิน')}>${esc(S.name)}</span>${v?BADGE:''}</h1><p class="hd" ${S.handle||editing?'':'hidden'}>@<span ${ce('handle','แฮนเดิล')}>${esc(S.handle)}</span></p>${MROUTE&&!MMAIN&&MP&&MP.st==='ok'?`<div id="folwrap" style="margin-top:8px">${folBtn(S.oid)}</div>`:''}${MROUTE&&S.oid?`<p id="fcwrap" class="note" style="margin:6px 0 0;font-weight:600">${fcLine(S.oid)}</p>`:''}</div></div>
+<div class="head"><div class="av ${stCls()}" ${stAttr()} style="${S.avatar?`background-image:url('${S.avatar}')`:''}">${S.avatar?'':esc([...S.name][0]||'A')}<label class="add up up3">✎<input type="file" accept="image/*" data-up="avatar" hidden></label>${S.avatar?'<button class="add up up3 up4" data-clr="avatar" aria-label="ลบรูป">×</button>':''}</div>
+<div><h1 class="nm" style="${/^#[0-9a-fA-F]{6}$/.test(S.nc||'')?'color:'+S.nc:''}"><span ${ce('name','ชื่อศิลปิน')}>${esc(S.name)}</span>${v?BADGE:''}</h1><p class="hd" ${S.handle||editing?'':'hidden'}>@<span ${ce('handle','แฮนเดิล')}>${esc(S.handle)}</span></p>${editing?stAddUI():''}${MROUTE&&!MMAIN&&MP&&MP.st==='ok'?`<div id="folwrap" style="margin-top:8px">${folBtn(S.oid)}</div>`:''}${MROUTE&&S.oid?`<p id="fcwrap" class="note" style="margin:6px 0 0;font-weight:600">${fcLine(S.oid)}</p>`:''}</div></div>
 <div class="card" ${S.bio||editing||(v&&S.cats.length)?'':'hidden'}><p class="bio" ${ce('bio','เล่าเรื่องของคุณที่นี่…')}>${esc(S.bio)}</p>${S.cats.length&&v?`<div class="chips">${S.cats.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}</div>
 <div class="card" ${show(S.socials)}><h2>ติดตามฉัน</h2><div class="socials">${S.socials.map((s,i)=>{const x=PL[s.p]||PL.web;const h=/^https?:/.test(s.u)?s.u:x.u+s.u.replace(/^@/,'');return `<a class="soc" href="${esc(h)}" target="_blank" rel="noopener">${logo(s.p)}<span class="socn">${esc(s.p==='web'&&s.l?s.l:x.n)}</span>${X('socials',i)}</a>`}).join('')}</div>${add('socials','เพิ่มลิงก์โซเชียล')}</div>
 <div class="card" ${show(S.info)}><h2>ข้อมูล</h2><div class="info">${S.info.map((x,i)=>`<div class="inf"><small>${esc(x.k)}</small>${esc(x.v)}${X('info',i)}</div>`).join('')}</div>${add('info','เพิ่มข้อมูล')}</div>
@@ -790,9 +847,10 @@ r.socials=arr(o.socials).slice(0,20).filter(s=>s&&typeof s.u==='string'&&s.u).ma
 r.info=arr(o.info).slice(0,20).map(x=>({k:str(x&&x.k,40),v:str(x&&x.v,200)}));
 r.works=arr(o.works).slice(0,30).map(w=>{w=w||{};const L={};if(w.links&&typeof w.links==='object')for(const k in w.links){const u=w.links[k];if(STR[k]&&typeof u==='string'&&/^https?:\/\/[^\s'"<>]+$/.test(u))L[k]=u}const wc=CATFIX(w.cat);return{t:str(w.t,80),img:img(w.img),links:L,cat:CATS.includes(wc)?wc:''}});
 r.videos=arr(o.videos).slice(0,10).filter(v=>v&&typeof v.u==='string'&&v.u.length<300&&ytSrc(v.u)).map(v=>({t:str(v.t,80),u:v.u}));
+r.stories=arr(o.stories).slice(0,ST_MAX*2).map(s=>{s=s||{};return{id:str(s.id,24),img:img(s.img),t:str(s.t,120),ts:+s.ts||0}}).filter(s=>s.id&&s.img&&s.ts&&Date.now()-s.ts<ST_TTL).slice(-ST_MAX);
 r.cats=arr(o.cats).map(CATFIX).filter(c=>CATS.includes(c)).slice(0,10);
 return r}
-function memberJson(){return JSON.stringify({name:S.name,handle:S.handle,bio:S.bio,avatar:S.avatar,banner:S.banner,c:S.c,st:S.st,gfx:S.gfx,dmode:S.dmode,nc:S.nc,xmas:S.xmas,socials:S.socials,info:S.info,works:S.works,videos:S.videos,cats:S.cats})}
+function memberJson(){return JSON.stringify({name:S.name,handle:S.handle,bio:S.bio,avatar:S.avatar,banner:S.banner,c:S.c,st:S.st,gfx:S.gfx,dmode:S.dmode,nc:S.nc,xmas:S.xmas,socials:S.socials,info:S.info,works:S.works,videos:S.videos,cats:S.cats,stories:LS()})}
 function pushMember(){if(!(MP&&MP.own&&DB&&ME))return;const j=memberJson();if(j.length>800000)return toast('ข้อมูลใหญ่เกินไป (รูปภาพเยอะ) ลองลดรูปหรือลบบางชิ้น');
 const name=String(S.name||MP.d.displayName).slice(0,60),bio=String(S.bio||'').slice(0,500),cats=VER[ME]?S.cats.filter(c=>CATS.includes(c)).slice(0,10):[];
 DB.doc('publicProfiles/'+MROUTE).update({displayName:name,bio,cats,json:j,updatedAt:Date.now()}).then(()=>{toast('✓ บันทึกขึ้นหน้าสาธารณะแล้ว');DB.doc('members/'+ME).set({name,bio,cats},{merge:true}).catch(()=>{})},e=>{console.error(e);toast('ซิงก์ไม่สำเร็จ ['+((e&&e.code)||'error')+']')})}
