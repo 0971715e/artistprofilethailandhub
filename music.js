@@ -26,10 +26,10 @@ async function spToken() {
   return TK.t;
 }
 
-async function searchSpotify(q) {
+async function searchSpotify(q, n, off) {
   const tk = await spToken();
   if (!tk) return null;
-  const r = await fetch('https://api.spotify.com/v1/search?type=track&limit=8&market=TH&q=' + encodeURIComponent(q), {
+  const r = await fetch('https://api.spotify.com/v1/search?type=track&limit=' + (n || 10) + '&offset=' + (off || 0) + '&q=' + encodeURIComponent(q), {
     headers: { Authorization: 'Bearer ' + tk }
   });
   if (!r.ok) throw new Error('spotify search ' + r.status);
@@ -89,7 +89,7 @@ async function pvFor(t, a) {
 async function spFind(q) {
   const tk = await spToken();
   if (!tk) return '';
-  const r = await fetch('https://api.spotify.com/v1/search?type=track&limit=1&market=TH&q=' + encodeURIComponent(q), {
+  const r = await fetch('https://api.spotify.com/v1/search?type=track&limit=1&q=' + encodeURIComponent(q), {
     headers: { Authorization: 'Bearer ' + tk }
   });
   if (!r.ok) return '';
@@ -98,7 +98,33 @@ async function spFind(q) {
   return x && x.id ? x.id : '';
 }
 
+const GQ = ['top hits 2026', 'year:2026', 'pop', 'hip hop', 'k-pop', 'latin', 'dance electronic', 'rock', 'r&b', 'indie', 'เพลงไทยฮิต', 'j-pop', 'afrobeats', 'country'];
+
+function mix(lists, cap) {
+  const out = [], seen = {};
+  for (let i = 0; out.length < cap; i++) {
+    let any = false;
+    for (const l of lists) {
+      if (i < l.length) {
+        any = true;
+        const k = l[i].links.spotify;
+        if (!seen[k]) { seen[k] = 1; out.push(l[i]); }
+      }
+    }
+    if (!any) break;
+  }
+  return out.slice(0, cap);
+}
+
+async function spGlobal() {
+  const tk = await spToken();
+  if (!tk) return null;
+  const lists = await Promise.all(GQ.map(q => searchSpotify(q, 10, 0).catch(() => [])));
+  return mix(lists.map(l => l || []), 80);
+}
+
 async function top() {
+  try { const g = await spGlobal(); if (g && g.length) return g; } catch (e) { /* ใช้ชาร์ต Apple แทน */ }
   try {
     const r = await fetch('https://rss.applemarketingtools.com/api/v2/th/music/most-played/25/songs.json');
     if (r.ok) {
@@ -149,8 +175,10 @@ module.exports = async (req, res) => {
     if (y) return res.status(200).json({ id: await ytFind(y) });
     if (!q) return res.status(400).json({ error: 'missing q' });
     let items = null;
-    try { items = await searchSpotify(q); } catch (e) { items = null; }
-    if (items) await Promise.all(items.map(async x => { x.pv = await pvFor(x.t, x.a); }));
+    try {
+      const pg = await Promise.all([searchSpotify(q, 10, 0), searchSpotify(q, 10, 10).catch(() => [])]);
+      items = pg[0] ? mix([pg[0], pg[1] || []].map(l => l), 20) : null;
+    } catch (e) { items = null; }
     if (!items) items = await searchItunes(q);
     return res.status(200).json({ items });
   } catch (e) {
