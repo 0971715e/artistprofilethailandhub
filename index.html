@@ -183,6 +183,11 @@ body.land #em #mc{display:none}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 button,.btn,.cat,.ni,.ti,.pre,.soc,.work{touch-action:manipulation}
 .btn.ghost,#cb{-webkit-backdrop-filter:blur(14px)}
+#homebtn{display:none;align-items:center;gap:4px;text-decoration:none}
+#myav{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(120deg,var(--c1),var(--c2));background-size:cover;background-position:center;border:3px solid var(--card,#fff);box-shadow:0 8px 24px -8px var(--c1);color:#fff;font:600 22px 'Prompt',sans-serif;text-decoration:none;transition:transform .2s}
+#myav:hover{transform:translateY(-2px)}
+#myav::after{content:'✎';position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;background:var(--c2);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid var(--card,#fff)}
+.hasav #app{padding-bottom:84px}
 .panel,.dl,.cm,.cs,#emb,.lg{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 select option{background:var(--bg);color:var(--fg)}
 input[type=search]{-webkit-appearance:none;appearance:none}
@@ -201,7 +206,7 @@ input[type=search]{-webkit-appearance:none;appearance:none}
 (function(){var ok=!!(window.Promise&&window.fetch&&Object.entries&&window.URLSearchParams&&'classList' in document.documentElement);if(ok)return;document.addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;padding:14px;text-align:center;font:15px/1.5 sans-serif;color:#fff;background:#b91c1c';d.textContent='เบราว์เซอร์นี้เก่าเกินไป กรุณาอัปเดตหรือเปิดด้วย Chrome / Safari / Edge / Firefox เวอร์ชันล่าสุด';document.body.appendChild(d)})})();
 </script>
 <style id="ucss"></style><style id="pcss"></style><div class="wrap" id="app"></div>
-<div class="fab" hidden><button class="btn" id="msu" hidden>✨ สมัครใช้งาน</button><button class="btn ghost" id="thm" aria-label="สลับโหมดมืด/สว่าง">◐</button><button class="btn ghost" id="mem" hidden>👤 สมาชิก</button><button class="btn ghost adm" id="adm">🛡 หลังบ้าน</button><button class="btn ghost" id="vreset" hidden>↺ คืนค่าเดิม</button><button class="btn ghost" id="set">⚙ ตั้งค่า</button><button class="btn" id="ed">✎ แก้ไขหน้านี้</button></div>
+<div class="fab" hidden><a class="btn ghost" id="homebtn" href="/#fan">🏠 หน้าหลัก</a><button class="btn" id="msu" hidden>✨ สมัครใช้งาน</button><button class="btn ghost" id="thm" aria-label="สลับโหมดมืด/สว่าง">◐</button><button class="btn ghost" id="mem" hidden>👤 สมาชิก</button><button class="btn ghost adm" id="adm">🛡 หลังบ้าน</button><button class="btn ghost" id="vreset" hidden>↺ คืนค่าเดิม</button><button class="btn ghost" id="set">⚙ ตั้งค่า</button><button class="btn" id="ed">✎ แก้ไขหน้านี้</button></div>
 <aside class="panel" id="panel" aria-label="แผงปรับแต่ง"></aside>
 <div class="modal" id="reg"><div class="card"><h2>สมัครเป็นศิลปิน</h2>
 <label>ชื่อศิลปิน</label><input id="rn"><label>อีเมล</label><input id="re" type="email">
@@ -224,7 +229,7 @@ var LAND=!MROUTE&&!FANR&&location.hash!=='#admin';/* หน้าแรก = ส
 var MMAIN=!!MROUTE&&MPATH.length===2;/* /username/main = หน้าจัดการ เข้าได้เฉพาะเจ้าของบัญชี */
 var RES=['admin','god','gm'];/* สงวนเฉพาะ 3 ชื่อนี้ให้เจ้าของเว็บ (ownerEmail) — ถ้า firestore.rules มี reserved() ต้องแก้ให้ตรงกันด้วย */
 if(FANR)document.head.insertAdjacentHTML('beforeend','<style>.fab,.panel,#reg{display:none!important}</style>');
-if(MROUTE)document.head.insertAdjacentHTML('beforeend','<style>'+(MMAIN?'#vreset':'#ed,#set,#vreset,#thm,#mem')+'{display:none!important}</style>');
+if(MROUTE)document.head.insertAdjacentHTML('beforeend','<style>'+(MMAIN?'#vreset':'#ed,#set,#vreset,#thm,#mem')+'{display:none!important}'+(MMAIN?'.fab{flex-wrap:wrap-reverse!important}#homebtn{display:inline-flex!important;margin-right:auto}':'')+'</style>');
 /* ===== ตัวแทนระบบ: Firebase (อีเมล/รหัสผ่าน + ฐานข้อมูล + อัปโหลด) และ Claude ผ่าน proxy ===== */
 /* เซสชันอยู่ตราบที่ยังไม่ปิดแท็บ: รีเฟรชหน้าไม่ออกจากระบบ (ออกเมื่อปิดแท็บหรือกดออกจากระบบ) */
 var FORCEOUT=false;(function(){let rl=false,keep=false;try{const n=performance.getEntriesByType('navigation')[0];rl=!!n&&n.type==='reload'}catch(e){}try{keep=sessionStorage.getItem('fb_keep')==='1';sessionStorage.removeItem('fb_keep')}catch(e){}
@@ -265,7 +270,7 @@ pinterest:{n:'Pinterest',c:'#e60023',u:'https://pinterest.com/',d:'pinterest.com
 web:{n:'เว็บไซต์',c:'#6366f1',u:'https://',d:'',t:'🔗'}};
 const THEMES=[['#7c3aed','#ec4899','#f59e0b'],['#06b6d4','#3b82f6','#8b5cf6'],['#10b981','#06b6d4','#a3e635'],['#f43f5e','#fb923c','#fde047'],['#0ea5e9','#6366f1','#ec4899'],['#111827','#6d28d9','#db2777']];
 const CATS=['ดนตรี','ภาพวาด','ภาพถ่าย','อิลลัสเตรชัน','ออกแบบ','ภาพยนตร์','การเต้น','งานเขียน','ศิลปะดิจิทัล','ประติมากรรม'];
-const DEF={name:'ชื่อศิลปินของคุณ',handle:'yourname',bio:'เล่าเรื่องราวและแนวทางงานศิลปะของคุณที่นี่\nกด “ปรับแต่ง” เพื่อแก้ไขทุกอย่าง',avatar:'',banner:'',c:THEMES[0],socials:[{p:'instagram',u:'yourname'}],info:[{k:'ที่อยู่',v:'กรุงเทพฯ'},{k:'รับงาน',v:'ติดต่อทางอีเมล'}],works:[],acct:null,ver:'none',cats:[],mode:'',videos:[],st:'glass'};
+const DEF={name:'ชื่อศิลปินของคุณ',handle:'yourname',bio:'เล่าเรื่องราวและแนวทางงานศิลปะของคุณที่นี่\nกด “ปรับแต่ง” เพื่อแก้ไขทุกอย่าง',avatar:'',banner:'',c:THEMES[0],socials:[{p:'instagram',u:'yourname'}],info:[{k:'ที่อยู่',v:'กรุงเทพฯ'},{k:'รับงาน',v:'ติดต่อทางอีเมล'}],works:[],acct:null,ver:'none',cats:[],mode:'',videos:[],st:'glass',nc:''};
 let S;try{S={...DEF,...JSON.parse((MROUTE||LAND||FANR?'{}':localStorage.getItem('artist'))||'{}')}}catch(e){S={...DEF}}
 let editing=false,EI=null;
 let DB=null,AS=null,T,LW=0,WANT=location.hash==='#admin',ADMIN=false,AUTHED=false,EDITOR=false;
@@ -394,6 +399,7 @@ if(t.dataset.clrt){S[t.dataset.clrt]='';save();render()}
 if(t.dataset.th){S.c=[...THEMES[+t.dataset.th]];save();render()}
 if(t.dataset.xm!==undefined){const xv=+t.dataset.xm;if(xv>=1&&xv<=10){S.xmas=xv;S.c=[...XM_PAL[xv-1]];S.dmode='dark';S.mode=''}else S.xmas=0;save();render()}
 if(t.dataset.clr){S[t.dataset.clr]='';save();render()}
+if(t.dataset.ncr!==undefined){S.nc='';save();render()}
 if(t.dataset.cat){const c=t.dataset.cat;S.cats=S.cats.includes(c)?S.cats.filter(x=>x!==c):[...S.cats,c];save();render()}
 switch(t.id){
 case'ed':editing=!editing;syncFab();render();break; case'vreset':try{localStorage.removeItem('artist_vis');localStorage.removeItem('artist')}catch(e){}softReload();break;
@@ -420,7 +426,8 @@ save();applyTheme();break}}
 });
 document.addEventListener('input',e=>{const t=e.target;
 if(t.dataset.f){S[t.dataset.f]=t.value;save();const n=$('.nm'),h=$('.hd'),b=$('.bio');if(t.dataset.f==='bio')b.textContent=S.bio;else{n.firstChild.textContent=S.name;h.textContent=S.handle?'@'+S.handle:'';const a=$('.av');if(!S.avatar)a.textContent=[...S.name][0]||'A'}}
-if(t.dataset.cc){S.c[+t.dataset.cc]=t.value;save();applyTheme()}});
+if(t.dataset.cc){S.c[+t.dataset.cc]=t.value;save();applyTheme()}
+if(t.dataset.nc!==undefined){S.nc=t.value;save();const nn=$('.nm');if(nn)nn.style.color=S.nc}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.up&&t.files[0])readImg(t.files[0],t.dataset.up==='banner'?1400:400,d=>{S[t.dataset.up]=d;save();render()})});
 {const _su=$('#su');if(_su)_su.addEventListener('input',()=>{})}
 document.addEventListener('input',e=>{if(e.target.id==='su'){const d=detect(e.target.value);if(d)$('#sp').value=d}});
@@ -440,7 +447,7 @@ const show=a=>(a.length||editing)?'':'hidden';
 $('#app').innerHTML=`${editing?'<p class="tip">โหมดแก้ไข: แตะข้อความเพื่อพิมพ์ · ✎ แก้ไขรายการ · × ลบรายการ</p>':''}
 <div class="banner ${S.banner?'img':''}" style="${S.banner?`background-image:url('${S.banner}')`:''}"><label class="add up">🖼 เปลี่ยนแบนเนอร์<input type="file" accept="image/*" data-up="banner" hidden></label>${S.banner?'<button class="add up up2" data-clr="banner">ลบรูปแบนเนอร์</button>':''}</div>
 <div class="head"><div class="av" style="${S.avatar?`background-image:url('${S.avatar}')`:''}">${S.avatar?'':esc([...S.name][0]||'A')}<label class="add up up3">✎<input type="file" accept="image/*" data-up="avatar" hidden></label>${S.avatar?'<button class="add up up3 up4" data-clr="avatar" aria-label="ลบรูป">×</button>':''}</div>
-<div><h1 class="nm"><span ${ce('name','ชื่อศิลปิน')}>${esc(S.name)}</span>${v?BADGE:''}</h1><p class="hd" ${S.handle||editing?'':'hidden'}>@<span ${ce('handle','แฮนเดิล')}>${esc(S.handle)}</span></p>${MROUTE&&!MMAIN&&MP&&MP.st==='ok'?`<div id="folwrap" style="margin-top:8px">${folBtn(S.oid)}</div>`:''}${MROUTE&&S.oid?`<p id="fcwrap" class="note" style="margin:6px 0 0;font-weight:600">${fcLine(S.oid)}</p>`:''}</div></div>
+<div><h1 class="nm" style="${/^#[0-9a-fA-F]{6}$/.test(S.nc||'')?'color:'+S.nc:''}"><span ${ce('name','ชื่อศิลปิน')}>${esc(S.name)}</span>${v?BADGE:''}</h1><p class="hd" ${S.handle||editing?'':'hidden'}>@<span ${ce('handle','แฮนเดิล')}>${esc(S.handle)}</span></p>${MROUTE&&!MMAIN&&MP&&MP.st==='ok'?`<div id="folwrap" style="margin-top:8px">${folBtn(S.oid)}</div>`:''}${MROUTE&&S.oid?`<p id="fcwrap" class="note" style="margin:6px 0 0;font-weight:600">${fcLine(S.oid)}</p>`:''}</div></div>
 <div class="card" ${S.bio||editing||(v&&S.cats.length)?'':'hidden'}><p class="bio" ${ce('bio','เล่าเรื่องของคุณที่นี่…')}>${esc(S.bio)}</p>${S.cats.length&&v?`<div class="chips">${S.cats.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}</div>
 <div class="card" ${show(S.socials)}><h2>ติดตามฉัน</h2><div class="socials">${S.socials.map((s,i)=>{const x=PL[s.p]||PL.web;const h=/^https?:/.test(s.u)?s.u:x.u+s.u.replace(/^@/,'');return `<a class="soc" href="${esc(h)}" target="_blank" rel="noopener">${logo(s.p)}<span class="socn">${esc(s.p==='web'&&s.l?s.l:x.n)}</span>${X('socials',i)}</a>`}).join('')}</div>${add('socials','เพิ่มลิงก์โซเชียล')}</div>
 <div class="card" ${show(S.info)}><h2>ข้อมูล</h2><div class="info">${S.info.map((x,i)=>`<div class="inf"><small>${esc(x.k)}</small>${esc(x.v)}${X('info',i)}</div>`).join('')}</div>${add('info','เพิ่มข้อมูล')}</div>
@@ -451,6 +458,7 @@ if(!noPanel)renderPanel();
 function renderPanel(){const v=isVer(),ST={glass:'กระจกใส',solid:'ทึบเรียบ',neon:'นีออน',soft:'นุ่มโค้งมน',minimal:'มินิมอล'};
 $('#panel').innerHTML=`<div class="row" style="align-items:center"><h2 style="margin:0">ตั้งค่า</h2><button class="btn ghost" id="pc" style="flex:none">ปิด</button></div><div class="status" style="margin-top:12px">${MP&&MP.own?'🟢 บันทึกขึ้นหน้าสาธารณะของคุณอัตโนมัติ — คนดูเห็นทันที':ADMIN?DB?'🟢 เรียลไทม์ — แก้แล้วขึ้นหน้าเว็บทันที':'⚪ ออฟไลน์ — บันทึกในเครื่องนี้เท่านั้น':'✎ โหมดผู้เข้าชม — แก้ไขและบันทึกเฉพาะในเครื่องคุณ ไม่กระทบหน้าสาธารณะ'}</div>
 <h3>ธีมสีไล่เฉด</h3><div class="presets">${THEMES.map((t,i)=>`<button class="pre ${t.join()==S.c.join()?'on':''}" data-th="${i}" style="background:linear-gradient(120deg,${t.join()})" aria-label="ธีม ${i+1}"></button>`).join('')}</div><div class="row" style="margin-top:10px">${S.c.map((c,i)=>`<input type="color" data-cc="${i}" value="${c}" aria-label="สี ${i+1}">`).join('')}</div>
+<h3>สีฟอนต์ของชื่อ</h3><div class="row" style="align-items:center"><input type="color" data-nc value="${/^#[0-9a-fA-F]{6}$/.test(S.nc||'')?S.nc:'#ffffff'}" aria-label="สีชื่อ"><button class="btn ghost" data-ncr style="flex:none">ใช้สีเดิม</button></div>
 ${xmasUI()}<h3>สไตล์ UI</h3><div class="chips" style="margin-top:0">${Object.entries(ST).map(([k,n])=>`<button class="cat ${S.st===k?'on':''}" data-st="${k}">${n}</button>`).join('')}</div>
 <p class="note" style="margin-top:14px">การยืนยันตัวตนอยู่ที่เมนู “👤 สมาชิก”</p>
 <h3>หมวดหมู่ศิลปิน ${v?'':'🔒'}</h3><p class="note">${v?'เลือกได้หลายหมวด':'ปลดล็อกได้เมื่อได้รับการยืนยันแล้วเท่านั้น'}</p><div class="chips" style="margin-top:0">${CATS.map(c=>`<button class="cat ${S.cats.includes(c)?'on':''}" data-cat="${c}" ${v?'':'disabled'}>${c}</button>`).join('')}</div>
@@ -526,9 +534,16 @@ async function fanGo(){FANST='load';render();
 if(!DB||!FBU||!ME||FBU.uid!==ME){FANST='out';render();AROLE='fan';openMember('fan');return}
 let art=false;try{art=(await DB.doc('members/'+FBU.uid).get()).exists}catch(e){}
 FANART=art;
+if(art){try{const ms=await DB.doc('members/'+FBU.uid).get(),md=ms.exists?ms.data():{},un=md.usernameLower||'';if(/^[a-z0-9_]{3,20}$/.test(un)){let im='';try{const ps=await DB.doc('publicProfiles/'+un).get();if(ps.exists&&ps.data().json)im=cleanMember({avatar:JSON.parse(ps.data().json).avatar}).avatar||''}catch(e){}MYAV={u:un,img:im,n:md.name||un}}}catch(e){console.error(e)}}
 if(!art){try{const r=DB.doc('fans/'+FBU.uid),s=await r.get();if(!s.exists)await r.set({name:String(FBU.displayName||'ผู้ติดตาม').slice(0,60),at:Date.now()})}catch(e){console.error(e);toast('เปิดบัญชีคนทั่วไปไม่ได้ ['+((e&&e.code)||'error')+']')}}
-FANST='ok';render()}
-function renderFan(){applyTheme();document.title='กำลังติดตาม · Artist Profile Thailand Hub';const el=$('#app');
+FANST='ok';render();syncMyAv()}
+var MYAV=null;
+function syncMyAv(){let b=document.getElementById('myav');if(!(FANR&&FANART&&FANST==='ok'&&MYAV)){if(b)b.remove();document.body.classList.remove('hasav');return}
+if(!b){b=document.createElement('a');b.id='myav';b.setAttribute('aria-label','ไปหน้าจัดการและแก้ไขโปรไฟล์ของฉัน');document.body.appendChild(b)}
+b.href='/'+MYAV.u+'/main';b.title='หน้าจัดการโปรไฟล์ของฉัน';
+if(MYAV.img){b.style.backgroundImage="url('"+MYAV.img+"')";b.textContent=''}else{b.style.backgroundImage='';b.textContent=[...String(MYAV.n)][0]||'A'}
+document.body.classList.add('hasav')}
+function renderFan(){try{if(FANST!=='ok'){const o=document.getElementById('myav');if(o)o.remove();document.body.classList.remove('hasav')}}catch(e){}applyTheme();document.title='กำลังติดตาม · Artist Profile Thailand Hub';const el=$('#app');
 if(FANST==='load'){el.innerHTML='<div class="lspin" role="status" aria-label="กำลังโหลด"></div>';return}
 if(FANST==='out'){el.innerHTML=`<div class="card" style="text-align:center"><h2>บัญชีคนทั่วไป</h2><p class="note">เข้าสู่ระบบเพื่อติดตามศิลปินและดูรายชื่อที่กำลังติดตาม</p><div class="mb" style="justify-content:center"><button class="btn" id="fan-login">💜 เข้าสู่ระบบ / สมัคร</button><a class="btn ghost" href="/" style="text-decoration:none">หน้าแรก</a></div></div>`;return}
 const nm=(MYF&&MYF.name)||(FBU&&FBU.displayName)||'';
@@ -666,7 +681,7 @@ function openMember(mode){MODE='mem';{const sp=$('#lspin');if(sp)sp.hidden=true}
 $('#emb').innerHTML=`${roleSw()}<div class="seg" role="tablist"><button role="tab" class="${L?'on':''}" data-am="login">เข้าสู่ระบบ</button><button role="tab" class="${L?'':'on'}" data-am="signup">สมัครสมาชิก</button></div><h2 class="at">${L?'ยินดีต้อนรับกลับมา 👋':'เริ่มต้นสร้างโปรไฟล์ศิลปิน ✨'}</h2><p class="as">${L?'เข้าสู่ระบบด้วยอีเมลที่สมัครไว้<br>แล้วเราจะพาเข้าหน้าจัดการทันที':'สมัครด้วยอีเมลและรหัสผ่าน ใช้เวลาไม่ถึงหนึ่งนาที'}</p>${amsg()}${pwForm('artist',L?'login':'signup')}${L?'':'<ul class="perks"><li><span>🔗</span>ลิงก์โปรไฟล์ส่วนตัว /ชื่อของคุณ</li><li><span>🖼</span>รวมผลงานและโซเชียลทั้งหมดไว้ในหน้าเดียว</li><li><span>✔</span>ขอติ๊กถูกยืนยันตัวตนสีฟ้าได้</li></ul>'}<p class="fine">🔒 เพื่อความปลอดภัย ปิดแท็บเมื่อไหร่ ต้องเข้าสู่ระบบใหม่ทุกครั้ง</p><p style="margin:14px 0 0"><button class="btn ghost" id="mc" style="width:100%">ปิด</button></p>`;$('#em').classList.add('open');return}const r=REQ[ME]||{},v=!!VER[ME],m=MYM||{};MC=Array.isArray(m.cats)?m.cats.slice():[];
 const st=v?BADGE+' ยืนยันแล้ว':r.status==='pending'?'⏳ รอแอดมินตรวจสอบ ':r.status==='rejected'?'ไม่ผ่านการยืนยัน ส่งคำขอใหม่ได้':'ยังไม่ได้ยืนยัน';
 const h3='<h3 style="margin:16px 0 4px;font-size:15px;font-weight:500">';
-$('#emb').innerHTML=`<h2>สมาชิก</h2>${DB?'':'<div class="status">⚠ ยังไม่ได้เชื่อมฐานข้อมูล จึงบันทึกหรือส่งคำขอไม่ได้</div>'}<div class="status">${st}</div>${h3}โปรไฟล์ของฉัน</h3><label>ชื่อศิลปิน</label><input id="mn" value="${esc(m.name||r.name)}"><label>แนะนำตัวสั้นๆ</label><input id="mb" maxlength="300" value="${esc(m.bio)}"><label>ชื่อ URL ของคุณ (a-z 0-9 _ · 3-20 ตัว)</label><input id="mu" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="เช่น zxynt" value="${esc(m.usernameLower||'')}"><p class="note" style="margin:4px 0">ลิงก์: ${esc(location.host)}/<b id="mup">${esc(m.usernameLower||'username')}</b> <span id="mus"></span></p>${m.usernameLower?`<p class="note" style="margin:4px 0">หน้าสาธารณะ (แชร์ได้): <a href="/${esc(m.usernameLower)}" style="color:var(--c2)">${esc(location.host)}/${esc(m.usernameLower)}</a><br>หน้าจัดการ (เฉพาะคุณ): <a href="/${esc(m.usernameLower)}/main" style="color:var(--c2)">${esc(location.host)}/${esc(m.usernameLower)}/main</a></p>`:''}<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="mpub" style="width:auto" ${m.isPublic===false?'':'checked'}> เปิดโปรไฟล์ให้คนทั่วไปเห็น</label>${h3}หมวดหมู่ ${v?'':'🔒 (ปลดล็อกหลังยืนยัน)'}</h3><div class="chips" style="margin-top:0">${CATS.map(c=>`<button class="cat ${MC.includes(c)?'on':''}" data-mc="${c}" ${v?'':'disabled'}>${c}</button>`).join('')}</div>${v||r.status==='pending'?'':`${h3}ขอยืนยันตัวตน</h3><p class="note">แอดมินจะตรวจสอบและอนุมัติที่หลังบ้าน</p><label>ลิงก์ผลงานหรือโซเชียลหลัก</label><input id="ml" placeholder="https://…"><label>เหตุผล</label><input id="mr"><p style="margin:10px 0 0"><button class="btn" id="mreq">ส่งคำขอยืนยัน</button></p>`}<div class="row" style="margin-top:16px"><button class="btn ghost" id="mc">ปิด</button>${GU?'<button class="btn ghost" id="glo">ออกจากระบบ</button>':''}<a class="btn ghost" href="/#fan" style="text-decoration:none">💜 มุมมองคนทั่วไป</a><button class="btn ghost" id="adel-open">🗑 ลบบัญชี</button><button class="btn" id="msave">บันทึกโปรไฟล์</button></div>`;$('#em').classList.add('open')}
+$('#emb').innerHTML=`<h2>สมาชิก</h2>${DB?'':'<div class="status">⚠ ยังไม่ได้เชื่อมฐานข้อมูล จึงบันทึกหรือส่งคำขอไม่ได้</div>'}<div class="status">${st}</div>${h3}โปรไฟล์ของฉัน</h3><label>ชื่อศิลปิน</label><input id="mn" value="${esc(m.name||r.name)}"><label>แนะนำตัวสั้นๆ</label><input id="mb" maxlength="300" value="${esc(m.bio)}"><label>ชื่อ URL ของคุณ (a-z 0-9 _ · 3-20 ตัว)</label><input id="mu" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="เช่น zxynt" value="${esc(m.usernameLower||'')}"><p class="note" style="margin:4px 0">ลิงก์: ${esc(location.host)}/<b id="mup">${esc(m.usernameLower||'username')}</b> <span id="mus"></span></p>${m.usernameLower?`<p class="note" style="margin:4px 0">หน้าสาธารณะ (แชร์ได้): <a href="/${esc(m.usernameLower)}" style="color:var(--c2)">${esc(location.host)}/${esc(m.usernameLower)}</a><br>หน้าจัดการ (เฉพาะคุณ): <a href="/${esc(m.usernameLower)}/main" style="color:var(--c2)">${esc(location.host)}/${esc(m.usernameLower)}/main</a></p>`:''}<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="mpub" style="width:auto" ${m.isPublic===false?'':'checked'}> เปิดโปรไฟล์ให้คนทั่วไปเห็น</label>${h3}หมวดหมู่ ${v?'':'🔒 (ปลดล็อกหลังยืนยัน)'}</h3><div class="chips" style="margin-top:0">${CATS.map(c=>`<button class="cat ${MC.includes(c)?'on':''}" data-mc="${c}" ${v?'':'disabled'}>${c}</button>`).join('')}</div>${v||r.status==='pending'?'':`${h3}ขอยืนยันตัวตน</h3><p class="note">แอดมินจะตรวจสอบและอนุมัติที่หลังบ้าน</p><label>ลิงก์ผลงานหรือโซเชียลหลัก</label><input id="ml" placeholder="https://…"><label>เหตุผล</label><input id="mr"><p style="margin:10px 0 0"><button class="btn" id="mreq">ส่งคำขอยืนยัน</button></p>`}<div class="row" style="margin-top:16px"><button class="btn ghost" id="mc">ปิด</button>${GU?'<button class="btn ghost" id="glo">ออกจากระบบ</button>':''}<a class="btn ghost" href="/#fan" style="text-decoration:none">🏠 หน้าหลัก</a><button class="btn ghost" id="adel-open">🗑 ลบบัญชี</button><button class="btn" id="msave">บันทึกโปรไฟล์</button></div>`;$('#em').classList.add('open')}
 /* ฟอร์มสมัครสมาชิก: ใช้ id เดียวกับฟอร์มสมาชิก (mn/mb/mu/mpub/msave) จึงบันทึกด้วย memSave() ตัวเดิม */
 function openSignup(){MODE='mem';SUMODE=true;{const sp=$('#lspin');if(sp)sp.hidden=true}MC=[];const nm=(GU&&GU.name)||(FBU&&FBU.displayName)||'';
 $('#emb').innerHTML=`<h2 class="at">สร้างโปรไฟล์ของคุณ ✨</h2><p class="as">เข้าสู่ระบบแล้ว${GU&&GU.email?' — <b>'+esc(GU.email)+'</b>':''}<br>ตั้งชื่อศิลปินและชื่อ URL เพื่อเริ่มต้น</p><label>ชื่อศิลปิน</label><input id="mn" maxlength="60" value="${esc(nm)}"><label>แนะนำตัวสั้นๆ (ไม่บังคับ)</label><input id="mb" maxlength="300"><label>ชื่อ URL ของคุณ (a-z 0-9 _ · 3-20 ตัว)</label><input id="mu" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="เช่น zxynt"><p class="note" style="margin:6px 0 0">ลิงก์: ${esc(location.host)}/<b id="mup">username</b> <span id="mus"></span></p><label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="mpub" style="width:auto" checked> เปิดโปรไฟล์ให้คนทั่วไปเห็น</label><div class="row" style="margin-top:20px"><button class="btn ghost" id="mc">ปิด</button><button class="btn" id="msave">สร้างบัญชี →</button></div><p class="fine">เมื่อสร้างเสร็จ จะพาเข้าหน้าจัดการของคุณทันที</p>`;$('#em').classList.add('open')}
@@ -678,7 +693,7 @@ async function landGo(){const h=location.hash;if(h==='#signup'||h==='#login')his
 if(!ME||!FBU||FBU.uid!==ME||!DB){openMember(h==='#signup'?'signup':'login');return}
 try{if((await DB.doc('fans/'+FBU.uid).get()).exists&&!(await DB.doc('members/'+FBU.uid).get()).exists){location.replace('/#fan');return}}catch(e){}
 let un='';try{const s=await DB.doc('members/'+FBU.uid).get();un=s.exists&&s.data().usernameLower||''}catch(e){console.error(e)}
-if(un&&/^[a-z0-9_]{3,20}$/.test(un)){location.replace('/'+un+'/main');return}
+if(un&&/^[a-z0-9_]{3,20}$/.test(un)){location.replace('/#fan');return}
 openSignup()}
 async function finishAuth(){let m='',pw=false;try{m=sessionStorage.getItem('auth_mode')||'';sessionStorage.removeItem('auth_mode');pw=sessionStorage.getItem('auth_pw')==='1';sessionStorage.removeItem('auth_pw')}catch(e){}
 if(!m||MROUTE)return false;if(!DB||!FBU||!ME||FBU.uid!==ME){toast('เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง');return false}
@@ -687,7 +702,7 @@ if(m==='login'||m==='signup'){let f=false,mm=false;try{f=(await DB.doc('fans/'+F
 if(f){try{mm=(await DB.doc('members/'+FBU.uid).get()).exists}catch(e){}
 if(!mm){await authBounce(m==='signup'?'บัญชีนี้ใช้เป็นบัญชีคนทั่วไปแล้ว กรุณาใช้อีเมลอื่นสมัครเป็นศิลปิน':'บัญชีนี้เป็นบัญชีคนทั่วไป กรุณาเลือกแท็บ “คนทั่วไป” เพื่อเข้าสู่ระบบ',m==='signup'?'signup':'fan');return true}}}
 let un='';try{const s=await DB.doc('members/'+FBU.uid).get();un=s.exists&&s.data().usernameLower||''}catch(e){console.error(e)}
-if(un&&/^[a-z0-9_]{3,20}$/.test(un)){if(m==='signup'){try{await FB.auth().signOut();sessionStorage.removeItem('fb_sess')}catch(e){}ME=null;FBU=null;GU=null;syncFab();history.replaceState(null,'','/');AUTHMSG='บัญชีนี้ได้สมัครสมาชิกแล้ว กรุณาเข้าสู่ระบบ หรือสมัครด้วยบัญชีอื่น';openMember('signup');return true}location.replace('/'+un+'/main');return true}
+if(un&&/^[a-z0-9_]{3,20}$/.test(un)){if(m==='signup'){try{await FB.auth().signOut();sessionStorage.removeItem('fb_sess')}catch(e){}ME=null;FBU=null;GU=null;syncFab();history.replaceState(null,'','/');AUTHMSG='บัญชีนี้ได้สมัครสมาชิกแล้ว กรุณาเข้าสู่ระบบ หรือสมัครด้วยบัญชีอื่น';openMember('signup');return true}if(FANR)return false;location.replace('/#fan');return true}
 if(m==='signup'){history.replaceState(null,'','/');openSignup();return true}
 if(pw&&m==='login'){history.replaceState(null,'','/');openSignup();return true}/* สมัครอีเมลไว้แล้วแต่ยังสร้างโปรไฟล์ไม่เสร็จ: ไปต่อที่หน้าสร้างโปรไฟล์ */
 try{await FB.auth().signOut();sessionStorage.removeItem('fb_sess')}catch(e){}
@@ -762,7 +777,7 @@ r.name=str(o.name,60)||DEF.name;r.handle=str(o.handle,30);r.bio=str(o.bio,500);r
 r.c=Array.isArray(o.c)&&o.c.length===3&&o.c.every(hex)?o.c.slice():[...THEMES[0]];
 r.st=['glass','solid','neon','soft','minimal'].includes(o.st)?o.st:'glass';
 if(['dark','light'].includes(o.dmode))r.dmode=o.dmode;
-r.xmas=Number.isInteger(o.xmas)&&o.xmas>=1&&o.xmas<=10?o.xmas:0;
+r.nc=hex(o.nc)?o.nc:'';r.xmas=Number.isInteger(o.xmas)&&o.xmas>=1&&o.xmas<=10?o.xmas:0;
 if(o.gfx&&typeof o.gfx==='object')r.gfx={anim:o.gfx.anim!==false,glow:num(o.gfx.glow,0,.6,.28),bh:num(o.gfx.bh,120,320,210),angle:num(o.gfx.angle,0,360,120)};
 r.socials=arr(o.socials).slice(0,20).filter(s=>s&&typeof s.u==='string'&&s.u).map(s=>{const p=PL[s.p]?s.p:'web',l=p==='web'&&typeof s.l==='string'?s.l.trim().slice(0,30):'';return l?{p,u:s.u.slice(0,200),l}:{p,u:s.u.slice(0,200)}});
 r.info=arr(o.info).slice(0,20).map(x=>({k:str(x&&x.k,40),v:str(x&&x.v,200)}));
@@ -770,7 +785,7 @@ r.works=arr(o.works).slice(0,30).map(w=>{w=w||{};const L={};if(w.links&&typeof w
 r.videos=arr(o.videos).slice(0,10).filter(v=>v&&typeof v.u==='string'&&v.u.length<300&&ytSrc(v.u)).map(v=>({t:str(v.t,80),u:v.u}));
 r.cats=arr(o.cats).filter(c=>CATS.includes(c)).slice(0,10);
 return r}
-function memberJson(){return JSON.stringify({name:S.name,handle:S.handle,bio:S.bio,avatar:S.avatar,banner:S.banner,c:S.c,st:S.st,gfx:S.gfx,dmode:S.dmode,xmas:S.xmas,socials:S.socials,info:S.info,works:S.works,videos:S.videos,cats:S.cats})}
+function memberJson(){return JSON.stringify({name:S.name,handle:S.handle,bio:S.bio,avatar:S.avatar,banner:S.banner,c:S.c,st:S.st,gfx:S.gfx,dmode:S.dmode,nc:S.nc,xmas:S.xmas,socials:S.socials,info:S.info,works:S.works,videos:S.videos,cats:S.cats})}
 function pushMember(){if(!(MP&&MP.own&&DB&&ME))return;const j=memberJson();if(j.length>800000)return toast('ข้อมูลใหญ่เกินไป (รูปภาพเยอะ) ลองลดรูปหรือลบบางชิ้น');
 const name=String(S.name||MP.d.displayName).slice(0,60),bio=String(S.bio||'').slice(0,500),cats=VER[ME]?S.cats.filter(c=>CATS.includes(c)).slice(0,10):[];
 DB.doc('publicProfiles/'+MROUTE).update({displayName:name,bio,cats,json:j,updatedAt:Date.now()}).then(()=>{toast('✓ บันทึกขึ้นหน้าสาธารณะแล้ว');DB.doc('members/'+ME).set({name,bio,cats},{merge:true}).catch(()=>{})},e=>{console.error(e);toast('ซิงก์ไม่สำเร็จ ['+((e&&e.code)||'error')+']')})}
@@ -786,7 +801,7 @@ if(!j||typeof j!=='object')j={};if(!j.name)j.name=d.displayName;if(j.bio===undef
 S=cleanMember(j);S.oid=d.uid;MP={st:'ok',d,own:MMAIN};
 document.title=S.name+' (@'+d.username+')';
 if(MMAIN){const ms=await DB.doc('members/'+FBU.uid).get();MYM=ms.exists?ms.data():null;
-$('#app').insertAdjacentHTML('beforebegin',`<div class="wrap" style="padding-bottom:0"><div class="card" style="margin-top:0"><h2>✎ หน้าจัดการของคุณ</h2><p class="note">ลิงก์นี้ (${esc(location.host)}/${esc(d.username)}/main) เข้าได้เฉพาะบัญชีที่สมัครไว้<br>กดปุ่ม “✎ แก้ไขหน้านี้” มุมล่าง เพื่อแก้รูป ลิงก์ ผลงาน และ “⚙ ตั้งค่า” เพื่อเปลี่ยนสี/ธีม — บันทึกขึ้นหน้าสาธารณะอัตโนมัติ<br>ลิงก์สาธารณะสำหรับแชร์: <a href="/${esc(d.username)}" style="color:var(--c2)">${esc(location.host)}/${esc(d.username)}</a></p><div class="row" style="margin-top:10px"><button class="btn ghost" id="medit">👤 ข้อมูลสมาชิก / ชื่อ URL</button><button class="btn ghost" id="mfol">👥 กำลังติดตาม</button><a class="btn ghost" href="/#fan" style="text-decoration:none">💜 มุมมองคนทั่วไป</a><button class="btn ghost" id="adel-open">🗑 ลบบัญชี</button><a class="btn ghost" href="/${esc(d.username)}" style="text-decoration:none">ดูหน้าสาธารณะ</a><button class="btn ghost" id="glo">ออกจากระบบ</button></div></div></div>`)}
+$('#app').insertAdjacentHTML('beforebegin',`<div class="wrap" style="padding-bottom:0"><div class="card" style="margin-top:0"><h2>✎ หน้าจัดการของคุณ</h2><p class="note">ลิงก์นี้ (${esc(location.host)}/${esc(d.username)}/main) เข้าได้เฉพาะบัญชีที่สมัครไว้<br>กดปุ่ม “✎ แก้ไขหน้านี้” มุมล่าง เพื่อแก้รูป ลิงก์ ผลงาน และ “⚙ ตั้งค่า” เพื่อเปลี่ยนสี/ธีม — บันทึกขึ้นหน้าสาธารณะอัตโนมัติ<br>ลิงก์สาธารณะสำหรับแชร์: <a href="/${esc(d.username)}" style="color:var(--c2)">${esc(location.host)}/${esc(d.username)}</a></p><div class="row" style="margin-top:10px"><button class="btn ghost" id="medit">👤 ข้อมูลสมาชิก / ชื่อ URL</button><button class="btn ghost" id="mfol">👥 กำลังติดตาม</button><button class="btn ghost" id="adel-open">🗑 ลบบัญชี</button><a class="btn ghost" href="/${esc(d.username)}" style="text-decoration:none">ดูหน้าสาธารณะ</a><button class="btn ghost" id="glo">ออกจากระบบ</button></div></div></div>`)}
 syncFab();render(true)}catch(e){console.error(e);if(MMAIN)return bounce();MP={st:'nf'};render(true)}}
 function renderMemberPage(){const el=$('#app');
 if(MP.st==='loading'){el.innerHTML='<div class="card"><p class="bio">'+(MMAIN?'กำลังตรวจสอบสิทธิ์…':'กำลังโหลดโปรไฟล์…')+'</p></div>';return}
@@ -800,8 +815,8 @@ s.textContent='· กำลังตรวจสอบ…';UT=setTimeout(async()
 
 /* ===== BACKOFFICE ===== */
 var CRED={salt:'zxyn-artist-profile-v1',it:150000,h:'dbc99bfb41813fffa1a56342760f5d5e00166a9a2741c8758daf9ffcc2618b14'};
-var TRK=['dmode','css','pcss','fx','blocks','gfx','name','handle','bio','avatar','banner','c','st','socials','info','videos','works','cats','ver','xmas'];
-var KL={dmode:'โหมดเริ่มต้น',css:'CSS กำหนดเอง',pcss:'พื้นหลังทั้งหน้า',fx:'เอฟเฟกต์เคลื่อนไหว',blocks:'ส่วนเนื้อหาเพิ่มเติม',gfx:'กราฟิก',name:'ชื่อ',handle:'แฮนเดิล',bio:'แนะนำตัว',avatar:'รูปโปรไฟล์',banner:'แบนเนอร์',c:'สีธีม',st:'สไตล์ UI',socials:'ลิงก์โซเชียล',info:'ข้อมูล',videos:'วิดีโอ',works:'ผลงาน',cats:'หมวดหมู่',ver:'การยืนยัน',xmas:'ธีมคริสต์มาส'};
+var TRK=['dmode','css','pcss','fx','blocks','gfx','name','handle','bio','avatar','banner','c','st','socials','info','videos','works','cats','ver','xmas','nc'];
+var KL={dmode:'โหมดเริ่มต้น',css:'CSS กำหนดเอง',pcss:'พื้นหลังทั้งหน้า',fx:'เอฟเฟกต์เคลื่อนไหว',blocks:'ส่วนเนื้อหาเพิ่มเติม',gfx:'กราฟิก',name:'ชื่อ',handle:'แฮนเดิล',bio:'แนะนำตัว',avatar:'รูปโปรไฟล์',banner:'แบนเนอร์',c:'สีธีม',st:'สไตล์ UI',socials:'ลิงก์โซเชียล',info:'ข้อมูล',videos:'วิดีโอ',works:'ผลงาน',cats:'หมวดหมู่',ver:'การยืนยัน',xmas:'ธีมคริสต์มาส',nc:'สีชื่อ'};
 var INBOX={},TLOADED=false,SYNCING={},COLF=null,adminSubbed=false,TICKETS={},TF='all',TQ='',TSEL=null,CTAB='home',CHAT=[],HIST=[],HP=0,BASE=null,HT=null,PT=null,SUP=false,AIABORT=null,AIBUSY=false,FAILS=0,LOCK=0,LASTTK=0;
 try{const j=JSON.parse(localStorage.getItem('artist_hist')||'null');if(j&&Array.isArray(j.h)){HIST=j.h;HP=Math.min(+j.p||0,HIST.length)}}catch(e){}
 const fmt=t=>t?new Date(t).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}):'-';
