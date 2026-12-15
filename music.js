@@ -1,6 +1,7 @@
 // Vercel Serverless Function: /api/music
 //   GET /api/music?q=ชื่อเพลง      -> ค้นหาเพลง (Spotify ถ้าตั้งค่าคีย์ไว้ ไม่งั้นใช้ iTunes)
 //   GET /api/music?top=1           -> เพลงมาแรงในไทย (Apple Music)
+//   GET /api/music?sp=ชื่อเพลง ศิลปิน -> หา Spotify track id สำหรับเล่นด้วยตัวเล่น Spotify
 //   GET /api/music?yt=ชื่อเพลง ศิลปิน -> หา YouTube video id สำหรับเล่นเสียง
 // Environment Variables (ไม่บังคับทั้งหมด):
 //   SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET  -> ค้นหาจาก Spotify
@@ -28,7 +29,7 @@ async function spToken() {
 async function searchSpotify(q) {
   const tk = await spToken();
   if (!tk) return null;
-  const r = await fetch('https://api.spotify.com/v1/search?type=track&limit=8&q=' + encodeURIComponent(q), {
+  const r = await fetch('https://api.spotify.com/v1/search?type=track&limit=8&market=TH&q=' + encodeURIComponent(q), {
     headers: { Authorization: 'Bearer ' + tk }
   });
   if (!r.ok) throw new Error('spotify search ' + r.status);
@@ -85,6 +86,18 @@ async function pvFor(t, a) {
   } catch (e) { return ''; }
 }
 
+async function spFind(q) {
+  const tk = await spToken();
+  if (!tk) return '';
+  const r = await fetch('https://api.spotify.com/v1/search?type=track&limit=1&market=TH&q=' + encodeURIComponent(q), {
+    headers: { Authorization: 'Bearer ' + tk }
+  });
+  if (!r.ok) return '';
+  const j = await r.json();
+  const x = j.tracks && j.tracks.items && j.tracks.items[0];
+  return x && x.id ? x.id : '';
+}
+
 async function top() {
   try {
     const r = await fetch('https://rss.applemarketingtools.com/api/v2/th/music/most-played/25/songs.json');
@@ -101,6 +114,7 @@ async function top() {
       }
     }
   } catch (e) { /* ใช้ค้นหาแทน */ }
+  try { const sp = await searchSpotify('เพลงไทยฮิต'); if (sp && sp.length) return sp; } catch (e) { /* ใช้ iTunes แทน */ }
   return searchItunes('เพลงฮิต');
 }
 
@@ -127,9 +141,11 @@ async function ytFind(q) {
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
   const q = String((req.query && req.query.q) || '').trim().slice(0, 100);
+  const sp = String((req.query && req.query.sp) || '').trim().slice(0, 120);
   const y = String((req.query && req.query.yt) || '').trim().slice(0, 120);
   try {
     if (req.query && req.query.top) return res.status(200).json({ items: await top() });
+    if (sp) { let id = ''; try { id = await spFind(sp); } catch (e) { id = ''; } return res.status(200).json({ id }); }
     if (y) return res.status(200).json({ id: await ytFind(y) });
     if (!q) return res.status(400).json({ error: 'missing q' });
     let items = null;
