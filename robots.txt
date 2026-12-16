@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /*/main$
+
+Sitemap: https://artistprofilethailandhub.vercel.app/sitemap.xml
