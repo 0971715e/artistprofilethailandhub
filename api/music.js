@@ -148,7 +148,7 @@ function mergeLists(lists, cap) {
     const h = idx[k];
     if (h) {
       h.links = Object.assign({}, x.links, h.links);
-      if (!h.pv && x.pv) h.pv = x.pv;
+      if (x.pv && (!h.pv || (/dzcdn/.test(h.pv) && !/dzcdn/.test(x.pv)))) h.pv = x.pv; // ลิงก์ Deezer หมดอายุได้ ใช้ของ Apple ก่อน
       if (!h.img && x.img) h.img = x.img;
       if (!h.len && x.len) h.len = x.len;
       if (!h.f && x.f) h.f = x.f;
