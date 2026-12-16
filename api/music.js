@@ -62,7 +62,7 @@ async function searchSpotify(q, n, off) {
       pv: x.preview_url || '',
       links: { spotify: (x.external_urls || {}).spotify || '' }
     };
-  }).filter(x => x.links.spotify);
+  }).filter(x => x.links.spotify).map(withFeat);
 }
 
 async function spFind(q) {
@@ -75,6 +75,17 @@ async function spFind(q) {
   const j = await r.json();
   const x = j.tracks && j.tracks.items && j.tracks.items[0];
   return x && x.id ? x.id : '';
+}
+
+/* ---------- คนที่ฟีท: ย้าย "(feat. ...)" จากชื่อเพลงไปไว้ช่องศิลปินฟีท ---------- */
+const FEAT = /\s*[(\[]\s*(?:featuring|feat|ft)(?:\.\s*|\s+)([^)\]]+)[)\]]|\s+(?:feat|ft)\.\s*([^()\[\]]+)$/i;
+function withFeat(x) {
+  const m = String(x.t || '').match(FEAT);
+  if (!m) return x;
+  const seen = new Set([String(x.a || '').toLowerCase()]);
+  const f = [x.f, m[1] || m[2]].join(',').split(/\s*(?:,|&)\s*/).map(s => s.trim())
+    .filter(s => s && !seen.has(s.toLowerCase()) && seen.add(s.toLowerCase()));
+  return Object.assign(x, { t: x.t.replace(FEAT, '').trim() || x.t, f: f.join(', ') });
 }
 
 /* ---------- iTunes / Apple ---------- */
@@ -96,11 +107,11 @@ function mapItunes(rs) {
       links: { apple: x.trackViewUrl || '' },
       _id: String(x.trackId || '')
     };
-  }).filter(x => x.t && x.links.apple);
+  }).filter(x => x.t && x.links.apple).map(withFeat);
 }
 
-async function searchItunes(q, cc, n) {
-  const r = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=' + (n || 20) + '&country=' + (cc || 'TH') + '&term=' + encodeURIComponent(q));
+async function searchItunes(q, cc, n, attr) {
+  const r = await fetch('https://itunes.apple.com/search?media=music&entity=song' + (attr ? '&attribute=' + attr : '') + '&limit=' + (n || 20) + '&country=' + (cc || 'TH') + '&term=' + encodeURIComponent(q));
   if (!r.ok) throw new Error('itunes ' + r.status);
   const j = await r.json();
   return mapItunes(j.results).map(({ _id, ...x }) => x);
@@ -119,7 +130,7 @@ async function searchDeezer(q) {
     len: x.duration | 0,
     pv: x.preview || '',
     links: { deezer: x.link || '' }
-  })).filter(x => x.t && /^https:\/\//.test(x.links.deezer));
+  })).filter(x => x.t && /^https:\/\//.test(x.links.deezer)).map(withFeat);
 }
 
 const norm = s => String(s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^\p{L}\p{N}]/gu, '');
@@ -137,6 +148,7 @@ function mergeLists(lists, cap) {
       if (!h.pv && x.pv) h.pv = x.pv;
       if (!h.img && x.img) h.img = x.img;
       if (!h.len && x.len) h.len = x.len;
+      if (!h.f && x.f) h.f = x.f;
       return;
     }
     idx[k] = x;
@@ -150,10 +162,20 @@ function mergeLists(lists, cap) {
   return out.slice(0, cap);
 }
 
-async function searchAll(q, cc) {
+// เพลงที่มีคำค้นครบทุกคำใน ชื่อเพลง / ศิลปิน / คนที่ฟีท ขึ้นก่อน
+function rank(items, q) {
+  const flat = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+  const words = q.split(/\s+/).map(flat).filter(Boolean);
+  const hit = x => { const s = flat(x.t + x.a + x.f); return words.every(w => s.includes(w)) ? 1 : 0; };
+  return items.map(x => [hit(x), x]).sort((a, b) => b[0] - a[0]).map(p => p[1]);
+}
+
+async function searchAll(raw, cc) {
+  const q = raw.replace(/(^|\s)(?:featuring|feat\.?|ft\.?|ฟีท)(?=\s|$)/gi, ' ').trim() || raw;
   const rs = await Promise.allSettled([
     Promise.all([searchSpotify(q, 10, 0), searchSpotify(q, 10, 10).catch(() => [])]).then(p => (p[0] ? p[0].concat(p[1] || []) : null)),
     searchItunes(q, cc),
+    searchItunes(q, cc, 20, 'artistTerm'),
     searchDeezer(q)
   ]);
   const ok = rs.filter(r => r.status === 'fulfilled' && r.value && r.value.length).map(r => r.value);
@@ -162,7 +184,7 @@ async function searchAll(q, cc) {
     if (bad) throw bad.reason;
     return [];
   }
-  return mergeLists(ok, 30);
+  return rank(mergeLists(ok, 60), q).slice(0, 30);
 }
 
 /* ---------- ชาร์ตเพลง (Apple Music most-played รายประเทศ) ---------- */
@@ -191,7 +213,7 @@ function chart(cc) {
             pv: '',
             links: { apple: x.url || '' }
           };
-        }).filter(x => x.id && x.t && /^https:\/\//.test(x.links.apple));
+        }).filter(x => x.id && x.t && /^https:\/\//.test(x.links.apple)).map(withFeat);
       } catch (e) { /* ลองจำนวนที่น้อยลง */ }
     }
     return [];
