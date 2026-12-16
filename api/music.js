@@ -132,9 +132,12 @@ async function searchDeezer(q) {
 }
 
 const norm = s => String(s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^\p{L}\p{M}\p{N}]/gu, '');
-const VER = /remix|live|acoustic|instrumental|karaoke|cover|sped ?up|slowed|nightcore|reaction|teaser|คาราโอเกะ|คัฟเวอร์|อะคูสติก|แสดงสด/gi;
+const VER = /\b(?:remix|live|acoustic|instrumental|karaoke|cover|tribute|sped ?up|slowed|reverb|nightcore|mashup|8d|reaction|teaser)\b|คาราโอเกะ|คัฟเวอร์|อะคูสติก|แสดงสด/gi;
 const verOf = s => [...new Set((String(s || '').match(VER) || []).map(v => v.toLowerCase().replace(' ', '')))].sort().join();
 const keyOf = x => norm(x.t) + '|' + norm(x.a) + '|' + verOf(x.t);
+// ไม่ใช่ต้นฉบับ (cover / คาราโอเกะ / remix / ปรับความเร็ว ฯลฯ) = ไม่แสดง
+const COPY = /\b(?:remix|karaoke|cover(?:ed)? (?:by|version)|tribute|sped ?up|slowed|reverb|nightcore|mashup|8d|originally performed|made famous)\b|[(\[\-][^)\]]*\bcover\b|คาราโอเกะ|คัฟเวอร์/i;
+const isOriginal = x => !COPY.test(x.t + ' ' + x.a);
 
 /* รวมผลจากหลายแหล่งเป็นรายการเดียว: เพลงซ้ำจะรวมลิงก์/ไฟล์เสียงเข้าด้วยกัน */
 function mergeLists(lists, cap) {
@@ -184,11 +187,11 @@ async function searchAll(raw, cc) {
     if (bad) throw bad.reason;
     return [];
   }
-  const base = rank(mergeLists(ok, 60), q).filter(x => x.pv);
+  const base = rank(mergeLists(ok, 60), q).filter(x => x.pv && isOriginal(x));
   const own = byArtist(base, q);
   if (!own.length) return base.slice(0, 30); // ไม่ใช่ชื่อศิลปิน = ค้นแบบเดิม
   const all = await cached('ar:' + cc + ':' + flatName(q), 1800e3, () => catalog(q, cc));
-  const list = mergeLists([own, byArtist(all, q).filter(x => x.pv)], 500);
+  const list = mergeLists([own, byArtist(all, q).filter(x => x.pv && isOriginal(x))], 500);
   const seen = new Set(list.map(keyOf));
   return list.concat(base.filter(x => !seen.has(keyOf(x))).slice(0, 30));
 }
@@ -317,7 +320,7 @@ function topGlobal() {
     const arr = [...m.values()].sort((a, b) => b.sc - a.sc).slice(0, 70).map(h => h.x);
     if (!arr.length) return [];
     await enrich(arr, 'us');
-    return arr.filter(x => x.pv).slice(0, 50).map((x, i) => Object.assign(pub(x), { rk: i + 1 }));
+    return arr.filter(x => x.pv && isOriginal(x)).slice(0, 50).map((x, i) => Object.assign(pub(x), { rk: i + 1 }));
   });
 }
 
@@ -404,7 +407,7 @@ async function forYou(o) {
   const mixed = wshuffle(uniq, () => 1, rand);
 
   await enrich(mixed, cc);
-  return mixed.filter(x => x.pv).map(x => { const p = pub(x); delete p._id; delete p._t; return p; });
+  return mixed.filter(x => x.pv && isOriginal(x)).map(x => { const p = pub(x); delete p._id; delete p._t; return p; });
 }
 
 /* ---------- หา YouTube id (ต้องตรงเพลง ไม่ตรง = ไม่เอา) ---------- */
@@ -412,8 +415,15 @@ const baseTitle = s => String(s || '').replace(/\s*[(\[].*?[)\]]/g, '').trim() |
 const unesc = s => { try { return JSON.parse('"' + s + '"'); } catch (e) { return s; } };
 const unhtml = s => String(s || '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
 
+// ช่องต้นฉบับ: ช่อง "ศิลปิน - Topic", ช่องของศิลปินเอง หรือช่องค่ายที่ยืนยันแล้วและระบุว่า Official
+function isOfficial(v, names) {
+  const ch = flatName(String(v.channel || '').replace(/\s*-\s*topic$|vevo$|\s*\b(?:official|music|channel)\b|ออฟฟิเชียล/gi, ''));
+  if (names.includes(ch)) return true;
+  return !!v.verified && /official/i.test(v.title) && names.some(n => flatName(v.title).includes(n));
+}
+
 function pickVideo(list, want) {
-  if (!want.t) return (list[0] || {}).id || '';
+  if (!want.t) return '';
   const song = flatName(baseTitle(want.t));
   const names = [want.a].concat(String(want.f || '').split(', ')).map(flatName).filter(Boolean);
   const vers = verOf(want.t).split(',');
@@ -424,7 +434,7 @@ function pickVideo(list, want) {
     if (verOf(v.title).split(',').some(w => w && !vers.includes(w))) return; // ไม่เอา cover/remix/live
     const artist = names.some(n => who.includes(n));
     const gap = want.len && v.len ? Math.abs(v.len - want.len) : null;
-    if (!artist && !(gap !== null && gap <= 4)) return;                // ศิลปินหรือความยาวต้องตรง
+    if (!isOfficial(v, names)) return;                                  // ต้นฉบับเท่านั้น
     if (gap !== null && gap > 90) return;
     const sc = (artist ? 6 : 0) + (gap === null ? 0 : gap <= 3 ? 4 : gap <= 15 ? 2 : 0) + (/official|topic/i.test(v.title + ' ' + v.channel) ? 1 : 0) + (10 - i) / 20;
     if (sc > top) { top = sc; best = v.id; }
@@ -450,7 +460,8 @@ async function ytPage(q) {
     const title = (c.match(/"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/) || [])[1];
     const channel = (c.match(/"ownerText":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/) || [])[1];
     const time = (c.match(/"lengthText":\{.*?"simpleText":"([\d:]+)"/) || [])[1] || '';
-    return { id, title: unesc(title || ''), channel: unesc(channel || ''), len: time.split(':').reduce((s, n) => s * 60 + (+n || 0), 0) };
+    const verified = /BADGE_STYLE_TYPE_VERIFIED/.test(c.split('"videoId":"').slice(0, 40).join(''));
+    return { id, verified, title: unesc(title || ''), channel: unesc(channel || ''), len: time.split(':').reduce((s, n) => s * 60 + (+n || 0), 0) };
   }).filter(x => x.id);
 }
 
