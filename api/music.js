@@ -23,12 +23,15 @@ async function cached(key, ttl, fn) {
   try { return await p; } catch (e) { MEM.delete(key); throw e; }
 }
 
+// ทุกคำขอมีเวลาจำกัด แหล่งที่ช้าจะถูกข้าม ไม่ต้องรอ
+const fx = (u, o, ms) => fetch(u, Object.assign({ signal: AbortSignal.timeout(ms || 4000) }, o));
+
 /* ---------- Spotify (ไม่บังคับ) ---------- */
 async function spToken() {
   const id = process.env.SPOTIFY_CLIENT_ID, sec = process.env.SPOTIFY_CLIENT_SECRET;
   if (!id || !sec) return '';
   if (TK.t && Date.now() < TK.e) return TK.t;
-  const r = await fetch('https://accounts.spotify.com/api/token', {
+  const r = await fx('https://accounts.spotify.com/api/token', {
     method: 'POST',
     headers: {
       Authorization: 'Basic ' + Buffer.from(id + ':' + sec).toString('base64'),
@@ -45,7 +48,7 @@ async function spToken() {
 async function searchSpotify(q, n, off) {
   const tk = await spToken();
   if (!tk) return null;
-  const r = await fetch('https://api.spotify.com/v1/search?type=track&limit=' + (n || 10) + '&offset=' + (off || 0) + '&q=' + encodeURIComponent(q), {
+  const r = await fx('https://api.spotify.com/v1/search?type=track&limit=' + (n || 10) + '&offset=' + (off || 0) + '&q=' + encodeURIComponent(q), {
     headers: { Authorization: 'Bearer ' + tk }
   });
   if (!r.ok) throw new Error('spotify search ' + r.status);
@@ -66,15 +69,10 @@ async function searchSpotify(q, n, off) {
 }
 
 async function spFind(q) {
-  const tk = await spToken();
-  if (!tk) return '';
-  const r = await fetch('https://api.spotify.com/v1/search?type=track&limit=1&q=' + encodeURIComponent(q), {
-    headers: { Authorization: 'Bearer ' + tk }
-  });
-  if (!r.ok) return '';
-  const j = await r.json();
-  const x = j.tracks && j.tracks.items && j.tracks.items[0];
-  return x && x.id ? x.id : '';
+  const list = await searchSpotify(q, 5, 0);
+  const want = flatName(q);
+  const hit = (list || []).find(x => want.includes(flatName(baseTitle(x.t))) && want.includes(flatName(x.a)) && verOf(x.t) === verOf(q));
+  return hit ? (hit.links.spotify.match(/track\/([A-Za-z0-9]{22})/) || [])[1] || '' : '';
 }
 
 /* ---------- คนที่ฟีท: ย้าย "(feat. ...)" จากชื่อเพลงไปไว้ช่องศิลปินฟีท ---------- */
@@ -111,7 +109,7 @@ function mapItunes(rs) {
 }
 
 async function searchItunes(q, cc, n, attr) {
-  const r = await fetch('https://itunes.apple.com/search?media=music&entity=song' + (attr ? '&attribute=' + attr : '') + '&limit=' + (n || 20) + '&country=' + (cc || 'TH') + '&term=' + encodeURIComponent(q));
+  const r = await fx('https://itunes.apple.com/search?media=music&entity=song' + (attr ? '&attribute=' + attr : '') + '&limit=' + (n || 20) + '&country=' + (cc || 'TH') + '&term=' + encodeURIComponent(q));
   if (!r.ok) throw new Error('itunes ' + r.status);
   const j = await r.json();
   return mapItunes(j.results).map(({ _id, ...x }) => x);
@@ -119,7 +117,7 @@ async function searchItunes(q, cc, n, attr) {
 
 /* ---------- Deezer (ไม่ต้องใช้คีย์ มีไฟล์ตัวอย่างเสียงให้ในตัว) ---------- */
 async function searchDeezer(q) {
-  const r = await fetch('https://api.deezer.com/search?limit=20&q=' + encodeURIComponent(q));
+  const r = await fx('https://api.deezer.com/search?limit=20&q=' + encodeURIComponent(q));
   if (!r.ok) throw new Error('deezer ' + r.status);
   const j = await r.json();
   return (j.data || []).map(x => ({
@@ -134,7 +132,9 @@ async function searchDeezer(q) {
 }
 
 const norm = s => String(s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^\p{L}\p{M}\p{N}]/gu, '');
-const keyOf = x => norm(x.t) + '|' + norm(x.a);
+const VER = /remix|live|acoustic|instrumental|karaoke|cover|sped ?up|slowed|nightcore|reaction|teaser|คาราโอเกะ|คัฟเวอร์|อะคูสติก|แสดงสด/gi;
+const verOf = s => [...new Set((String(s || '').match(VER) || []).map(v => v.toLowerCase().replace(' ', '')))].sort().join();
+const keyOf = x => norm(x.t) + '|' + norm(x.a) + '|' + verOf(x.t);
 
 /* รวมผลจากหลายแหล่งเป็นรายการเดียว: เพลงซ้ำจะรวมลิงก์/ไฟล์เสียงเข้าด้วยกัน */
 function mergeLists(lists, cap) {
@@ -184,11 +184,11 @@ async function searchAll(raw, cc) {
     if (bad) throw bad.reason;
     return [];
   }
-  const base = rank(mergeLists(ok, 60), q);
+  const base = rank(mergeLists(ok, 60), q).filter(x => x.pv);
   const own = byArtist(base, q);
   if (!own.length) return base.slice(0, 30); // ไม่ใช่ชื่อศิลปิน = ค้นแบบเดิม
   const all = await cached('ar:' + cc + ':' + flatName(q), 1800e3, () => catalog(q, cc));
-  const list = mergeLists([own, byArtist(all, q)], 500);
+  const list = mergeLists([own, byArtist(all, q).filter(x => x.pv)], 500);
   const seen = new Set(list.map(keyOf));
   return list.concat(base.filter(x => !seen.has(keyOf(x))).slice(0, 30));
 }
@@ -201,7 +201,7 @@ function byArtist(items, q) {
 }
 
 async function deezerArtist(q) {
-  const get = async u => { const r = await fetch('https://api.deezer.com' + u); return r.ok ? (await r.json()).data || [] : []; };
+  const get = async u => { const r = await fx('https://api.deezer.com' + u); return r.ok ? (await r.json()).data || [] : []; };
   const found = await get('/search/artist?limit=10&q=' + encodeURIComponent(q));
   const ids = found.filter(a => flatName(a.name) === flatName(q)).slice(0, 2).map(a => a.id);
   const pages = await Promise.all(ids.flatMap(id => [0, 100, 200].map(i => get('/artist/' + id + '/top?limit=100&index=' + i).catch(() => []))));
@@ -221,7 +221,7 @@ async function deezerArtist(q) {
 
 async function spotifyArtist(q) {
   const s = 'artist:"' + q.replace(/"/g, '') + '"';
-  const pages = await Promise.all([0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map(o => searchSpotify(s, 10, o).catch(() => [])));
+  const pages = await Promise.all([0, 10, 20, 30, 40].map(o => searchSpotify(s, 10, o).catch(() => [])));
   return pages.flatMap(p => p || []);
 }
 
@@ -244,7 +244,7 @@ function chart(cc) {
   return cached('ch:' + cc, 3600e3, async () => {
     for (const n of [100, 50, 25]) {
       try {
-        const r = await fetch('https://rss.applemarketingtools.com/api/v2/' + cc + '/music/most-played/' + n + '/songs.json');
+        const r = await fx('https://rss.applemarketingtools.com/api/v2/' + cc + '/music/most-played/' + n + '/songs.json');
         if (!r.ok) continue;
         const j = await r.json();
         const res = (j.feed && j.feed.results) || [];
@@ -282,7 +282,7 @@ async function enrich(items, cc) {
     const miss = need.filter(x => !got[x.id]).map(x => x.id);
     if (!miss.length) break;
     try {
-      const r = await fetch('https://itunes.apple.com/lookup?country=' + c + '&id=' + miss.slice(0, 150).join(','));
+      const r = await fx('https://itunes.apple.com/lookup?country=' + c + '&id=' + miss.slice(0, 150).join(','));
       if (!r.ok) continue;
       const j = await r.json();
       (j.results || []).forEach(x => { if (x.trackId) got[String(x.trackId)] = x; });
@@ -314,10 +314,10 @@ function topGlobal() {
         if (h) { h.sc += sc; h.n++; } else m.set(k, { x, sc, n: 1 });
       });
     });
-    const arr = [...m.values()].sort((a, b) => b.sc - a.sc).slice(0, 50).map(h => h.x);
+    const arr = [...m.values()].sort((a, b) => b.sc - a.sc).slice(0, 70).map(h => h.x);
     if (!arr.length) return [];
     await enrich(arr, 'us');
-    return arr.map((x, i) => Object.assign(pub(x), { rk: i + 1 }));
+    return arr.filter(x => x.pv).slice(0, 50).map((x, i) => Object.assign(pub(x), { rk: i + 1 }));
   });
 }
 
@@ -349,7 +349,7 @@ function take(pool, wf, seed, tag, start, q) {
 
 function tasteSongs(ar, cc) {
   return cached('ts:' + cc + ':' + norm(ar), 6 * 3600e3, async () => {
-    const r = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=25&country=' + cc + '&term=' + encodeURIComponent(ar));
+    const r = await fx('https://itunes.apple.com/search?media=music&entity=song&limit=25&country=' + cc + '&term=' + encodeURIComponent(ar));
     if (!r.ok) return [];
     const j = await r.json();
     const n = norm(ar);
@@ -404,28 +404,65 @@ async function forYou(o) {
   const mixed = wshuffle(uniq, () => 1, rand);
 
   await enrich(mixed, cc);
-  return mixed.map(x => { const p = pub(x); delete p._id; delete p._t; return p; });
+  return mixed.filter(x => x.pv).map(x => { const p = pub(x); delete p._id; delete p._t; return p; });
 }
 
-/* ---------- หา YouTube id ---------- */
-async function ytFind(q) {
-  q = q + ' official audio';
-  const key = process.env.YOUTUBE_API_KEY;
-  if (key) {
-    const r = await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=1&q=' + encodeURIComponent(q) + '&key=' + key);
-    if (r.ok) {
-      const j = await r.json();
-      const id = j.items && j.items[0] && j.items[0].id && j.items[0].id.videoId;
+/* ---------- หา YouTube id (ต้องตรงเพลง ไม่ตรง = ไม่เอา) ---------- */
+const baseTitle = s => String(s || '').replace(/\s*[(\[].*?[)\]]/g, '').trim() || String(s || '');
+const unesc = s => { try { return JSON.parse('"' + s + '"'); } catch (e) { return s; } };
+const unhtml = s => String(s || '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+
+function pickVideo(list, want) {
+  if (!want.t) return (list[0] || {}).id || '';
+  const song = flatName(baseTitle(want.t));
+  const names = [want.a].concat(String(want.f || '').split(', ')).map(flatName).filter(Boolean);
+  const vers = verOf(want.t).split(',');
+  let best = '', top = -1;
+  list.forEach((v, i) => {
+    const title = flatName(v.title), who = title + flatName(v.channel);
+    if (!song || !title.includes(song)) return;                        // ชื่อเพลงต้องตรง
+    if (verOf(v.title).split(',').some(w => w && !vers.includes(w))) return; // ไม่เอา cover/remix/live
+    const artist = names.some(n => who.includes(n));
+    const gap = want.len && v.len ? Math.abs(v.len - want.len) : null;
+    if (!artist && !(gap !== null && gap <= 4)) return;                // ศิลปินหรือความยาวต้องตรง
+    if (gap !== null && gap > 90) return;
+    const sc = (artist ? 6 : 0) + (gap === null ? 0 : gap <= 3 ? 4 : gap <= 15 ? 2 : 0) + (/official|topic/i.test(v.title + ' ' + v.channel) ? 1 : 0) + (10 - i) / 20;
+    if (sc > top) { top = sc; best = v.id; }
+  });
+  return best;
+}
+
+async function ytApi(q, key) {
+  const r = await fx('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=10&q=' + encodeURIComponent(q) + '&key=' + key);
+  if (!r.ok) return [];
+  const j = await r.json();
+  return (j.items || []).map(x => ({ id: x.id && x.id.videoId, title: unhtml(x.snippet && x.snippet.title), channel: unhtml(x.snippet && x.snippet.channelTitle), len: 0 })).filter(x => x.id);
+}
+
+async function ytPage(q) {
+  const r = await fx('https://www.youtube.com/results?hl=en&sp=EgIQAQ%253D%253D&search_query=' + encodeURIComponent(q), {
+    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', 'Accept-Language': 'en-US,en;q=0.9' }
+  }, 6000);
+  if (!r.ok) return [];
+  const h = await r.text();
+  return h.split('"videoRenderer":{').slice(1, 13).map(c => {
+    const id = (c.match(/^"videoId":"([A-Za-z0-9_-]{11})"/) || [])[1];
+    const title = (c.match(/"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/) || [])[1];
+    const channel = (c.match(/"ownerText":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/) || [])[1];
+    const time = (c.match(/"lengthText":\{.*?"simpleText":"([\d:]+)"/) || [])[1] || '';
+    return { id, title: unesc(title || ''), channel: unesc(channel || ''), len: time.split(':').reduce((s, n) => s * 60 + (+n || 0), 0) };
+  }).filter(x => x.id);
+}
+
+function ytFind(q, want) {
+  return cached('yt:' + [q, want.t, want.a, want.len].join('|'), 6 * 3600e3, async () => {
+    const key = process.env.YOUTUBE_API_KEY;
+    if (key) {
+      const id = pickVideo(await ytApi(q, key).catch(() => []), want);
       if (id) return id;
     }
-  }
-  const r = await fetch('https://www.youtube.com/results?hl=en&sp=EgIQAQ%253D%253D&search_query=' + encodeURIComponent(q), {
-    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', 'Accept-Language': 'en-US,en;q=0.9' }
+    return pickVideo(await ytPage(q), want);
   });
-  if (!r.ok) return '';
-  const h = await r.text();
-  const m = h.match(/"videoRenderer":\{"videoId":"([A-Za-z0-9_-]{11})"/);
-  return m ? m[1] : '';
 }
 
 const ccOf = (req) => {
@@ -451,7 +488,8 @@ module.exports = async (req, res) => {
       return res.status(200).json({ items, cc });
     }
     if (sp) { let id = ''; try { id = await spFind(sp); } catch (e) { id = ''; } cache(id ? 300 : 0); return res.status(200).json({ id }); }
-    if (y) { const id = await ytFind(y); cache(id ? 300 : 0); return res.status(200).json({ id }); }
+    if (y) { const text = k => String(Q[k] || '').trim().slice(0, 120);
+      const id = await ytFind(y, { t: text('t'), a: text('a'), f: text('f'), len: parseInt(Q.len, 10) || 0 }); cache(id ? 86400 : 0); return res.status(200).json({ id }); }
     if (!q) { cache(0); return res.status(400).json({ error: 'missing q' }); }
     cache(300);
     return res.status(200).json({ items: await searchAll(q, ccOf(req)) });
