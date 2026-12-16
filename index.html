@@ -866,6 +866,9 @@ function dqBox(){return `<input id="dq" type="search" placeholder="🔍 ค้�
 function onFC(){const w=$('#fcwrap');if(w&&typeof S!=='undefined'&&S.oid)w.textContent=fcLine(S.oid);if(FANR&&FANST==='ok')renderFan();if($('#em').classList.contains('open')){if(MODE==='dir')dirRender();else if(MODE==='fol')folRender()}}
 function folBtn(id){if(!id||id===ME)return'';const on=!!FOL[id];return `<button class="btn ${on?'ghost':''} fol" data-fol="${esc(id)}">${on?'✓ กำลังติดตาม':'＋ ติดตาม'}</button>`}
 var DJC={};
+/* แคชรายการที่ติดตามไว้ในเครื่อง (แยกตามบัญชี): เปิดหน้าแล้วเห็นสถานะติดตามทันที ข้อมูลสดมาทีหลังจะอัปเดตทับ */
+function folSave(){try{if(ME)localStorage.setItem('fol_cache',JSON.stringify({u:ME,f:Object.keys(FOL).filter(k=>FOL[k])}))}catch(e){}}
+function folHydrate(){try{if(!ME||Object.keys(FOL).length)return false;const c=JSON.parse(localStorage.getItem('fol_cache')||'null');if(c&&c.u===ME&&Array.isArray(c.f)&&c.f.length){const o={};c.f.forEach(k=>{if(typeof k==='string')o[k]=true});FOL=o;return true}}catch(e){}return false}
 /* แคชรายชื่อศิลปิน/ยอดผู้ติดตามไว้ในเครื่อง: เปิดเมนูแล้วขึ้นทันที ข้อมูลสดมาทีหลังจะอัปเดตทับ */
 function mpSaveMemb(o){try{const c={};let n=0;for(const k in o){const v=o[k];if(!v||++n>400)continue;c[k]={name:v.name,bio:v.bio,cats:v.cats,u:v.u,main:v.main,av:(typeof v.av==='string'&&v.av.length<20000)?v.av:'',st:[]}}const j=JSON.stringify(c);if(j.length<1500000)localStorage.setItem('memb_cache',j)}catch(e){}}
 try{const mc=JSON.parse(localStorage.getItem('memb_cache')||'null');if(mc&&typeof mc==='object'&&!Array.isArray(mc))MEMB=mc}catch(e){}
@@ -889,7 +892,8 @@ if($('#em').classList.contains('open')){if(MODE==='dir')dirRender();else if(MODE
 async function toggleFollow(id){if(!id||id===ME)return;
 if(!ME||!FBU||FBU.uid!==ME){try{if(MROUTE)sessionStorage.setItem('fan_ret',location.pathname)}catch(e){}toast('เข้าสู่ระบบแบบคนทั่วไปก่อนจึงจะติดตามได้');setTimeout(()=>{location.href='/#homezx'},700);return}
 if(!DB)return toast('ยังไม่ได้เชื่อมฐานข้อมูล');
-try{if(FOL[id]){await DB.doc('follows/'+ME+'_'+id).delete();delete FOL[id];toast('เลิกติดตามแล้ว')}else{await DB.doc('follows/'+ME+'_'+id).set({f:ME,a:id,at:Date.now()});FOL[id]=true;toast('ติดตามแล้ว ✓')}onFol()}catch(e){console.error(e);toast('ทำรายการไม่ได้ ['+((e&&e.code)||'error')+']')}}
+const was=!!FOL[id];if(was)delete FOL[id];else FOL[id]=true;folSave();onFol();
+try{if(was){await DB.doc('follows/'+ME+'_'+id).delete();toast('เลิกติดตามแล้ว')}else{await DB.doc('follows/'+ME+'_'+id).set({f:ME,a:id,at:Date.now()});toast('ติดตามแล้ว ✓')}}catch(e){console.error(e);if(was)FOL[id]=true;else delete FOL[id];folSave();onFol();toast('ทำรายการไม่ได้ ['+((e&&e.code)||'error')+']')}}
 /* บัญชีคนทั่วไป: ล็อกอินแยกจากศิลปิน (เก็บที่ fans/{uid}) ไม่ต้องสร้างโปรไฟล์ */
 function roleSw(){return `<div class="rsw" role="tablist"><button role="tab" class="${AROLE==='fan'?'':'on'}" data-role="artist">🎨 ศิลปิน</button><button role="tab" class="${AROLE==='fan'?'on':''}" data-role="fan">💜 คนทั่วไป</button></div>`}
 var FANM='login';
@@ -904,7 +908,7 @@ let miss=false;try{const r=DB.doc('fans/'+FBU.uid),s=await r.get();if(!s.exists)
 if(miss){FANM='signup';await authBounce('ยังไม่มีบัญชีคนทั่วไปของอีเมลนี้ กรุณาสมัครสมาชิกก่อน','fan');return true}
 let go='/#homezx';try{const r=sessionStorage.getItem('fan_ret');sessionStorage.removeItem('fan_ret');if(r&&/^\/[a-z0-9_]{3,20}$/.test(r))go=r}catch(e){}
 if(go==='/#homezx'&&FANR)return false;location.replace(go);return true}
-async function fanGo(){FANST='load';
+async function fanGo(){FANST='load';folHydrate();
 /* เปิดหน้าทันทีจากข้อมูลที่จำไว้ แล้วตรวจกับเซิร์ฟเวอร์ข้างหลัง */
 let fc=null;try{fc=JSON.parse(localStorage.getItem('fan_cache')||'null')}catch(e){}
 const hit=!!(fc&&fc.uid&&FBU&&ME&&FBU.uid===ME&&fc.uid===FBU.uid);
@@ -1126,13 +1130,13 @@ toast('บันทึกแล้ว · กำลังเข้าหน้า
 function memReq(){if(!DB)return toast('ยังไม่ได้เชื่อมฐานข้อมูล: ต้องใส่ค่า firebase ใน APP_CONFIG ก่อน');if(!ME)return toast('โปรดเข้าสู่ระบบก่อน');if(VER[ME]||(REQ[ME]||{}).status==='pending')return toast('ยืนยันแล้วหรือมีคำขอค้างอยู่ ส่งซ้ำไม่ได้');const name=$('#mn').value.trim(),link=$('#ml').value.trim();if(!name||!link)return toast('กรอกชื่อและลิงก์ผลงาน');const d={name,link,reason:$('#mr').value.trim(),status:'pending',at:Date.now()};DB.doc('requests/'+ME).set(d).then(()=>{REQ[ME]=d;notifyMail('approve','✅ คำขอยืนยันตัวตนใหม่ · '+name,[['ประเภท','คำขอยืนยันตัวตน (ติ๊กถูก)'],['ชื่อ',name],['อีเมลผู้ขอ',(GU&&GU.email)||''],['ลิงก์ผลงาน',link],['เหตุผล',d.reason],['เวลา',new Date().toLocaleString('th-TH')]]);toast('ส่งคำขอแล้ว');openMember()},e=>{console.error(e);toast(DENY+' ['+((e&&e.code)||'error')+']')})}
 async function admAct(id,a){if(!DB)return toast('ยังไม่ได้เชื่อมฐานข้อมูล: ต้องใส่ค่า firebase ใน APP_CONFIG ก่อน');if(!can('approve'))return toast('ไม่มีสิทธิ์ตำแหน่ง “อนุมัติ”');try{const r=REQ[id]||{};if(a==='approve'){await DB.doc('verified/'+id).set({name:r.name||'',at:Date.now()});await DB.doc('requests/'+id).update({status:'approved'})}else if(a==='reject')await DB.doc('requests/'+id).update({status:'rejected'});else{await DB.doc('verified/'+id).delete();if(REQ[id])await DB.doc('requests/'+id).update({status:'rejected'})}toast('ดำเนินการแล้ว')}catch(e){toast('ทำรายการไม่ได้: ไม่มีสิทธิ์แอดมิน')}}
 var MSUBS=0,VSUB=0,MLP=null;function memIdle(){return Promise.race([Promise.resolve(MLP).catch(()=>{}),new Promise(r=>setTimeout(r,5000))]).then(()=>new Promise(r=>window.requestIdleCallback?requestIdleCallback(()=>r(),{timeout:2000}):setTimeout(r,300)))}
-async function initMem(u){try{ME=u&&u.id?await u.id():null}catch(e){ME=null}syncFab();if(EDITOR&&ME&&!S.oid){S.oid=ME;save()}if(!DB)return;
+async function initMem(u){try{ME=u&&u.id?await u.id():null}catch(e){ME=null}syncFab();if(folHydrate())try{onFol()}catch(e){}if(EDITOR&&ME&&!S.oid){S.oid=ME;save()}if(!DB)return;
 const col=(p,fn)=>DB.collection(p).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());fn(o)},()=>{});
 if(!LAND&&!VSUB){VSUB=1;col('verified',o=>{const w=isVer(),ch=JSON.stringify(VER)!==JSON.stringify(o);VER=o;try{localStorage.setItem('ver_cache',JSON.stringify(o))}catch(e){}renderDir();liveAdm();if(w!==isVer()||(MROUTE&&ch))render(true)})}/* ติ๊กถูกโหลดก่อนเสมอ */
 if(MROUTE&&!MSUBS){MSUBS=1;memIdle().then(()=>initMem(u));return}/* หน้าสมาชิก: โชว์โปรไฟล์ก่อน แล้วค่อยเปิดตัวฟังข้อมูลอื่น */
 
 if(ME&&FBU&&FBU.uid===ME){DB.doc('members/'+ME).onSnapshot(s=>{MYM=s.exists?s.data():null},()=>{});DB.doc('delreqs/'+ME).onSnapshot(s=>{MYDR=s.exists?s.data():null;if(MODE==='adel'&&$('#em').classList.contains('open'))openArtDel()},()=>{})}
-if(ME&&FBU&&FBU.uid===ME){DB.doc('fans/'+ME).onSnapshot(s=>{MYF=s.exists?s.data():null},()=>{});DB.collection('follows').where('f','==',ME).onSnapshot(s=>{const o={};s.docs.forEach(d=>{const x=d.data();if(x&&x.a)o[x.a]=true});FOL=o;onFol()},()=>{})}
+if(ME&&FBU&&FBU.uid===ME){DB.doc('fans/'+ME).onSnapshot(s=>{MYF=s.exists?s.data():null},()=>{});DB.collection('follows').where('f','==',ME).onSnapshot(s=>{const o={};s.docs.forEach(d=>{const x=d.data();if(x&&x.a)o[x.a]=true});FOL=o;folSave();onFol()},()=>{})}
 
 if(MROUTE||FANR)ensureFC();if(MROUTE||FANR)setTimeout(()=>{try{ensureDir()}catch(e){}},1200);COLF=col;if(AUTHED)subAdmin();else if(ME)DB.doc('requests/'+ME).onSnapshot(s=>{if(AUTHED)return;REQ=s.exists?{[ME]:s.data()}:{}},()=>{})}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const i=t.id,d=t.dataset;
