@@ -1,13 +1,29 @@
 // Vercel Serverless Function: /api/music
-//   GET /api/music?q=ชื่อเพลง      -> ค้นหาเพลง (Spotify ถ้าตั้งค่าคีย์ไว้ ไม่งั้นใช้ iTunes)
-//   GET /api/music?top=1           -> เพลงมาแรงในไทย (Apple Music)
-//   GET /api/music?sp=ชื่อเพลง ศิลปิน -> หา Spotify track id สำหรับเล่นด้วยตัวเล่น Spotify
-//   GET /api/music?yt=ชื่อเพลง ศิลปิน -> หา YouTube video id สำหรับเล่นเสียง
+//   GET /api/music?q=ชื่อเพลง            -> ค้นหาเพลงรวมหลายแหล่ง (Spotify ถ้าตั้งคีย์, iTunes, Deezer) รวมผลซ้ำเป็นเพลงเดียว
+//   GET /api/music?top=1                 -> มาแรง 50 อันดับทั่วโลก (รวมชาร์ตหลายประเทศ) มีเลขอันดับ rk
+//   GET /api/music?fy=1&seed=..&page=0   -> "สำหรับคุณ" ครั้งละ n เพลง (ค่าเริ่มต้น 25) สุ่มถ่วงน้ำหนักจาก
+//        - ประเทศของผู้ใช้ (อ่านจาก header x-vercel-ip-country) ~50%
+//        - เพลงทั่วโลก ~30%
+//        - ศิลปินที่ผู้ใช้เคยใช้/เคยฟัง (พารามิเตอร์ ar=ศิลปิน1|ศิลปิน2) ~20%
+//        เปลี่ยน seed = ได้ชุดใหม่, เพิ่ม page = ชุดถัดไป (ไม่จำกัด)
+//   GET /api/music?sp=ชื่อเพลง ศิลปิน    -> หา Spotify track id
+//   GET /api/music?yt=ชื่อเพลง ศิลปิน    -> หา YouTube video id สำหรับเล่นเสียง
 // Environment Variables (ไม่บังคับทั้งหมด):
 //   SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET  -> ค้นหาจาก Spotify
 //   YOUTUBE_API_KEY                           -> หาเสียงด้วย YouTube Data API (ถ้าไม่ตั้ง จะค้นจากหน้าเว็บ YouTube แทน)
 let TK = { t: '', e: 0 };
 
+/* ---------- แคชในหน่วยความจำ (ลดการเรียกซ้ำ) ---------- */
+const MEM = new Map();
+async function cached(key, ttl, fn) {
+  const h = MEM.get(key);
+  if (h && Date.now() < h.e) return h.v;
+  const p = Promise.resolve().then(fn);
+  MEM.set(key, { e: Date.now() + ttl, v: p });
+  try { return await p; } catch (e) { MEM.delete(key); throw e; }
+}
+
+/* ---------- Spotify (ไม่บังคับ) ---------- */
 async function spToken() {
   const id = process.env.SPOTIFY_CLIENT_ID, sec = process.env.SPOTIFY_CLIENT_SECRET;
   if (!id || !sec) return '';
@@ -43,47 +59,10 @@ async function searchSpotify(q, n, off) {
       f: ar.slice(1).join(', '),
       img: (im[1] || im[0] || {}).url || '',
       len: Math.round((x.duration_ms || 0) / 1000),
-      pv: '',
+      pv: x.preview_url || '',
       links: { spotify: (x.external_urls || {}).spotify || '' }
     };
   }).filter(x => x.links.spotify);
-}
-
-function mapItunes(rs) {
-  return (rs || []).map(x => {
-    const ar = String(x.artistName || '').split(/\s*(?:,|&|feat\.?|ft\.?)\s+/i).filter(Boolean);
-    return {
-      t: x.trackName,
-      a: ar[0] || '',
-      f: ar.slice(1).join(', '),
-      img: String(x.artworkUrl100 || '').replace('100x100', '300x300'),
-      len: Math.round((x.trackTimeMillis || 0) / 1000),
-      pv: x.previewUrl || '',
-      links: { apple: x.trackViewUrl || '' },
-      _id: String(x.trackId || '')
-    };
-  }).filter(x => x.t && x.links.apple);
-}
-
-async function searchItunes(q) {
-  const r = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=20&country=TH&term=' + encodeURIComponent(q));
-  if (!r.ok) throw new Error('itunes ' + r.status);
-  const j = await r.json();
-  return mapItunes(j.results).map(({ _id, ...x }) => x);
-}
-
-const norm = s => String(s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^\p{L}\p{N}]/gu, '');
-
-// หาไฟล์ตัวอย่างเสียง 30 วิ จาก iTunes ให้เพลงที่มาจาก Spotify
-async function pvFor(t, a) {
-  try {
-    const r = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=3&country=TH&term=' + encodeURIComponent(t + ' ' + a));
-    if (!r.ok) return '';
-    const j = await r.json();
-    const n = norm(t);
-    const hit = (j.results || []).find(x => x.previewUrl && (norm(x.trackName) === n || norm(x.trackName).includes(n) || n.includes(norm(x.trackName))));
-    return hit ? hit.previewUrl : '';
-  } catch (e) { return ''; }
 }
 
 async function spFind(q) {
@@ -98,52 +77,267 @@ async function spFind(q) {
   return x && x.id ? x.id : '';
 }
 
-const GQ = ['top hits 2026', 'year:2026', 'pop', 'hip hop', 'k-pop', 'latin', 'dance electronic', 'rock', 'r&b', 'indie', 'เพลงไทยฮิต', 'j-pop', 'afrobeats', 'country'];
+/* ---------- iTunes / Apple ---------- */
+function splitAr(name) {
+  const ar = String(name || '').split(/\s*(?:,|&|feat\.?|ft\.?)\s+/i).filter(Boolean);
+  return { a: ar[0] || '', f: ar.slice(1).join(', ') };
+}
 
-function mix(lists, cap) {
-  const out = [], seen = {};
-  for (let i = 0; out.length < cap; i++) {
-    let any = false;
-    for (const l of lists) {
-      if (i < l.length) {
-        any = true;
-        const k = l[i].links.spotify;
-        if (!seen[k]) { seen[k] = 1; out.push(l[i]); }
-      }
+function mapItunes(rs) {
+  return (rs || []).map(x => {
+    const p = splitAr(x.artistName);
+    return {
+      t: x.trackName,
+      a: p.a,
+      f: p.f,
+      img: String(x.artworkUrl100 || '').replace('100x100', '300x300'),
+      len: Math.round((x.trackTimeMillis || 0) / 1000),
+      pv: x.previewUrl || '',
+      links: { apple: x.trackViewUrl || '' },
+      _id: String(x.trackId || '')
+    };
+  }).filter(x => x.t && x.links.apple);
+}
+
+async function searchItunes(q, cc, n) {
+  const r = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=' + (n || 20) + '&country=' + (cc || 'TH') + '&term=' + encodeURIComponent(q));
+  if (!r.ok) throw new Error('itunes ' + r.status);
+  const j = await r.json();
+  return mapItunes(j.results).map(({ _id, ...x }) => x);
+}
+
+/* ---------- Deezer (ไม่ต้องใช้คีย์ มีไฟล์ตัวอย่างเสียงให้ในตัว) ---------- */
+async function searchDeezer(q) {
+  const r = await fetch('https://api.deezer.com/search?limit=20&q=' + encodeURIComponent(q));
+  if (!r.ok) throw new Error('deezer ' + r.status);
+  const j = await r.json();
+  return (j.data || []).map(x => ({
+    t: x.title,
+    a: (x.artist && x.artist.name) || '',
+    f: '',
+    img: (x.album && (x.album.cover_medium || x.album.cover_big)) || '',
+    len: x.duration | 0,
+    pv: x.preview || '',
+    links: { deezer: x.link || '' }
+  })).filter(x => x.t && /^https:\/\//.test(x.links.deezer));
+}
+
+const norm = s => String(s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^\p{L}\p{N}]/gu, '');
+const keyOf = x => norm(x.t) + '|' + norm(x.a);
+
+/* รวมผลจากหลายแหล่งเป็นรายการเดียว: เพลงซ้ำจะรวมลิงก์/ไฟล์เสียงเข้าด้วยกัน */
+function mergeLists(lists, cap) {
+  const out = [], idx = {};
+  const add = x => {
+    const k = keyOf(x);
+    if (!k || k === '|') return;
+    const h = idx[k];
+    if (h) {
+      h.links = Object.assign({}, x.links, h.links);
+      if (!h.pv && x.pv) h.pv = x.pv;
+      if (!h.img && x.img) h.img = x.img;
+      if (!h.len && x.len) h.len = x.len;
+      return;
     }
+    idx[k] = x;
+    out.push(x);
+  };
+  for (let i = 0; out.length < cap * 3; i++) {
+    let any = false;
+    for (const l of lists) if (l && i < l.length) { any = true; add(l[i]); }
     if (!any) break;
   }
   return out.slice(0, cap);
 }
 
-async function spGlobal() {
-  const tk = await spToken();
-  if (!tk) return null;
-  const lists = await Promise.all(GQ.map(q => searchSpotify(q, 10, 0).catch(() => [])));
-  return mix(lists.map(l => l || []), 80);
+async function searchAll(q, cc) {
+  const rs = await Promise.allSettled([
+    Promise.all([searchSpotify(q, 10, 0), searchSpotify(q, 10, 10).catch(() => [])]).then(p => (p[0] ? p[0].concat(p[1] || []) : null)),
+    searchItunes(q, cc),
+    searchDeezer(q)
+  ]);
+  const ok = rs.filter(r => r.status === 'fulfilled' && r.value && r.value.length).map(r => r.value);
+  if (!ok.length) {
+    const bad = rs.find(r => r.status === 'rejected');
+    if (bad) throw bad.reason;
+    return [];
+  }
+  return mergeLists(ok, 30);
 }
 
-async function top() {
-  try { const g = await spGlobal(); if (g && g.length) return g; } catch (e) { /* ใช้ชาร์ต Apple แทน */ }
-  try {
-    const r = await fetch('https://rss.applemarketingtools.com/api/v2/th/music/most-played/25/songs.json');
-    if (r.ok) {
-      const j = await r.json();
-      const ids = ((j.feed && j.feed.results) || []).map(x => String(x.id)).filter(Boolean);
-      if (ids.length) {
-        const l = await fetch('https://itunes.apple.com/lookup?country=TH&id=' + ids.join(','));
-        if (l.ok) {
-          const k = await l.json();
-          const m = mapItunes(k.results).sort((x, y) => ids.indexOf(x._id) - ids.indexOf(y._id)).map(({ _id, ...x }) => x);
-          if (m.length) return m;
-        }
-      }
+/* ---------- ชาร์ตเพลง (Apple Music most-played รายประเทศ) ---------- */
+const WGT = { us: 1.6, gb: 1.1, in: 1.2, br: 1.0, mx: 1.0, id: 0.9, jp: 1.0, kr: 0.8, de: 0.9, fr: 0.9, ph: 0.7, tr: 0.6, ca: 0.7, au: 0.7, th: 0.7, es: 0.7, it: 0.6, vn: 0.6, ng: 0.5, za: 0.5, sa: 0.5, eg: 0.5, ar: 0.6, co: 0.6, my: 0.5, sg: 0.4, pl: 0.5, nl: 0.5, se: 0.4, cl: 0.4, pe: 0.4, pk: 0.4, tw: 0.5, hk: 0.4, ae: 0.4 };
+const TOPCC = ['us', 'gb', 'in', 'br', 'mx', 'id', 'jp', 'kr', 'de', 'fr', 'ph', 'tr', 'ca', 'au', 'th', 'es', 'it'];
+const MIXCC = Object.keys(WGT);
+
+function chart(cc) {
+  return cached('ch:' + cc, 3600e3, async () => {
+    for (const n of [100, 50, 25]) {
+      try {
+        const r = await fetch('https://rss.applemarketingtools.com/api/v2/' + cc + '/music/most-played/' + n + '/songs.json');
+        if (!r.ok) continue;
+        const j = await r.json();
+        const res = (j.feed && j.feed.results) || [];
+        if (!res.length) continue;
+        return res.map(x => {
+          const p = splitAr(x.artistName);
+          return {
+            id: String(x.id),
+            t: x.name,
+            a: p.a,
+            f: p.f,
+            img: String(x.artworkUrl100 || '').replace('100x100', '300x300'),
+            len: 0,
+            pv: '',
+            links: { apple: x.url || '' }
+          };
+        }).filter(x => x.id && x.t && /^https:\/\//.test(x.links.apple));
+      } catch (e) { /* ลองจำนวนที่น้อยลง */ }
     }
-  } catch (e) { /* ใช้ค้นหาแทน */ }
-  try { const sp = await searchSpotify('เพลงไทยฮิต'); if (sp && sp.length) return sp; } catch (e) { /* ใช้ iTunes แทน */ }
-  return searchItunes('เพลงฮิต');
+    return [];
+  });
 }
 
+async function charts(list) {
+  const cs = await Promise.all(list.map(c => chart(c).then(l => [c, l]).catch(() => [c, []])));
+  return cs.filter(([, l]) => l.length);
+}
+
+/* เติมความยาวเพลง + ไฟล์ตัวอย่างเสียงจาก iTunes lookup (เฉพาะรายการที่ขาด) */
+async function enrich(items, cc) {
+  const need = items.filter(x => x.id && !x.pv);
+  if (!need.length) return items;
+  const got = {};
+  for (const c of [String(cc || 'us').toLowerCase(), 'us', 'th', 'gb']) {
+    const miss = need.filter(x => !got[x.id]).map(x => x.id);
+    if (!miss.length) break;
+    try {
+      const r = await fetch('https://itunes.apple.com/lookup?country=' + c + '&id=' + miss.slice(0, 150).join(','));
+      if (!r.ok) continue;
+      const j = await r.json();
+      (j.results || []).forEach(x => { if (x.trackId) got[String(x.trackId)] = x; });
+    } catch (e) { /* ข้าม */ }
+  }
+  need.forEach(x => {
+    const g = got[x.id];
+    if (g) {
+      x.pv = g.previewUrl || '';
+      x.len = Math.round((g.trackTimeMillis || 0) / 1000);
+    }
+  });
+  return items;
+}
+
+const pub = ({ id, ...x }) => x;
+
+/* ---------- มาแรง: รวมชาร์ตหลายประเทศ เป็น 50 อันดับทั่วโลก ---------- */
+function topGlobal() {
+  return cached('top', 1800e3, async () => {
+    const cs = await charts(TOPCC);
+    const m = new Map();
+    cs.forEach(([c, l]) => {
+      const w = WGT[c] || 0.5;
+      l.forEach((x, i) => {
+        const k = x.id;
+        const sc = w * (l.length - i) / l.length;
+        const h = m.get(k);
+        if (h) { h.sc += sc; h.n++; } else m.set(k, { x, sc, n: 1 });
+      });
+    });
+    const arr = [...m.values()].sort((a, b) => b.sc - a.sc).slice(0, 50).map(h => h.x);
+    if (!arr.length) return [];
+    await enrich(arr, 'us');
+    return arr.map((x, i) => Object.assign(pub(x), { rk: i + 1 }));
+  });
+}
+
+/* ---------- สำหรับคุณ ---------- */
+function xmur3(s) {
+  let h = 1779033703 ^ s.length;
+  for (let i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+  return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^= h >>> 16) >>> 0; };
+}
+function rng(seed) {
+  let a = xmur3(String(seed))();
+  return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+// สุ่มแบบถ่วงน้ำหนัก (Efraimidis–Spirakis): น้ำหนักมาก = มีโอกาสมาก่อน แต่ยังสุ่มได้ทุกเพลง
+function wshuffle(arr, wf, rand) {
+  return arr.map((x, i) => ({ x, k: Math.pow(rand(), 1 / Math.max(1e-6, wf(x, i))) })).sort((a, b) => b.k - a.k).map(o => o.x);
+}
+// หยิบเพลงลำดับที่ start.. จำนวน q จากกลุ่ม ถ้าหมดกลุ่มให้สับใหม่แล้ววนต่อ (เลือกได้ไม่จำกัด)
+function take(pool, wf, seed, tag, start, q) {
+  if (!pool.length || q <= 0) return [];
+  const orders = {}, out = [];
+  for (let a = start; a < start + q; a++) {
+    const cyc = Math.floor(a / pool.length);
+    if (!orders[cyc]) orders[cyc] = wshuffle(pool, wf, rng(seed + ':' + tag + ':' + cyc));
+    out.push(orders[cyc][a % pool.length]);
+  }
+  return out;
+}
+
+function tasteSongs(ar, cc) {
+  return cached('ts:' + cc + ':' + norm(ar), 6 * 3600e3, async () => {
+    const r = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=25&country=' + cc + '&term=' + encodeURIComponent(ar));
+    if (!r.ok) return [];
+    const j = await r.json();
+    const n = norm(ar);
+    const rs = (j.results || []).filter(x => n && norm(x.artistName).includes(n));
+    return mapItunes(rs).map(x => Object.assign(x, { id: x._id, _t: 1 }));
+  });
+}
+
+async function forYou(o) {
+  const cc = o.cc, n = Math.max(5, Math.min(25, o.n || 25)), page = Math.max(0, Math.min(500, o.page | 0)), seed = o.seed || 'x';
+  const rand = rng(seed + ':mix:' + page);
+
+  const [loc, glob, taste] = await Promise.all([
+    chart(cc.toLowerCase()).catch(() => []),
+    charts(MIXCC.filter(c => c !== cc.toLowerCase())).catch(() => []),
+    Promise.all((o.ar || []).map(a => tasteSongs(a, cc).catch(() => []))).then(l => l.flat())
+  ]);
+
+  // กลุ่มเพลงทั่วโลก: เพลงที่ติดชาร์ตหลายประเทศและอันดับสูง จะมีน้ำหนักมากกว่า
+  const gm = new Map();
+  glob.forEach(([c, l]) => {
+    const w = WGT[c] || 0.5;
+    l.forEach((x, i) => {
+      const h = gm.get(x.id);
+      const sc = w * (l.length - i) / l.length;
+      if (h) h.w += sc; else gm.set(x.id, { x, w: sc });
+    });
+  });
+  const locIds = new Set(loc.map(x => x.id));
+  const G = [...gm.values()].filter(h => !locIds.has(h.x.id));
+  const gW = new Map(G.map(h => [h.x.id, h.w]));
+  const gPool = G.map(h => h.x);
+
+  const tSeen = {};
+  const tPool = taste.filter(x => { const k = keyOf(x); if (tSeen[k]) return false; tSeen[k] = 1; return true; });
+
+  // โควตาต่อหน้า: ประเทศผู้ใช้มากสุด รองลงมาคือทั่วโลก และเพลงตามรสนิยม
+  let nt = tPool.length ? Math.round(n * 0.2) : 0;
+  let nl = loc.length ? Math.round(n * 0.5) : 0;
+  let ng = n - nt - nl;
+  if (!gPool.length) { nl += ng; ng = 0; }
+  if (!loc.length && !gPool.length) { nt = n; }
+
+  const picked = []
+    .concat(take(loc, (x) => 1 / Math.pow(loc.indexOf(x) + 10, 0.5), seed, 'L', page * Math.max(1, nl), nl))
+    .concat(take(gPool, (x) => Math.max(0.05, gW.get(x.id) || 0.1), seed, 'G', page * Math.max(1, ng), ng))
+    .concat(take(tPool, () => 1, seed, 'T', page * Math.max(1, nt), nt));
+
+  // ตัดเพลงซ้ำ แล้วสลับลำดับให้ปนกัน
+  const seen = {}, uniq = [];
+  picked.forEach(x => { const k = keyOf(x); if (!seen[k]) { seen[k] = 1; uniq.push(Object.assign({}, x)); } });
+  const mixed = wshuffle(uniq, () => 1, rand);
+
+  await enrich(mixed, cc);
+  return mixed.map(x => { const p = pub(x); delete p._id; delete p._t; return p; });
+}
+
+/* ---------- หา YouTube id ---------- */
 async function ytFind(q) {
   q = q + ' official audio';
   const key = process.env.YOUTUBE_API_KEY;
@@ -164,24 +358,36 @@ async function ytFind(q) {
   return m ? m[1] : '';
 }
 
+const ccOf = (req) => {
+  const h = String((req.headers && (req.headers['x-vercel-ip-country'] || req.headers['cf-ipcountry'])) || '').trim().toUpperCase();
+  const q = String((req.query && req.query.cc) || '').trim().toUpperCase();
+  const ok = s => /^[A-Z]{2}$/.test(s) && s !== 'XX' && s !== 'T1';
+  return ok(h) ? h : ok(q) ? q : 'US';
+};
+
 module.exports = async (req, res) => {
-  res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
-  const q = String((req.query && req.query.q) || '').trim().slice(0, 100);
-  const sp = String((req.query && req.query.sp) || '').trim().slice(0, 120);
-  const y = String((req.query && req.query.yt) || '').trim().slice(0, 120);
+  const Q = req.query || {};
+  const q = String(Q.q || '').trim().slice(0, 100);
+  const sp = String(Q.sp || '').trim().slice(0, 120);
+  const y = String(Q.yt || '').trim().slice(0, 120);
+  const cache = (s) => res.setHeader('Cache-Control', s ? 's-maxage=' + s + ', stale-while-revalidate=' + s * 2 : 'no-store');
   try {
-    if (req.query && req.query.top) return res.status(200).json({ items: await top() });
-    if (sp) { let id = ''; try { id = await spFind(sp); } catch (e) { id = ''; } return res.status(200).json({ id }); }
-    if (y) return res.status(200).json({ id: await ytFind(y) });
-    if (!q) return res.status(400).json({ error: 'missing q' });
-    let items = null;
-    try {
-      const pg = await Promise.all([searchSpotify(q, 10, 0), searchSpotify(q, 10, 10).catch(() => [])]);
-      items = pg[0] ? mix([pg[0], pg[1] || []].map(l => l), 20) : null;
-    } catch (e) { items = null; }
-    if (!items) items = await searchItunes(q);
-    return res.status(200).json({ items });
+    if (Q.top) { cache(900); return res.status(200).json({ items: await topGlobal() }); }
+    if (Q.fy) {
+      cache(0);
+      const cc = ccOf(req);
+      const ar = String(Q.ar || '').split('|').map(s => s.trim().slice(0, 40)).filter(Boolean).slice(0, 6);
+      const items = await forYou({ cc, ar, seed: String(Q.seed || '').slice(0, 40), page: parseInt(Q.page, 10) || 0, n: parseInt(Q.n, 10) || 25 });
+      return res.status(200).json({ items, cc });
+    }
+    if (sp) { let id = ''; try { id = await spFind(sp); } catch (e) { id = ''; } cache(id ? 300 : 0); return res.status(200).json({ id }); }
+    if (y) { const id = await ytFind(y); cache(id ? 300 : 0); return res.status(200).json({ id }); }
+    if (!q) { cache(0); return res.status(400).json({ error: 'missing q' }); }
+    cache(300);
+    return res.status(200).json({ items: await searchAll(q, ccOf(req)) });
   } catch (e) {
+    cache(0);
     return res.status(500).json({ error: String((e && e.message) || e).slice(0, 100) });
   }
 };
+
