@@ -435,8 +435,8 @@ function pickVideo(list, want) {
     const artist = names.some(n => who.includes(n));
     const gap = want.len && v.len ? Math.abs(v.len - want.len) : null;
     if (!isOfficial(v, names)) return;                                  // ต้นฉบับเท่านั้น
-    if (gap !== null && gap > 90) return;
-    const sc = (artist ? 6 : 0) + (gap === null ? 0 : gap <= 3 ? 4 : gap <= 15 ? 2 : 0) + (/official|topic/i.test(v.title + ' ' + v.channel) ? 1 : 0) + (10 - i) / 20;
+    if (gap !== null && gap > 5) return;                               // ความยาวต่าง = คนละเวอร์ชัน/มีอินโทร MV
+    const sc = (/-\s*topic$/i.test(v.channel) ? 8 : 0) + (artist ? 6 : 0) + (gap === null ? 0 : gap <= 3 ? 4 : gap <= 15 ? 2 : 0) + (/official|topic/i.test(v.title + ' ' + v.channel) ? 1 : 0) + (10 - i) / 20;
     if (sc > top) { top = sc; best = v.id; }
   });
   return best;
@@ -446,7 +446,16 @@ async function ytApi(q, key) {
   const r = await fx('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=10&q=' + encodeURIComponent(q) + '&key=' + key);
   if (!r.ok) return [];
   const j = await r.json();
-  return (j.items || []).map(x => ({ id: x.id && x.id.videoId, title: unhtml(x.snippet && x.snippet.title), channel: unhtml(x.snippet && x.snippet.channelTitle), len: 0 })).filter(x => x.id);
+  const list = (j.items || []).map(x => ({ id: x.id && x.id.videoId, title: unhtml(x.snippet && x.snippet.title), channel: unhtml(x.snippet && x.snippet.channelTitle), len: 0 })).filter(x => x.id);
+  if (!list.length) return list;
+  const d = await fx('https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=' + list.map(x => x.id).join(',') + '&key=' + key);
+  if (!d.ok) return [];
+  ((await d.json()).items || []).forEach(v => {
+    const m = String((v.contentDetails && v.contentDetails.duration) || '').match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+    const hit = list.find(x => x.id === v.id);
+    if (m && hit) hit.len = (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
+  });
+  return list;
 }
 
 async function ytPage(q) {
