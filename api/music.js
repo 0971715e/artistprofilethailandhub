@@ -133,7 +133,7 @@ async function searchDeezer(q) {
   })).filter(x => x.t && /^https:\/\//.test(x.links.deezer)).map(withFeat);
 }
 
-const norm = s => String(s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^\p{L}\p{N}]/gu, '');
+const norm = s => String(s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^\p{L}\p{M}\p{N}]/gu, '');
 const keyOf = x => norm(x.t) + '|' + norm(x.a);
 
 /* รวมผลจากหลายแหล่งเป็นรายการเดียว: เพลงซ้ำจะรวมลิงก์/ไฟล์เสียงเข้าด้วยกัน */
@@ -184,7 +184,55 @@ async function searchAll(raw, cc) {
     if (bad) throw bad.reason;
     return [];
   }
-  return rank(mergeLists(ok, 60), q).slice(0, 30);
+  const base = rank(mergeLists(ok, 60), q);
+  const own = byArtist(base, q);
+  if (!own.length) return base.slice(0, 30); // ไม่ใช่ชื่อศิลปิน = ค้นแบบเดิม
+  const all = await cached('ar:' + cc + ':' + flatName(q), 1800e3, () => catalog(q, cc));
+  const list = mergeLists([own, byArtist(all, q)], 500);
+  const seen = new Set(list.map(keyOf));
+  return list.concat(base.filter(x => !seen.has(keyOf(x))).slice(0, 30));
+}
+
+/* ---------- เพลงทั้งหมดของศิลปิน (เพลงตัวเอง + เพลงที่ไปฟีท) ---------- */
+const flatName = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+function byArtist(items, q) {
+  const n = flatName(q);
+  return n ? items.filter(x => [x.a, x.a + x.f].concat(String(x.f || '').split(', ')).some(s => flatName(s) === n)) : [];
+}
+
+async function deezerArtist(q) {
+  const get = async u => { const r = await fetch('https://api.deezer.com' + u); return r.ok ? (await r.json()).data || [] : []; };
+  const found = await get('/search/artist?limit=10&q=' + encodeURIComponent(q));
+  const ids = found.filter(a => flatName(a.name) === flatName(q)).slice(0, 2).map(a => a.id);
+  const pages = await Promise.all(ids.flatMap(id => [0, 100, 200].map(i => get('/artist/' + id + '/top?limit=100&index=' + i).catch(() => []))));
+  return pages.flat().map(x => {
+    const main = (x.artist && x.artist.name) || '';
+    return withFeat({
+      t: x.title || '',
+      a: main,
+      f: (x.contributors || []).map(c => c.name).filter(s => s && s !== main).join(', '),
+      img: (x.album && (x.album.cover_medium || x.album.cover_big)) || '',
+      len: x.duration | 0,
+      pv: x.preview || '',
+      links: { deezer: x.link || '' }
+    });
+  }).filter(x => x.t && /^https:\/\//.test(x.links.deezer));
+}
+
+async function spotifyArtist(q) {
+  const s = 'artist:"' + q.replace(/"/g, '') + '"';
+  const pages = await Promise.all([0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map(o => searchSpotify(s, 10, o).catch(() => [])));
+  return pages.flatMap(p => p || []);
+}
+
+async function catalog(q, cc) {
+  const rs = await Promise.allSettled([
+    spotifyArtist(q),
+    searchItunes(q, cc, 200, 'artistTerm'),
+    searchItunes(q, cc, 200, 'songTerm'),
+    deezerArtist(q)
+  ]);
+  return mergeLists(rs.map(r => (r.status === 'fulfilled' ? r.value : [])), 1000);
 }
 
 /* ---------- ชาร์ตเพลง (Apple Music most-played รายประเทศ) ---------- */
