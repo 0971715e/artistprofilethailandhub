@@ -442,6 +442,25 @@ function pickVideo(list, want) {
   return best;
 }
 
+// ใช้เฉพาะเมื่อ pickVideo หาไม่เจอ: ยังต้องชื่อเพลงตรง และไม่ใช่ cover/remix/live
+//   รอบ 1: ช่องต้นฉบับ แต่ความยาวต่างได้ไม่เกิน 60 วิ (เช่น MV มีอินโทร)
+//   รอบ 2: ช่องอื่น ต้องมีชื่อศิลปิน และความยาวต่างไม่เกิน 3 วิ
+const ALTERED = /bass ?boost|\b(?:1 ?hour|loop|piano|guitar|drum|dance|concert|fan ?cam|teaser|preview|shorts?)\b|ชั่วโมง|เปียโน|กีตาร์/i;
+function pickLoose(list, want) {
+  if (!want.t) return '';
+  const song = flatName(baseTitle(want.t));
+  const names = [want.a].concat(String(want.f || '').split(', ')).map(flatName).filter(Boolean);
+  const vers = verOf(want.t).split(',');
+  const ok = list.filter(v => song && flatName(v.title).includes(song)
+    && !verOf(v.title).split(',').some(w => w && !vers.includes(w))
+    && !(ALTERED.test(v.title) && !ALTERED.test(want.t)));
+  const gap = v => (want.len && v.len ? Math.abs(v.len - want.len) : null);
+  const closest = l => l.sort((a, b) => (gap(a) === null ? 99 : gap(a)) - (gap(b) === null ? 99 : gap(b)))[0];
+  const hit = closest(ok.filter(v => isOfficial(v, names) && (gap(v) === null || gap(v) <= 60)))
+    || closest(ok.filter(v => gap(v) !== null && gap(v) <= 3 && names.some(n => flatName(v.title + v.channel).includes(n))));
+  return hit ? hit.id : '';
+}
+
 async function ytApi(q, key) {
   const r = await fx('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=10&q=' + encodeURIComponent(q) + '&key=' + key);
   if (!r.ok) return [];
@@ -477,11 +496,20 @@ async function ytPage(q) {
 function ytFind(q, want) {
   return cached('yt:' + [q, want.t, want.a, want.len].join('|'), 6 * 3600e3, async () => {
     const key = process.env.YOUTUBE_API_KEY;
+    let seen = [];
     if (key) {
-      const id = pickVideo(await ytApi(q, key).catch(() => []), want);
+      seen = await ytApi(q, key).catch(() => []);
+      const id = pickVideo(seen, want);
       if (id) return id;
     }
-    return pickVideo(await ytPage(q), want);
+    const page = await ytPage(q).catch(() => []);
+    const first = pickVideo(page, want);
+    if (first) return first;
+    // ยังไม่เจอ: ค้นเพิ่มด้วยคำค้นอื่น แล้วค่อยผ่อนเกณฑ์
+    const base = (baseTitle(want.t) + ' ' + (want.a || '')).trim();
+    const more = want.t ? await Promise.all([base + ' official audio', base + ' topic'].map(s => ytPage(s).catch(() => []))) : [];
+    const extra = more.flat();
+    return pickVideo(extra, want) || pickLoose(seen.concat(page, extra), want);
   });
 }
 
