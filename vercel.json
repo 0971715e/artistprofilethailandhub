@@ -1,6 +1,8 @@
 {
   "rewrites": [
-    { "source": "/:username([A-Za-z0-9_]{3,20})/main", "destination": "/index.html" },
-    { "source": "/:username([A-Za-z0-9_]{3,20})", "destination": "/index.html" }
+    { "source": "/message/ms", "destination": "/index.html" },
+    { "source": "/u/:name", "destination": "/index.html" },
+    { "source": "/:user", "destination": "/index.html" },
+    { "source": "/:user/main", "destination": "/index.html" }
   ]
 }
