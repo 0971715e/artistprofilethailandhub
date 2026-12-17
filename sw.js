@@ -20,21 +20,47 @@ self.addEventListener('fetch', e => {
 
 // ===== แจ้งเตือนบนมือถือ (ทำงานแม้ปิดเว็บ) =====
 self.addEventListener('push', e => {
-  let d = {};
-  try { d = e.data.json().data || {}; } catch (x) {}
-  e.waitUntil(self.registration.showNotification(d.title || 'Artist Profile Thailand Hub', {
-    body: d.body || 'คุณมีการแจ้งเตือนใหม่',
-    icon: '/icons/apple-touch-icon.png',
-    tag: d.tag || 'nf',
-    data: { url: d.url || '/' }
-  }));
+  let p = {};
+  try { p = e.data ? e.data.json() : {}; } catch (x) {
+    try { p = { notification: { body: e.data.text() } }; } catch (y) {}
+  }
+  // รองรับทั้งแบบ data-only และแบบมี notification
+  const n = p.notification || {};
+  const d = Object.assign({}, n, p.data || {});
+  const title = d.title || 'Artist Profile Thailand Hub';
+  e.waitUntil(
+    self.registration.showNotification(title, {
+      body: d.body || 'คุณมีการแจ้งเตือนใหม่',
+      icon: d.icon || '/icons/apple-touch-icon.png',
+      badge: '/icons/apple-touch-icon.png',
+      tag: d.tag || 'nf',
+      renotify: true,
+      vibrate: [120, 60, 120],
+      timestamp: Date.now(),
+      data: { url: d.url || (p.fcmOptions && p.fcmOptions.link) || '/' }
+    }).then(() => {
+      try { if (self.navigator && self.navigator.setAppBadge) return self.navigator.setAppBadge(); } catch (x) {}
+    })
+  );
 });
+
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   let url = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin);
   if (url.origin !== self.location.origin) url = new URL('/', self.location.origin);
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    const open = list.find(c => new URL(c.url).pathname === url.pathname);
-    return open ? open.focus() : self.clients.openWindow(url.href);
-  }));
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+      const open = list.find(c => new URL(c.url).pathname === url.pathname) || list[0];
+      if (open) {
+        // มีหน้าเว็บเปิดอยู่แล้ว: พาไปหน้าที่แจ้งเตือนแล้วโฟกัส
+        if (open.navigate && new URL(open.url).pathname !== url.pathname) {
+          return open.navigate(url.href).then(c => (c || open).focus()).catch(() => open.focus());
+        }
+        return open.focus();
+      }
+      return self.clients.openWindow(url.href);
+    }).then(() => {
+      try { if (self.navigator && self.navigator.clearAppBadge) return self.navigator.clearAppBadge(); } catch (x) {}
+    })
+  );
 });
