@@ -33,7 +33,8 @@ self.addEventListener('push', e => {
       body: d.body || 'คุณมีการแจ้งเตือนใหม่',
       icon: d.icon || '/icons/apple-touch-icon.png',
       badge: '/icons/apple-touch-icon.png',
-      tag: d.tag || 'nf',
+      tag: d.tag || ('nf-' + Date.now()), // แต่ละแจ้งเตือนแยกกันในหน้าแจ้งเตือนของเครื่อง ไม่ทับกัน
+      lang: 'th',
       renotify: true,
       vibrate: [120, 60, 120],
       timestamp: Date.now(),
