@@ -4,5 +4,7 @@
     { "source": "/u/:name", "destination": "/index.html" },
     { "source": "/:user", "destination": "/index.html" },
     { "source": "/:user/main", "destination": "/index.html" }
+    { "source": "/following/you/follow", "destination": "/index.html" },
+    { "source": "/notification/account", "destination": "/index.html" }
   ]
 }
