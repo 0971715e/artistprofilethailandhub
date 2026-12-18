@@ -965,7 +965,7 @@ function dirX(uid,x){const k=(x.updatedAt||0)+'|'+(x.json?x.json.length:0),c=DJC
 function dirStories(id){const m=MEMB[id],n=Date.now();return m&&Array.isArray(m.st)?m.st.filter(s=>s&&s.img&&s.ts&&n-s.ts<ST_TTL&&s.ts-n<6e4):[]}
 function dirSeen(id){const a=dirStories(id),o=stSeen();return a.length>0&&a.every(s=>o[s.id])}
 function dirRings(){document.querySelectorAll('.dav[data-dsv]').forEach(e=>{const id=e.dataset.dsv,a=dirStories(id);e.classList.toggle('sring',a.length>0);e.classList.toggle('seen',a.length>0&&dirSeen(id))})}
-function davHtml(id,m){const a=dirStories(id),av=m.av||'',nm=String(m.name||'?');return `<a class="dav${a.length?' sring'+(dirSeen(id)?' seen':''):''}" href="/${esc(m.u)}" data-dsv="${esc(id)}" aria-label="${a.length?'ดูสตอรี่ของ ':'เปิดโปรไฟล์ของ '}${esc(nm)}" style="${av?`background-image:url('${av}')`:''}">${av?'':esc([...nm][0]||'?')}</a>`}
+function davHtml(id,m){const a=dirStories(id),av=m.av||(typeof avOf==='function'?avOf(id):'')||'',nm=String(m.name||'?');return `<a class="dav${a.length?' sring'+(dirSeen(id)?' seen':''):''}" href="/${esc(m.u)}" data-dsv="${esc(id)}" aria-label="${a.length?'ดูสตอรี่ของ ':'เปิดโปรไฟล์ของ '}${esc(nm)}" style="${av?`background-image:url('${av}')`:''}">${av?'':esc([...nm][0]||'?')}</a>`}
 function artRow(id,av){const m=MEMB[id];if(!m||!m.u)return'';const vf=!!VER[id],cs=vf&&Array.isArray(m.cats)?m.cats.map(CATFIX).filter(c=>CATS.includes(c)):[];
 return `<div class="dr" data-q="${esc((String(m.name)+' @'+m.u).toLowerCase())}">${av?davHtml(id,m):''}<a class="inf" href="/${esc(m.u)}"><b style="display:flex;align-items:center;gap:6px">${esc(m.name)}${vf?BADGE:''}${m.main?'<span class="chip" style="font-size:11px;padding:2px 10px;letter-spacing:.5px">MAIN</span>':''}</b><span style="color:var(--c2);font-size:12px">@${esc(m.u)}</span><small style="font-weight:600">${fcLine(id)}</small>${cs.length?`<div class="chips" style="margin-top:6px">${cs.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}</a>${folBtn(id)}</div>`}
 function keepScroll(fn){const o=$('#emb .dl'),y=o?o.scrollTop:0;fn();const n=$('#emb .dl');if(n)n.scrollTop=y}
@@ -973,7 +973,7 @@ function renderDir(){const w=$('#dirwrap');if(w){const n=vArtists().length;w.inn
 if(MODE==='dir'&&$('#em').classList.contains('open'))dirRender()}
 function dirRender(){MODE='dir';ensureDir();keepScroll(()=>{const L=vArtists();$('#emb').innerHTML=`<h2>👥 ชุมชนศิลปิน</h2><p class="note">เฉพาะศิลปินที่ยืนยันตัวตนแล้ว · แตะที่ศิลปินเพื่อเปิดหน้าเว็บของเขา</p><div data-dqbox>${dqBox()}<div class="dl">${L.map(i=>artRow(i,1)).join('')||'<p class="empty">ยังไม่มีศิลปินที่ยืนยันแล้ว</p>'}</div><p class="empty dqe" hidden>ไม่พบศิลปินที่ค้นหา</p></div><div class="row" style="margin-top:14px"><button class="btn ghost" id="mc">ปิด</button></div>`;applyDQ()});$('#em').classList.add('open')}
 function folIds(){return Object.keys(FOL).filter(id=>FOL[id]&&MEMB[id]&&MEMB[id].u)}
-function folListHtml(){return `<div class="dl">${folIds().map(artRow).join('')||'<p class="empty">ยังไม่ได้ติดตามใคร — เปิด “ชุมชนศิลปิน” เพื่อเริ่มติดตาม</p>'}</div>`}
+function folListHtml(){return `<div class="dl">${folIds().map(i=>artRow(i,1)).join('')||'<p class="empty">ยังไม่ได้ติดตามใคร — เปิด “ชุมชนศิลปิน” เพื่อเริ่มติดตาม</p>'}</div>`}
 function folRender(){MODE='fol';ensureDir();keepScroll(()=>{$('#emb').innerHTML=`<h2>👥 กำลังติดตาม</h2><p class="note">ศิลปินที่คุณติดตาม · แตะเพื่อเปิดหน้าเว็บของเขา</p>${folListHtml()}<div class="row" style="margin-top:14px"><button class="btn ghost" id="mc">ปิด</button>${FANR?'':'<button class="btn" id="dir-open">ชุมชนศิลปิน</button>'}</div>`});$('#em').classList.add('open')}
 function onFol(){const w=$('#folwrap');if(w)w.innerHTML=folBtn(S.oid);if(FANR&&FANST==='ok')renderFan();
 if($('#em').classList.contains('open')){if(MODE==='dir')dirRender();else if(MODE==='fol')folRender()}}
@@ -2020,7 +2020,7 @@ const sjOf=s=>{try{const j=JSON.stringify(s);return j.length<180000?j:''}catch(e
 const gifOk=u=>typeof u==='string'&&/^https:\/\/[a-z0-9.-]*giphy\.com\/[^\s'"()<>\\]{1,400}$/i.test(u);
 let GFT=0,GFS=0;
 function gifX(){const d=document.getElementById('dmgif');if(d)d.remove()}
-function gifOpen(){if(!DM.cur||!idOK())return;gifX();mpEl().insertAdjacentHTML('beforeend','<div id="dmgif"><div class="gh"><input id="dmgq" placeholder="ค้นหา GIF…" autocomplete="off"><button class="btn ghost" data-dm="gx" aria-label="ปิด">✕</button></div><div id="dmgg"></div><p class="gp">Powered by GIPHY</p></div>');gifLoad('')}
+function gifOpen(){if(!DM.cur||!idOK())return;gifX();mpEl().insertAdjacentHTML('beforeend','<div id="dmgif"><div class="gh"><input id="dmgq" placeholder="ค้นหา GIF…" autocomplete="off"><button class="btn ghost" data-dm="pg" style="padding:0 12px;white-space:nowrap">📁 จากเครื่อง</button><button class="btn ghost" data-dm="gx" aria-label="ปิด">✕</button></div><div id="dmgg"></div><p class="gp">Powered by GIPHY</p></div>');gifLoad('')}
 async function gifLoad(q){const g=document.getElementById('dmgg');if(!g)return;q=String(q||'').trim();const seq=++GFS,msg=t=>`<p class="gp" style="grid-column:1/-1">${t}</p>`;g.innerHTML=msg('กำลังโหลด…');try{const r=await fetch('https://api.giphy.com/v1/gifs/'+(q?'search':'trending')+'?api_key='+GIPHY_KEY+'&limit=30&rating=pg&lang=th'+(q?'&q='+encodeURIComponent(q):''));if(!r.ok)throw new Error(r.status);const j=await r.json();const e=document.getElementById('dmgg');if(!e||seq!==GFS)return;const a=(j.data||[]).map(x=>{const m=x.images||{};return{u:(m.downsized||m.original||{}).url,p:(m.fixed_width_small||m.fixed_width||{}).url}}).filter(x=>gifOk(x.u)&&/^https:\/\//.test(x.p||''));e.innerHTML=a.map(x=>`<button type="button" data-dm="gsel" data-u="${esc(x.u)}" aria-label="GIF" style="background-image:url('${esc(x.p)}')"></button>`).join('')||msg('ไม่พบ GIF')}catch(e){const h=document.getElementById('dmgg');if(h&&seq===GFS)h.innerHTML=msg('โหลด GIF ไม่ได้ ลองใหม่อีกครั้ง')}}
 async function gifPick(u){if(!gifOk(u)||!DM.cur)return;const to=DM.cur;gifX();await dmSend({to,y:'t',t:'',g:u})}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='dmgq'){clearTimeout(GFT);const v=e.target.value;GFT=setTimeout(()=>gifLoad(v),400)}});
@@ -2041,10 +2041,10 @@ document.addEventListener('click',e=>{const im=e.target.closest&&e.target.closes
 const pm=document.querySelector('.dmpm');if(pm&&!e.target.closest('.dmpm,.dmplus')){pm.remove();const p=document.querySelector('.dmplus');if(p)p.classList.remove('on')}});
 function attMenu(){const old=document.querySelector('.dmpm'),pb=document.querySelector('.dmplus');if(old){old.remove();if(pb)pb.classList.remove('on');return}
 if(DM.upl)return toast('กำลังส่งอยู่ รอสักครู่');if(pb)pb.classList.add('on');
-mpEl().insertAdjacentHTML('beforeend','<div class="dmpm"><button data-dm="pm"><span>🖼</span>รูปภาพ / วิดีโอ</button><button data-dm="pf"><span>📁</span>ไฟล์</button><button data-dm="pv"><span>🎤</span>ข้อความเสียง</button></div>')}
+mpEl().insertAdjacentHTML('beforeend','<div class="dmpm"><button data-dm="pm"><span>🖼</span>รูปภาพ / วิดีโอ</button><button data-dm="pg"><span>🎞</span>GIF จากเครื่อง</button><button data-dm="pf"><span>📁</span>ไฟล์</button><button data-dm="pv"><span>🎤</span>ข้อความเสียง</button></div>')}
 function attMenuX(){const m=document.querySelector('.dmpm'),p=document.querySelector('.dmplus');if(m)m.remove();if(p)p.classList.remove('on')}
-function attPick(a){attMenuX();if(!DM.cur||!idOK())return;if(DM.upl)return toast('กำลังส่งอยู่ รอสักครู่');if(a==='pv')return recStart();
-const i=document.createElement('input');i.type='file';i.multiple=true;i.accept=a==='pm'?'image/*,video/*':'*/*';i.style.display='none';document.body.appendChild(i);
+function attPick(a){attMenuX();if(a==='pg')gifX();if(!DM.cur||!idOK())return;if(DM.upl)return toast('กำลังส่งอยู่ รอสักครู่');if(a==='pv')return recStart();
+const i=document.createElement('input');i.type='file';i.multiple=true;i.accept=a==='pm'?'image/*,video/*':a==='pg'?'image/gif':'*/*';i.style.display='none';document.body.appendChild(i);
 i.onchange=()=>{const fs=[...i.files];i.remove();attAdd(fs)};i.click()}
 function attKind(f){const ty=f.type||'';return ty.indexOf('image/')===0&&!/svg/.test(ty)?'i':ty.indexOf('video/')===0?'v':ty.indexOf('audio/')===0?'a':'f'}
 function attAdd(fs){if(!fs.length)return;if(DM.attTo!==DM.cur){attClear();DM.attTo=DM.cur}DM.att=DM.att||[];
@@ -2308,7 +2308,7 @@ if(a==='prof'){const h=hrefOf(DM.cur);if(h)location.href=h;return}
 if(a==='blkdo'){document.querySelector('.dmmn')&&document.querySelector('.dmmn').remove();if(confirm('บล็อกบัญชีนี้? เขาจะส่งข้อความหาคุณไม่ได้ และคุณจะเลิกติดตามเขา'))await blockUser(D.u);return}
 if(a==='unb'){document.querySelector('.dmmn')&&document.querySelector('.dmmn').remove();return unblockUser(D.u)}
 if(a==='gif'){gifOpen();return}if(a==='gx'){gifX();return}if(a==='gsel'){gifPick(D.u);return}
-if(a==='plus')return attMenu();if(a==='pf'||a==='pm'||a==='pv')return attPick(a);if(a==='arm')return attDel(+D.i);if(a==='rcx')return recStop(0);if(a==='rcs')return recStop(1);
+if(a==='plus')return attMenu();if(a==='pf'||a==='pm'||a==='pv'||a==='pg')return attPick(a);if(a==='arm')return attDel(+D.i);if(a==='rcx')return recStop(0);if(a==='rcs')return recStop(1);
 if(a==='send'){const i=document.getElementById('dmi');if(DM.att&&DM.att.length&&DM.cur)return attSend();const v=i&&i.value.trim();if(!v||!DM.cur)return;i.value='';await dmSend({to:DM.cur,y:'t',t:v.slice(0,1000)});return}
 if(a==='pk'){const id=DM.pkId;pkX();if(id)sendReact(id,D.e);return}
 if(a==='view'&&m)return viewStory(m);
